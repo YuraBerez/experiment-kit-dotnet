@@ -46,8 +46,10 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `TargetingEvaluator` | internal | Matches rules and conditions (spec R-21 to R-27). |
 | `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-14, R-28, R-29. Gives all errors. |
 | `IExperimentEvaluator` | singleton | `EvaluateAsync`, `EvaluateAllAsync`, `TrackExposureAsync`. Uses the snapshot cache. |
-| `IExperimentManager` | scoped | Management operations (spec R-43). Validates, writes through the store, invalidates the cache. |
+| `IExperimentManager` | scoped | Management operations (spec R-43), including `ApplyNowAsync` and `PreviewAllAsync`. Validates, writes through the store, refreshes the snapshot of its own process (spec R-45), then calls the optional changed hook. |
 | `ExperimentSnapshotCache` | singleton, internal | The snapshot and the change-token check (ADR-0007). |
+| `IExperimentSnapshotRefresher` | singleton | `RefreshAsync`: a check that ignores the interval (spec R-52c). Public, so a host can call it from its own broadcast. `ExperimentSnapshotCache` implements it. |
+| `IAssignmentsChangedNotifier` | host-defined | Optional hook after each successful write, in the writer process only (spec R-52d). Default: none. |
 | `IExperimentStore` | scoped | Port to the storage. Implemented by the in-memory store and the EF Core store. |
 | `IExposureSink` | host-defined | Optional port to the analytics tool (server path). Default: `NullExposureSink`. |
 | `DeduplicatingExposureSink` | singleton, internal | Optional decorator (spec R-42). |
@@ -81,6 +83,7 @@ be used again (spec R-2).
 builder.Services.AddExperimentKit(options => options.ChangeCheckInterval = TimeSpan.FromSeconds(10))
     .UsePostgreSql(connectionString)          // or .UseInMemoryStore(seed)
     .AddExposureSink<AnalyticsExposureSink>()
+    .AddAssignmentsChangedNotifier<DevicePushNotifier>()   // optional
     .AddExposureDeduplication();
 
 app.MapExperimentKit("/experiments");         // requires authorization by default
@@ -105,6 +108,24 @@ EvaluateAsync(key, subject)
   └─ if InExperiment and TrackExposure → sink.OnExposureAsync (exceptions logged, not thrown;
      the default sink does nothing)
 ```
+
+## Change propagation and immediate apply
+
+```text
+operator writes (set/remove forced variant, edit, status, Apply now)
+  └─ manager: validate ─► store write (one commit) ─► cache.RefreshAsync (ignores the interval)
+        ─► IAssignmentsChangedNotifier (optional, writer process only)
+
+other process:  evaluation older than ChangeCheckInterval ─► background token check
+        ─► token changed ─► load ─► new snapshot      (delay ≤ interval + load, spec R-52b)
+        host broadcast ─► IExperimentSnapshotRefresher.RefreshAsync ─► at once (spec R-52c)
+
+client:  GET /assignments  (If-None-Match: "<tag>")
+        ─► evaluate ─► tag = hash of the body ─► same tag → 304, else 200 with the new tag
+```
+
+The tag is computed from the response body, so the server stores nothing and a `304` is as fresh as
+a `200`. A push to devices is not in the library (the hook is the extension point).
 
 ## Exposure paths
 
@@ -152,7 +173,7 @@ server copy of the events (spec R-36a, R-36b).
 
 | Method and path | Result | Exposure |
 |---|---|---|
-| `GET {prefix}/assignments` | `200 { "assignments": [ { "experiment", "variant", "payload", "reason", "deduplicationKey" } ] }` | no (the client sends it) |
+| `GET {prefix}/assignments` | `200 { "assignments": [ { "experiment", "variant", "payload", "reason", "deduplicationKey" } ] }` with an `ETag` header; `304` when `If-None-Match` matches (spec R-55a, R-55b) | no (the client sends it) |
 | `GET {prefix}/assignments/{key}?track=` | `200 { "experiment", "variant", "payload", "reason", "inExperiment" }` | yes, unless `track=false` |
 | `POST {prefix}/exposures` (optional) | `204`, or `409` problem details | yes, if the variant is the same |
 
@@ -175,9 +196,16 @@ anonymous call gets `400`.
 ## AdminKit module
 
 - Module ID `experiments`. Pages are in the `ExperimentKit.AdminKit` Razor class library.
-- Permissions: `experiments.read`, `experiments.edit`, `experiments.lifecycle` (sensitive).
-- Every write is an AdminKit action that calls `IExperimentManager`. So the action runner does the
-  permission check, the confirmation, the reason and the audit entry.
+- Permissions: `experiments.read`, `experiments.edit`, `experiments.forced` (sensitive), `experiments.lifecycle` (sensitive).
+- User tab (spec R-61a to R-61c): `AddUserTab<ExperimentsUserTab>` (AdminKit 0.4.0 module API). The tab
+  reads with `PreviewAllAsync`. The subject comes from `ExperimentKitAdminOptions.ResolveSubjectAsync`.
+- Every write that needs only a reason is an AdminKit action that calls `IExperimentManager`. So the
+  action runner does the permission check, the confirmation, the reason and the audit entry.
+- Set variant (user tab) needs a variant choice, and an AdminKit action takes only a reason. So it
+  is a dialog that calls `ForcedVariantService`. The service checks `experiments.forced` with
+  `IAdminAuthorization.EnsurePermissionAsync`, checks the reason, and writes the audit entry with
+  `IAdminAuditLog.WriteAroundAsync` around the manager call (the manager commits outside the
+  AdminKit transaction). Remove variant uses the same service.
 
 ## Logging
 
@@ -188,6 +216,7 @@ anonymous call gets `400`.
 | 7003 | Warning | The snapshot load failed. The old snapshot stays. |
 | 7004 | Error | The first snapshot load failed. Evaluations give `Unavailable`. |
 | 7005 | Information | A new snapshot is active (experiment count, token). |
+| 7006 | Warning | The assignments changed hook failed. The write stays successful. |
 | 7010 | Information | An experiment changed status (key, from, to). |
 | 7011 | Information | An experiment changed (key, version). |
 
