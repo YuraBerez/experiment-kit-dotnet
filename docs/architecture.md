@@ -1,0 +1,205 @@
+# Architecture
+
+Status: ACCEPTED (owner decisions of 2026-12-10). Requirements and scenarios: [spec.md](spec.md). Decisions:
+[adr/](adr/README.md).
+
+## Packages and dependencies
+
+```text
+ExperimentKit.AdminKit (net10.0) ──► AdminKit
+        │
+        ▼
+ExperimentKit.AspNetCore ──────────► ExperimentKit ◄── ExperimentKit.EntityFrameworkCore
+                                                              ▲
+                     ExperimentKit.EntityFrameworkCore.PostgreSql / .SqlServer / .Sqlite
+```
+
+- `ExperimentKit` has no dependency on ASP.NET Core or EF Core (ADR-0001).
+- A host that only evaluates experiments from code uses `ExperimentKit` with the in-memory store.
+- `ExperimentKit.AdminKit` depends on `ExperimentKit` only. It does not depend on the EF Core
+  packages, so it works with any `IExperimentStore`.
+
+## Core model (`ExperimentKit`)
+
+| Type | Kind | Purpose |
+|---|---|---|
+| `Experiment` | sealed record | The definition and state (spec R-1). Immutable. |
+| `ExperimentStatus` | enum | `Draft`, `Running`, `Paused`, `Stopped`. |
+| `Variant` | sealed record | `Key`, `WeightBasisPoints`, `Payload` (JSON string or null). |
+| `TargetingRule` | sealed record | A list of `TargetingCondition` (AND). |
+| `TargetingCondition` | sealed record | `Attribute`, `TargetingOperator`, `Values`. |
+| `TargetingOperator` | enum | Spec R-24. |
+| `ExperimentSubject` | sealed record | `Id`, `Country`, `Platform`, `AppVersion`, `Attributes`. |
+| `ExperimentAssignment` | sealed record | Spec R-33. |
+| `AssignmentReason` | enum | `NotFound`, `Forced`, `NotRunning`, `NotTargeted`, `NotInTraffic`, `Assigned`, `Unavailable`. |
+| `ExposureEvent` | sealed record | Spec R-38. |
+| `ExperimentDefinition` | sealed record | The input of create and update (no state fields). |
+
+## Core services
+
+| Type | Lifetime | Purpose |
+|---|---|---|
+| `BucketHasher` | static | `GetBucket(salt, key, purpose, subjectId)` (ADR-0003). Public, so a host can check a bucket. |
+| `ReassignmentEstimator` | static | `Estimate(before, after)`: moved, leaving and entering shares (spec R-46a). Public, because the AdminKit module uses it. |
+| `MurmurHash3` | static, internal | `Hash32(ReadOnlySpan<byte>, uint seed)`: own MurmurHash3 x86 32-bit (ADR-0003). |
+| `ExperimentAssigner` | static | `Assign(Experiment, ExperimentSubject)`: the pure steps 2 to 6 of spec R-32. No I/O. |
+| `TargetingEvaluator` | internal | Matches rules and conditions (spec R-21 to R-27). |
+| `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-14, R-28, R-29. Gives all errors. |
+| `IExperimentEvaluator` | singleton | `EvaluateAsync`, `EvaluateAllAsync`, `TrackExposureAsync`. Uses the snapshot cache. |
+| `IExperimentManager` | scoped | Management operations (spec R-43). Validates, writes through the store, invalidates the cache. |
+| `ExperimentSnapshotCache` | singleton, internal | The snapshot and the change-token check (ADR-0007). |
+| `IExperimentStore` | scoped | Port to the storage. Implemented by the in-memory store and the EF Core store. |
+| `IExposureSink` | host-defined | Optional port to the analytics tool (server path). Default: `NullExposureSink`. |
+| `DeduplicatingExposureSink` | singleton, internal | Optional decorator (spec R-42). |
+
+The evaluator is a singleton, and the store is scoped (an EF Core context is scoped). The cache
+makes its own scope (`IServiceScopeFactory`) for each check and load.
+
+### Store port
+
+```csharp
+public interface IExperimentStore
+{
+    Task<IReadOnlyList<Experiment>> ListAsync(ExperimentStatus? status, CancellationToken ct);
+    Task<Experiment?> GetAsync(string key, CancellationToken ct);
+    Task<string> GetChangeTokenAsync(CancellationToken ct);
+    Task InsertAsync(Experiment experiment, CancellationToken ct);
+    Task UpdateAsync(Experiment experiment, int expectedVersion, CancellationToken ct);
+    Task DeleteAsync(string key, int expectedVersion, CancellationToken ct);
+}
+```
+
+The store saves and loads; it has no business rules. The manager makes all decisions (status
+transitions, validation, version increment) and gives the store the new `Experiment`. A version
+mismatch in the store gives `ExperimentConcurrencyException`; a duplicate key gives
+`DuplicateExperimentKeyException`. A stopped experiment stays in the store, so its key cannot
+be used again (spec R-2).
+
+### Registration
+
+```csharp
+builder.Services.AddExperimentKit(options => options.ChangeCheckInterval = TimeSpan.FromSeconds(10))
+    .UsePostgreSql(connectionString)          // or .UseInMemoryStore(seed)
+    .AddExposureSink<AnalyticsExposureSink>()
+    .AddExposureDeduplication();
+
+app.MapExperimentKit("/experiments");         // requires authorization by default
+```
+
+`AddExperimentKit` returns `ExperimentKitBuilder`. The store, the sink and the optional packages
+extend the builder. A start without a store fails with a clear message when the evaluator is
+resolved.
+
+## Evaluation flow
+
+```text
+EvaluateAsync(key, subject)
+  ├─ validate the arguments (ArgumentException)
+  ├─ snapshot = cache.GetAsync()          first call: load; later: start a check if old, do not wait
+  │     └─ no snapshot and the load fails → Unavailable
+  ├─ experiment = snapshot[key]           missing or Stopped → NotFound
+  ├─ ExperimentAssigner.Assign(experiment, subject)
+  │     forced → Forced; not Running → NotRunning; targeting → NotTargeted;
+  │     allocation bucket ≥ traffic → NotInTraffic; else variant bucket → Assigned
+  ├─ count the evaluation (meter)
+  └─ if InExperiment and TrackExposure → sink.OnExposureAsync (exceptions logged, not thrown;
+     the default sink does nothing)
+```
+
+## Exposure paths
+
+```text
+Primary (client):  client ── GET /assignments ──► server (no exposure)
+                   client shows variant ── exposure event (experiment, variant, reason,
+                   deduplicationKey) ──► analytics tool
+Optional (server): EvaluateAsync / GET /assignments/{key} / POST /exposures
+                   ──► IExposureSink (host) ──► queue ──► analytics tool
+```
+
+The primary path needs no server code for exposures, and the event comes from the place where
+the subject sees the variant. The server path is for a variant that the server shows, or for a
+server copy of the events (spec R-36a, R-36b).
+
+## Error handling
+
+- Evaluation: never throws for data or store problems (spec R-35). The reason tells the host
+  what happened.
+- Management: exceptions that derive from `ExperimentKitException` (spec R-44). The AdminKit
+  module shows them as form errors. The endpoints package does not expose management.
+- Endpoints: problem details (`application/problem+json`) for `400` and `409`; the host's
+  authorization gives `401` and `403`.
+
+## EF Core storage
+
+`ExperimentKitDbContext` (ADR-0005):
+
+| Table | Columns |
+|---|---|
+| `experimentkit_experiments` | `id` (PK, int identity), `key` (unique, 64), `name` (200), `description` (2000, null), `status` (int), `salt` (32), `epoch` (int), `traffic_bp` (int), `targeting` (text JSON), `forced_variants` (text JSON), `version` (int, concurrency token), `created_at`, `updated_at`, `started_at` (null), `stopped_at` (null) |
+| `experimentkit_variants` | `experiment_id` (FK, cascade), `position` (int), `key` (64), `weight_bp` (int), `payload` (text, null); PK (`experiment_id`, `position`); unique (`experiment_id`, `key`) |
+
+- The migration history is in `experimentkit_migrations_history`, not in the history table of
+  the host (spec R-53).
+- Times are UTC `DateTimeOffset`. SQLite stores them through a value converter.
+- Forced variants are a JSON map in the experiment row, because there are 1000 or fewer and the
+  evaluator always needs all of them with the experiment.
+- One management operation is one `SaveChanges` call. Reads use `AsNoTracking` and load the
+  variants with the experiment (one query with a join, `AsSplitQuery` not needed for 20 rows).
+- Change token: `SELECT COUNT(*), SUM(version), MAX(updated_at) FROM experimentkit_experiments`,
+  formatted as one string.
+
+## ASP.NET Core endpoints
+
+| Method and path | Result | Exposure |
+|---|---|---|
+| `GET {prefix}/assignments` | `200 { "assignments": [ { "experiment", "variant", "payload", "reason", "deduplicationKey" } ] }` | no (the client sends it) |
+| `GET {prefix}/assignments/{key}?track=` | `200 { "experiment", "variant", "payload", "reason", "inExperiment" }` | yes, unless `track=false` |
+| `POST {prefix}/exposures` (optional) | `204`, or `409` problem details | yes, if the variant is the same |
+
+`payload` is written as raw JSON, not as a string. The golden JSON files of the tests fix the
+wire format (spec R-60). The group has `RequireAuthorization()` by default (spec R-56).
+
+### Subject trust
+
+| Source | Attributes | Can the client set it? |
+|---|---|---|
+| Claims of the authenticated user | subject ID | No |
+| `PlatformHeader`, `AppVersionHeader` (defaults `X-Client-Platform`, `X-Client-Version`) | `platform`, `appVersion` | Yes (client-reported) |
+| `TrustedCountryHeader` (default: none) | `country` | No, if the host's proxy writes the header and removes it from client requests |
+| `EnrichSubject` callback | `country`, custom attributes | No |
+| Host `ISubjectResolver` for anonymous calls | subject ID and any attribute | Depends on the host. A client-chosen ID lets the client choose its variant (spec R-57a). |
+
+The library ships no anonymous resolver. With `AllowAnonymous()` and the default resolver, an
+anonymous call gets `400`.
+
+## AdminKit module
+
+- Module ID `experiments`. Pages are in the `ExperimentKit.AdminKit` Razor class library.
+- Permissions: `experiments.read`, `experiments.edit`, `experiments.lifecycle` (sensitive).
+- Every write is an AdminKit action that calls `IExperimentManager`. So the action runner does the
+  permission check, the confirmation, the reason and the audit entry.
+
+## Logging
+
+| Event ID | Level | Message |
+|---|---|---|
+| 7001 | Warning | The exposure sink failed. |
+| 7002 | Warning | The change-token check failed. The old snapshot stays. |
+| 7003 | Warning | The snapshot load failed. The old snapshot stays. |
+| 7004 | Error | The first snapshot load failed. Evaluations give `Unavailable`. |
+| 7005 | Information | A new snapshot is active (experiment count, token). |
+| 7010 | Information | An experiment changed status (key, from, to). |
+| 7011 | Information | An experiment changed (key, version). |
+
+Logs never contain a variant payload. A subject ID is logged only at Debug level.
+
+## Test strategy
+
+- Unit tests (`ExperimentKit.Tests`): every scenario of spec sections 5.1 to 5.8, with a fake
+  `TimeProvider` and the in-memory store. The MurmurHash3 reference vectors and the bucket test
+  vectors run on every target framework and operating system (the release workflow).
+- Store tests: one abstract test suite for `IExperimentStore`, run on the in-memory store, SQLite,
+  PostgreSQL and SQL Server (spec S-EF-1). The PostgreSQL and SQL Server tests have the trait
+  `Category=Docker`.
+- Endpoint tests: `WebApplicationFactory` with a test authentication handler.
+- AdminKit tests: the AdminKit test host pattern, with the in-memory store.

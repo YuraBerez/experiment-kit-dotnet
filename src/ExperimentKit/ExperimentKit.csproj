@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>A/B experiments for .NET: experiments with weighted variants, deterministic hash assignment, traffic allocation, targeting rules, forced variants for QA and an exposure hook for your analytics tool.</Description>
+  </PropertyGroup>
+
+</Project>

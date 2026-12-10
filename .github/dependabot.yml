@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The packages target net8.0 and net10.0. Microsoft.* packages that version with .NET
+      # (Extensions, ASP.NET Core, EF Core) and the EF Core providers stay on the lowest major that
+      # works for each target, so a host on net8.0 is not forced to a newer major. NuGetAudit in CI
+      # still fails on a vulnerable version.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        update-types: ["version-update:semver-major"]
+      # Npgsql must stay on the major that the EF Core provider supports.
+      - dependency-name: "Npgsql"
+        update-types: ["version-update:semver-major"]
+    groups:
+      test-tools:
+        patterns: ["coverlet.*", "xunit*", "Microsoft.NET.Test.Sdk", "Testcontainers*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
