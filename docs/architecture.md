@@ -196,9 +196,10 @@ server copy of the events (spec R-36a, R-36b).
 | Method and path | Result | Exposure |
 |---|---|---|
 | `GET {prefix}/assignments` | `200 { "assignments": [ { "experiment", "variant", "payload", "reason", "deduplicationKey" } ] }` with an `ETag` header; `304` when `If-None-Match` matches (spec R-55a, R-55b) | no (the client sends it) |
-| `GET {prefix}/assignments/{key}?track=` | `200 { "experiment", "variant", "payload", "reason", "inExperiment" }` | yes, unless `track=false` |
-| `POST {prefix}/exposures` (optional) | `204`, or `409` problem details | yes, if the variant is the same |
+| `GET {prefix}/assignments/{key}?track=` | `200 { "experiment", "variant", "payload", "reason", "inExperiment", "deduplicationKey" }` | yes, unless `track=false` |
+| `POST {prefix}/exposures` (optional: `MapExposureEndpoint`) | `204`; `409` problem details; `400` for a body that is not valid | yes, if the variant is the same |
 
+Each response has `Cache-Control: no-store`. A `400` response is `application/problem+json`.
 `payload` is written as raw JSON, not as a string. The golden JSON files of the tests fix the
 wire format (spec R-60). The group has `RequireAuthorization()` by default (spec R-56).
 
@@ -211,6 +212,20 @@ wire format (spec R-60). The group has `RequireAuthorization()` by default (spec
 | `TrustedCountryHeader` (default: none) | `country` | No, if the host's proxy writes the header and removes it from client requests |
 | `EnrichSubject` callback | `country`, custom attributes | No |
 | Host `ISubjectResolver` for anonymous calls | subject ID and any attribute | Depends on the host. A client-chosen ID lets the client choose its variant (spec R-57a). |
+
+### Registration
+
+```csharp
+builder.Services.AddExperimentKit().UseInMemoryStore()
+    .AddEndpoints(o => o.TrustedCountryHeader = "X-Geo-Country");   // options + ClaimsSubjectResolver
+    // .AddSubjectResolver<DeviceTokenResolver>()                    // replaces the default resolver
+app.MapExperimentKit("/experiments");                                // RequireAuthorization() by default
+// app.MapExperimentKit().AllowAnonymous();                          // only with a host resolver
+```
+
+The handlers only bind, call `IExperimentEvaluator` and write the body. The body is written with
+`Utf8JsonWriter`, so the property order and the raw payload are exact. The tag is the first 16 bytes
+of the SHA-256 of the body in base64url, in quotes.
 
 The library ships no anonymous resolver. With `AllowAnonymous()` and the default resolver, an
 anonymous call gets `400`.

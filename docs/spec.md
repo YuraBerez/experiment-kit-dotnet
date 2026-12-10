@@ -358,11 +358,14 @@ its own events and calculates the metrics.
   - `GET {prefix}/assignments`: the result of `EvaluateAllAsync`, with the deduplication key of
     each assignment. No exposure. This is the primary client endpoint (R-36a).
   - `GET {prefix}/assignments/{key}`: the result of `EvaluateAsync`. It sends an exposure to the
-    sink unless the query has `track=false`.
+    sink unless the query has `track=false` (the value is compared without case).
   - `POST {prefix}/exposures` (optional path, R-36b) with
     `{ "experiment": "<key>", "variant": "<key>" }`: the server evaluates the experiment again.
     It sends the exposure only if the variant is the same. Result: `204` when the exposure is
     sent; `409` with problem details when the variant is not the same.
+    A body without `experiment` or `variant`, or a body that is not JSON, gives `400`. The
+    endpoint is mapped only when `ExperimentKitEndpointOptions.MapExposureEndpoint` is `true` (the
+    default is `false`: the client sends the exposure, R-36a).
 - R-55a. **Assignments tag.** A `200` response of `GET {prefix}/assignments` has the header
   `ETag`. The value is a strong tag: a quoted string of the first 16 bytes of the SHA-256 of the
   response body, in base64url. The body does not change (R-60), so the golden files do not
@@ -416,6 +419,13 @@ its own events and calculates the metrics.
   `unavailable`. `payload` is written as raw JSON, not as a string. The property order is the
   order of the golden files in the tests (S-API-7), and a change to a golden file is a breaking
   change of the wire format.
+
+  The two endpoints have the same fields on purpose, with one difference. An item of the list
+  has `experiment`, `variant`, `payload`, `reason` and `deduplicationKey`. The single result has
+  the same fields and also `inExperiment` (between `reason` and `deduplicationKey`). The list has
+  only assignments in which the subject has a variant (R-34), so `inExperiment` would always be
+  `true` there and the list leaves it out. In both, `variant`, `payload` and `deduplicationKey`
+  are `null` when the subject has no variant.
 
 ### 4.11 AdminKit module
 
