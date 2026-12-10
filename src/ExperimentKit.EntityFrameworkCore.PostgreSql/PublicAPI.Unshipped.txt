@@ -1,3 +1,1 @@
 #nullable enable
-ExperimentKit.ExperimentKitPostgreSqlExtensions
-static ExperimentKit.ExperimentKitPostgreSqlExtensions.UsePostgreSql(this ExperimentKit.ExperimentKitBuilder! builder, string! connectionString) -> ExperimentKit.ExperimentKitBuilder!

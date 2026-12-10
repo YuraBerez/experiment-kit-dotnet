@@ -2,60 +2,177 @@
 
 A/B experiments for ASP.NET Core.
 
-> **Status: in development.** No package is released yet. The v1 design is in
-> [docs/spec.md](docs/spec.md) and [docs/architecture.md](docs/architecture.md). The public API
-> can change until 1.0.
+ExperimentKit gives each user (or device) a variant of an experiment. The same user gets the same
+variant on each request, on each server, with no stored assignment. Your client app reads its
+variants from one endpoint and sends the exposure to your analytics tool. An operator manages the
+experiments in code or in an [AdminKit](https://www.nuget.org/packages/AdminKit) module, without a
+deploy.
+
+> **Status: 0.1.0, pre-release.** The public API can change in a minor version until 1.0. Read the
+> [CHANGELOG](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/CHANGELOG.md) before you
+> update.
+
+## When to use it
+
+Use ExperimentKit when:
+
+- your backend is ASP.NET Core (.NET 8 or .NET 10);
+- you want to keep the experiments in your own database (SQLite, PostgreSQL or SQL Server);
+- your analytics tool (for example Amplitude, Mixpanel or a data warehouse) calculates the
+  results.
+
+ExperimentKit does not calculate statistics, and it is not a feature flag service. It has no
+holdouts, no mutual exclusion layers and no scheduled start. See
+[ADR-0006](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/adr/0006-v1-scope.md)
+for the full list of the items that are not in v1.
 
 ## What it does
 
-- Keeps experiments with weighted variants, traffic allocation and a status
+- Keeps experiments with weighted variants, traffic allocation, targeting rules and a status
   (`Draft`, `Running`, `Paused`, `Stopped`).
-- Gives each subject (a user or a device) a variant with a deterministic hash. The same subject
-  gets the same variant on each request, with no stored assignment.
-- Targets subjects by country, platform, app version range and custom attributes.
-- Lets QA force a variant for a subject ID.
-- Gives each client all of its assignments with a deduplication key. The client sends the
-  exposure to your analytics tool when it shows a variant, and the tool calculates the metrics.
-  An optional server-side `IExposureSink` covers variants that the server shows.
-- Gives client endpoints for ASP.NET Core, EF Core storage (PostgreSQL, SQL Server, SQLite) and
-  an AdminKit module to manage experiments without a deploy.
+- Gives each subject a variant with a deterministic hash (MurmurHash3). You can calculate the same
+  bucket in SQL, Python, JavaScript or Java.
+- Targets subjects by country, platform, app version range and custom attributes. The client can
+  set only the attributes that you let it set.
+- Lets QA force a variant for one subject ID.
+- Gives the client all of its assignments with an `ETag`, so a poll that finds no change costs a
+  `304`.
+- Gives a deduplication key for each exposure. The client (or an optional server sink) sends the
+  exposure to your analytics tool.
 
-ExperimentKit does not calculate statistics. See
-[ADR-0006](docs/adr/0006-v1-scope.md) for the items that are not in v1.
+## Packages
 
-## Packages (planned)
-
-| Package | Purpose |
+| Package | Install it when |
 |---|---|
-| `ExperimentKit` | Model, assignment, targeting, evaluator, management, in-memory store |
-| `ExperimentKit.AspNetCore` | Client endpoints for assignments and exposures |
-| `ExperimentKit.EntityFrameworkCore` | EF Core store |
-| `ExperimentKit.EntityFrameworkCore.PostgreSql` | PostgreSQL provider and migrations |
-| `ExperimentKit.EntityFrameworkCore.SqlServer` | SQL Server provider and migrations |
-| `ExperimentKit.EntityFrameworkCore.Sqlite` | SQLite provider and migrations |
-| `ExperimentKit.AdminKit` | AdminKit module to manage experiments |
+| `ExperimentKit` | Always. Model, assignment, targeting, evaluator, management, in-memory store. |
+| `ExperimentKit.AspNetCore` | Client apps read their assignments over HTTP. Adds `GET /experiments/assignments`. |
+| `ExperimentKit.EntityFrameworkCore.Sqlite` | You keep the experiments in SQLite: tests, small hosts, one server. |
+| `ExperimentKit.EntityFrameworkCore.PostgreSql` | You keep the experiments in PostgreSQL. |
+| `ExperimentKit.EntityFrameworkCore.SqlServer` | You keep the experiments in SQL Server 2019 or later, or Azure SQL Database. |
+| `ExperimentKit.EntityFrameworkCore` | Comes with a provider package. You do not install it yourself. |
+| `ExperimentKit.AdminKit` | Operators manage experiments in an AdminKit admin panel (`net10.0`, AdminKit 0.4 or 0.5). |
 
-The packages target `net8.0` and `net10.0`. `ExperimentKit.AdminKit` targets `net10.0`.
+The packages target `net8.0` and `net10.0`. `ExperimentKit.AdminKit` targets `net10.0` only.
+Install all ExperimentKit packages at the same version: the add-on packages require the exact
+version of the core package.
 
-## Planned usage
+## Quick start (5 minutes)
+
+This example uses SQLite and the client endpoints. Your app must already have authentication:
+the endpoints read the subject ID from the `sub` claim of the signed-in user.
+
+### 1. Install
+
+```bash
+dotnet add package ExperimentKit.AspNetCore --version 0.1.0
+dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.1.0
+```
+
+### 2. Register ExperimentKit, a store and the endpoints
 
 ```csharp
-builder.Services.AddExperimentKit()
-    .UsePostgreSql(builder.Configuration.GetConnectionString("Experiments")!);
+using ExperimentKit;
+using ExperimentKit.AspNetCore;
+using ExperimentKit.EntityFrameworkCore;
 
-// Clients call GET /experiments/assignments and send the exposure to the analytics tool.
+var builder = WebApplication.CreateBuilder(args);
+
+// Your authentication, for example JWT bearer, goes here.
+builder.Services.AddAuthorization();
+
+builder.Services.AddExperimentKit()
+    .UseSqlite("Data Source=experiments.db")
+    .AddEndpoints();
+
+var app = builder.Build();
+
+// Quick start only. In production, apply the migrations in a deploy step (see the guide).
+await app.Services.MigrateExperimentKitAsync();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapExperimentKit("/experiments");
 
-// Optional, for a variant that the server shows: register a sink, then evaluate in a handler.
-var assignment = await evaluator.EvaluateAsync("checkout-button-color", subject, ct);
-var color = assignment.VariantKey == "green" ? "green" : "blue";
+app.Run();
 ```
+
+`MapExperimentKit` maps `GET /experiments/assignments` and `GET /experiments/assignments/{key}`.
+The endpoints require an authenticated user.
+
+### 3. Create the first experiment
+
+Add this code after `var app = builder.Build();` and before `app.Run();`. It creates the
+experiment one time and starts it. You can also use the AdminKit module.
+
+```csharp
+using (var scope = app.Services.CreateScope())
+{
+    var manager = scope.ServiceProvider.GetRequiredService<IExperimentManager>();
+    if (await manager.GetAsync("checkout-button-color") is null)
+    {
+        await manager.CreateAsync(new ExperimentDefinition
+        {
+            Key = "checkout-button-color",
+            Name = "Checkout button color",
+            TrafficBasisPoints = 10000,             // 100% of the users
+            Variants =
+            [
+                new Variant("control", 5000, """{"color":"blue"}"""),
+                new Variant("green", 5000, """{"color":"green"}"""),
+            ],
+        });
+        await manager.StartAsync("checkout-button-color");
+    }
+}
+```
+
+Weights and traffic are in basis points: 10000 is 100%. The weights must add up to 10000.
+
+### 4. Read the assignment on the client
+
+```http
+GET /experiments/assignments
+Authorization: Bearer <token of user-42>
+```
+
+The response is similar to this one. The variant of `user-42` depends on the random salt of your
+experiment.
+
+```json
+{"assignments":[{"experiment":"checkout-button-color","variant":"green","payload":{"color":"green"},"reason":"assigned","deduplicationKey":"checkout-button-color:1:green:user-42"}]}
+```
+
+The response has an `ETag` header. Send it back in `If-None-Match` on the next poll: if nothing
+changed, the response is `304`.
+
+When the user sees the green button, the client sends one exposure event to your analytics tool,
+with the `deduplicationKey` as the idempotency key. An experiment that is not in the list means
+"show the default experience".
+
+## Guides
+
+| Guide | Read it to |
+|---|---|
+| [Getting started](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/getting-started.md) | Install, choose a store, apply migrations, see all options |
+| [Experiments](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/experiments.md) | Define variants, weights, targeting, forced variants; change a running experiment |
+| [Client integration](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/client-integration.md) | Call the endpoints, cache, send exposures to an analytics tool |
+| [Server evaluation](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/server-evaluation.md) | Evaluate in server code, use a server sink, push changes to other servers |
+| [Anonymous users](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/anonymous-users.md) | Run experiments before sign-in, safely |
+| [AdminKit module](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/adminkit-module.md) | Manage experiments in the admin panel |
+| [Bucketing outside .NET](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/bucketing-outside-dotnet.md) | Calculate a bucket in SQL, Python, JavaScript or Java |
+| [Troubleshooting](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/troubleshooting.md) | Fix common problems |
+
+The design is in [docs/spec.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/spec.md),
+[docs/architecture.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/architecture.md)
+and the [ADRs](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/adr/README.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as described in
-[SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/CONTRIBUTING.md).
+Report a security problem as described in
+[SECURITY.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/LICENSE)

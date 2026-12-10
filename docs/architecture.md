@@ -96,14 +96,15 @@ builder.Services.AddExperimentKit(options => options.ChangeCheckInterval = TimeS
     .UsePostgreSql(connectionString)          // or .UseInMemoryStore(seed)
     .AddExposureSink<AnalyticsExposureSink>()
     .AddAssignmentsChangedNotifier<DevicePushNotifier>()   // optional
-    .AddExposureDeduplication();
+    .AddExposureDeduplication()
+    .AddEndpoints();                          // ExperimentKit.AspNetCore: options + subject resolver
 
 app.MapExperimentKit("/experiments");         // requires authorization by default
 ```
 
 `AddExperimentKit` returns `ExperimentKitBuilder`. The store, the sink and the optional packages
-extend the builder. A start without a store fails with a clear message when the evaluator is
-resolved.
+extend the builder. Without a store, the resolution of `IExperimentManager` fails with a clear
+message, and evaluations give `Unavailable` (event 7004).
 
 ## Evaluation flow
 
@@ -269,9 +270,10 @@ anonymous call gets `400`.
   ID, the permission names, the audit action names and the routes.
 - Apply now shows only when an `IAssignmentsChangedNotifier` is registered
   (`IServiceProviderIsService`, spec R-61d).
-- Strings: `Resources/ExperimentsStrings.resx` (English). A host adds `ExperimentsStrings.<culture>.resx`
-  satellite files through its own localization setup. The module sets `ResourceLocation("Resources")`, so the
-  host option `ResourcesPath` does not move the lookup. A test checks that every key that the code uses is in the file.
+- Strings: `Resources/ExperimentsStrings.resx` (English). AdminKit reads module text from the resources of the
+  module assembly, so a translation is a new `ExperimentsStrings.<culture>.resx` file in this package, not a file
+  of the host. The module sets `ResourceLocation("Resources")`, so the host option `ResourcesPath` does not move
+  the lookup. A test checks that every key that the code uses is in the file.
 - Style: the module ships no stylesheet and no script. It uses MudBlazor components and theme variables,
   like the other AdminKit modules.
 

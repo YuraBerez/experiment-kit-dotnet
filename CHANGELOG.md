@@ -6,8 +6,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
+First release.
+
 ### Added
 
+- Host guides in `docs/guides/`: getting started (stores, migrations, all options), experiments,
+  client integration (the assignments contract, `ETag`, exposures to an analytics tool, web, iOS
+  and Flutter examples), server evaluation (exposure sink, cache delay, refresh, changed hook,
+  push), anonymous users, the AdminKit module, bucketing outside .NET (Python, TypeScript, Java
+  and PostgreSQL, checked against the test vectors) and troubleshooting. The README has a
+  5-minute quick start.
 - `ExperimentKit.AdminKit` (`net10.0`, AdminKit 0.4 or 0.5): the AdminKit module `experiments` with the pages
   list, create, edit (with the reassignment estimate before a save), details with the status
   actions and Apply now, forced variants and preview, the user tab "Experiments" (set or remove a

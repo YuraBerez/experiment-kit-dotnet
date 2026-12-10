@@ -1,1 +1,80 @@
 #nullable enable
+ExperimentKit.AdminKit.ExperimentKitAdminExtensions
+ExperimentKit.AdminKit.ExperimentKitAdminOptions
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ExperimentKitAdminOptions() -> void
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.get -> System.Func<AdminKit.AdminUserRef!, System.Threading.CancellationToken, System.Threading.Tasks.Task<ExperimentKit.ExperimentSubject!>!>?
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.set -> void
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.UserType.get -> string?
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.UserType.set -> void
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.ExperimentDetailsPage() -> void
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.Key.get -> string!
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.Key.set -> void
+ExperimentKit.AdminKit.Pages.ExperimentEditPage
+ExperimentKit.AdminKit.Pages.ExperimentEditPage.ExperimentEditPage() -> void
+ExperimentKit.AdminKit.Pages.ExperimentEditPage.Key.get -> string?
+ExperimentKit.AdminKit.Pages.ExperimentEditPage.Key.set -> void
+ExperimentKit.AdminKit.Pages.ExperimentListPage
+ExperimentKit.AdminKit.Pages.ExperimentListPage.ExperimentListPage() -> void
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab.ExperimentsUserTab() -> void
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab.User.get -> AdminKit.AdminUserRef!
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab.User.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.Experiment.get -> ExperimentKit.Experiment!
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.Experiment.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.ForcedVariantPanel() -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnCancel.get -> Microsoft.AspNetCore.Components.EventCallback
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnCancel.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnConflict.get -> Microsoft.AspNetCore.Components.EventCallback<string!>
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnConflict.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnDone.get -> Microsoft.AspNetCore.Components.EventCallback<ExperimentKit.Experiment!>
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnDone.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.Remove.get -> bool
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.Remove.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.SubjectId.get -> string?
+ExperimentKit.AdminKit.Pages.ForcedVariantPanel.SubjectId.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage.ForcedVariantsPage() -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage.Key.get -> string!
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage.Key.set -> void
+ExperimentKit.AdminKit.Pages.PreviewPage
+ExperimentKit.AdminKit.Pages.PreviewPage.KeyQuery.get -> string?
+ExperimentKit.AdminKit.Pages.PreviewPage.KeyQuery.set -> void
+ExperimentKit.AdminKit.Pages.PreviewPage.PreviewPage() -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel
+ExperimentKit.AdminKit.Pages.ReasonPanel.Busy.get -> bool
+ExperimentKit.AdminKit.Pages.ReasonPanel.Busy.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+ExperimentKit.AdminKit.Pages.ReasonPanel.ChildContent.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.ConfirmColor.get -> MudBlazor.Color
+ExperimentKit.AdminKit.Pages.ReasonPanel.ConfirmColor.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.ConfirmText.get -> string!
+ExperimentKit.AdminKit.Pages.ReasonPanel.ConfirmText.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.Description.get -> string?
+ExperimentKit.AdminKit.Pages.ReasonPanel.Description.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.OnCancel.get -> Microsoft.AspNetCore.Components.EventCallback
+ExperimentKit.AdminKit.Pages.ReasonPanel.OnCancel.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.OnConfirm.get -> Microsoft.AspNetCore.Components.EventCallback<string?>
+ExperimentKit.AdminKit.Pages.ReasonPanel.OnConfirm.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.ReasonPanel() -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.Required.get -> bool
+ExperimentKit.AdminKit.Pages.ReasonPanel.Required.set -> void
+ExperimentKit.AdminKit.Pages.ReasonPanel.Title.get -> string!
+ExperimentKit.AdminKit.Pages.ReasonPanel.Title.set -> void
+override ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ExperimentEditPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ExperimentListPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ExperimentsUserTab.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ForcedVariantPanel.OnParametersSet() -> void
+override ExperimentKit.AdminKit.Pages.ForcedVariantsPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.PreviewPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+static ExperimentKit.AdminKit.ExperimentKitAdminExtensions.AddExperimentKitAdmin(this AdminKit.AdminKitBuilder! builder, System.Action<ExperimentKit.AdminKit.ExperimentKitAdminOptions!>? configure = null) -> AdminKit.AdminKitBuilder!
+~override ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ExperimentEditPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ExperimentListPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ExperimentsUserTab.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ForcedVariantPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ForcedVariantsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.PreviewPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ReasonPanel.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

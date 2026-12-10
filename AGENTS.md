@@ -70,13 +70,12 @@ docs/spec.md                  requirements and Given/When/Then scenarios
 docs/architecture.md          packages, types, flows, storage, logging
 docs/adr/                     architecture decision records
 docs/plans/                   work split into pull requests
+docs/guides/                  host guides (usage and setup), one file for each topic
 scripts/check-content.sh      forbidden-content check used by CI
 scripts/check-commits.sh      commit identity check used by CI
 ```
 
-Planned packages (see the plan): `ExperimentKit.AspNetCore`, `ExperimentKit.EntityFrameworkCore`
-with `.PostgreSql`, `.SqlServer` and `.Sqlite`, and `ExperimentKit.AdminKit`. Add each to this
-layout when it is created.
+Add each new package to this layout when it is created.
 
 ## CI
 

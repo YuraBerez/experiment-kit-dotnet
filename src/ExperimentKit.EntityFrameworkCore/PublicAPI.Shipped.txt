@@ -1,1 +1,15 @@
 #nullable enable
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.DeleteAsync(string! key, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.EntityFrameworkExperimentStore(Microsoft.EntityFrameworkCore.IDbContextFactory<ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext!>! factory) -> void
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.GetAsync(string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<ExperimentKit.Experiment?>!
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.GetChangeTokenAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.InsertAsync(ExperimentKit.Experiment! experiment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.ListAsync(ExperimentKit.ExperimentStatus? status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.UpdateAsync(ExperimentKit.Experiment! experiment, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext
+ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext.ExperimentKitDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext!>! options) -> void
+ExperimentKit.EntityFrameworkCore.ExperimentKitEntityFrameworkExtensions
+const ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext.MigrationsHistoryTableName = "experimentkit_migrations_history" -> string!
+static ExperimentKit.EntityFrameworkCore.ExperimentKitEntityFrameworkExtensions.MigrateExperimentKitAsync(this System.IServiceProvider! services, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static ExperimentKit.EntityFrameworkCore.ExperimentKitEntityFrameworkExtensions.UseEntityFrameworkCore(this ExperimentKit.ExperimentKitBuilder! builder, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configureProvider) -> ExperimentKit.ExperimentKitBuilder!
