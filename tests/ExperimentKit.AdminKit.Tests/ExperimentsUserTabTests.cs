@@ -1,4 +1,5 @@
 using AdminKit;
+using ExperimentKit.AdminKit.Internal;
 using ExperimentKit.AdminKit.Pages;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -218,7 +219,7 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Start(
             ["experiments.read", "experiments.forced"],
             TabSeed(),
-            configure: o => o.ResolveSubjectAsync = (user, _) => Task.FromResult(new ExperimentSubject("device-9") { Country = "UA" }));
+            configure: o => o.ResolveSubjectAsync = (user, _, _) => Task.FromResult(new ExperimentSubject("device-9") { Country = "UA" }));
         var tab = OpenTab();
 
         Assert.Contains("Assigned", Row(tab, "c-targeted").TextContent, StringComparison.Ordinal);
@@ -232,5 +233,24 @@ public sealed class ExperimentsUserTabTests : ModuleContext
 
         tab.WaitForAssertion(() => Assert.Equal("green", Stored("c-targeted")!.ForcedVariants["device-9"]));
         Assert.DoesNotContain("user-42", Stored("c-targeted")!.ForcedVariants.Keys);
+    }
+
+    [Fact]
+    public void S_ADM_14_The_callback_gets_the_service_provider_of_the_request_scope()
+    {
+        IServiceProvider? received = null;
+        Start(
+            ["experiments.read", "experiments.forced"],
+            TabSeed(),
+            configure: o => o.ResolveSubjectAsync = (user, services, _) =>
+            {
+                received = services;
+                return Task.FromResult(new ExperimentSubject(user.UserId));
+            });
+
+        OpenTab();
+
+        Assert.NotNull(received);
+        Assert.Same(Services.GetRequiredService<ExperimentReadService>(), received.GetRequiredService<ExperimentReadService>());
     }
 }

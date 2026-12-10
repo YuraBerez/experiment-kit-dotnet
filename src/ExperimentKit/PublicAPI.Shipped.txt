@@ -1,1 +1,371 @@
 #nullable enable
+ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.Assigned = 5 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.Forced = 1 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.NotFound = 0 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.NotInTraffic = 4 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.NotRunning = 2 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.NotTargeted = 3 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentReason.Unavailable = 6 -> ExperimentKit.AssignmentReason
+ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.AppliedNow = 6 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.Created = 0 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.Deleted = 5 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.ForcedVariantChanged = 3 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.Reshuffled = 4 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.StatusChanged = 2 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangeKind.Updated = 1 -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangedEvent
+ExperimentKit.AssignmentsChangedEvent.<Clone>$() -> ExperimentKit.AssignmentsChangedEvent!
+ExperimentKit.AssignmentsChangedEvent.AssignmentsChangedEvent(string! ExperimentKey, int Version, ExperimentKit.AssignmentsChangeKind Kind, string? SubjectId) -> void
+ExperimentKit.AssignmentsChangedEvent.Deconstruct(out string! ExperimentKey, out int Version, out ExperimentKit.AssignmentsChangeKind Kind, out string? SubjectId) -> void
+ExperimentKit.AssignmentsChangedEvent.Equals(ExperimentKit.AssignmentsChangedEvent? other) -> bool
+ExperimentKit.AssignmentsChangedEvent.ExperimentKey.get -> string!
+ExperimentKit.AssignmentsChangedEvent.ExperimentKey.init -> void
+ExperimentKit.AssignmentsChangedEvent.Kind.get -> ExperimentKit.AssignmentsChangeKind
+ExperimentKit.AssignmentsChangedEvent.Kind.init -> void
+ExperimentKit.AssignmentsChangedEvent.SubjectId.get -> string?
+ExperimentKit.AssignmentsChangedEvent.SubjectId.init -> void
+ExperimentKit.AssignmentsChangedEvent.Version.get -> int
+ExperimentKit.AssignmentsChangedEvent.Version.init -> void
+ExperimentKit.BucketHasher
+ExperimentKit.DuplicateExperimentKeyException
+ExperimentKit.DuplicateExperimentKeyException.DuplicateExperimentKeyException(string! key) -> void
+ExperimentKit.DuplicateExperimentKeyException.Key.get -> string!
+ExperimentKit.EvaluationOptions
+ExperimentKit.EvaluationOptions.EvaluationOptions() -> void
+ExperimentKit.EvaluationOptions.TrackExposure.get -> bool
+ExperimentKit.EvaluationOptions.TrackExposure.set -> void
+ExperimentKit.Experiment
+ExperimentKit.Experiment.<Clone>$() -> ExperimentKit.Experiment!
+ExperimentKit.Experiment.CreatedAt.get -> System.DateTimeOffset
+ExperimentKit.Experiment.CreatedAt.init -> void
+ExperimentKit.Experiment.Description.get -> string?
+ExperimentKit.Experiment.Description.init -> void
+ExperimentKit.Experiment.Epoch.get -> int
+ExperimentKit.Experiment.Epoch.init -> void
+ExperimentKit.Experiment.Equals(ExperimentKit.Experiment? other) -> bool
+ExperimentKit.Experiment.Experiment() -> void
+ExperimentKit.Experiment.ForcedVariants.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+ExperimentKit.Experiment.ForcedVariants.init -> void
+ExperimentKit.Experiment.Key.get -> string!
+ExperimentKit.Experiment.Key.init -> void
+ExperimentKit.Experiment.Name.get -> string!
+ExperimentKit.Experiment.Name.init -> void
+ExperimentKit.Experiment.Salt.get -> string!
+ExperimentKit.Experiment.Salt.init -> void
+ExperimentKit.Experiment.StartedAt.get -> System.DateTimeOffset?
+ExperimentKit.Experiment.StartedAt.init -> void
+ExperimentKit.Experiment.Status.get -> ExperimentKit.ExperimentStatus
+ExperimentKit.Experiment.Status.init -> void
+ExperimentKit.Experiment.StoppedAt.get -> System.DateTimeOffset?
+ExperimentKit.Experiment.StoppedAt.init -> void
+ExperimentKit.Experiment.Targeting.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.TargetingRule!>!
+ExperimentKit.Experiment.Targeting.init -> void
+ExperimentKit.Experiment.TrafficBasisPoints.get -> int
+ExperimentKit.Experiment.TrafficBasisPoints.init -> void
+ExperimentKit.Experiment.UpdatedAt.get -> System.DateTimeOffset
+ExperimentKit.Experiment.UpdatedAt.init -> void
+ExperimentKit.Experiment.Variants.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.Variant!>!
+ExperimentKit.Experiment.Variants.init -> void
+ExperimentKit.Experiment.Version.get -> int
+ExperimentKit.Experiment.Version.init -> void
+ExperimentKit.ExperimentAssigner
+ExperimentKit.ExperimentAssignment
+ExperimentKit.ExperimentAssignment.<Clone>$() -> ExperimentKit.ExperimentAssignment!
+ExperimentKit.ExperimentAssignment.Deconstruct(out string! ExperimentKey, out string? VariantKey, out string? Payload, out ExperimentKit.AssignmentReason Reason, out string? DeduplicationKey) -> void
+ExperimentKit.ExperimentAssignment.DeduplicationKey.get -> string?
+ExperimentKit.ExperimentAssignment.DeduplicationKey.init -> void
+ExperimentKit.ExperimentAssignment.Equals(ExperimentKit.ExperimentAssignment? other) -> bool
+ExperimentKit.ExperimentAssignment.ExperimentAssignment(string! ExperimentKey, string? VariantKey, string? Payload, ExperimentKit.AssignmentReason Reason, string? DeduplicationKey) -> void
+ExperimentKit.ExperimentAssignment.ExperimentKey.get -> string!
+ExperimentKit.ExperimentAssignment.ExperimentKey.init -> void
+ExperimentKit.ExperimentAssignment.InExperiment.get -> bool
+ExperimentKit.ExperimentAssignment.Payload.get -> string?
+ExperimentKit.ExperimentAssignment.Payload.init -> void
+ExperimentKit.ExperimentAssignment.Reason.get -> ExperimentKit.AssignmentReason
+ExperimentKit.ExperimentAssignment.Reason.init -> void
+ExperimentKit.ExperimentAssignment.VariantKey.get -> string?
+ExperimentKit.ExperimentAssignment.VariantKey.init -> void
+ExperimentKit.ExperimentConcurrencyException
+ExperimentKit.ExperimentConcurrencyException.ExpectedVersion.get -> int
+ExperimentKit.ExperimentConcurrencyException.ExperimentConcurrencyException(string! key, int expectedVersion) -> void
+ExperimentKit.ExperimentConcurrencyException.Key.get -> string!
+ExperimentKit.ExperimentDefinition
+ExperimentKit.ExperimentDefinition.<Clone>$() -> ExperimentKit.ExperimentDefinition!
+ExperimentKit.ExperimentDefinition.Description.get -> string?
+ExperimentKit.ExperimentDefinition.Description.init -> void
+ExperimentKit.ExperimentDefinition.Equals(ExperimentKit.ExperimentDefinition? other) -> bool
+ExperimentKit.ExperimentDefinition.ExperimentDefinition() -> void
+static ExperimentKit.ExperimentDefinition.From(ExperimentKit.Experiment! experiment) -> ExperimentKit.ExperimentDefinition!
+ExperimentKit.ExperimentDefinition.ForcedVariants.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+ExperimentKit.ExperimentDefinition.ForcedVariants.init -> void
+ExperimentKit.ExperimentDefinition.Key.get -> string!
+ExperimentKit.ExperimentDefinition.Key.init -> void
+ExperimentKit.ExperimentDefinition.Name.get -> string!
+ExperimentKit.ExperimentDefinition.Name.init -> void
+ExperimentKit.ExperimentDefinition.Salt.get -> string?
+ExperimentKit.ExperimentDefinition.Salt.init -> void
+ExperimentKit.ExperimentDefinition.Targeting.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.TargetingRule!>!
+ExperimentKit.ExperimentDefinition.Targeting.init -> void
+ExperimentKit.ExperimentDefinition.TrafficBasisPoints.get -> int
+ExperimentKit.ExperimentDefinition.TrafficBasisPoints.init -> void
+ExperimentKit.ExperimentDefinition.Variants.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.Variant!>!
+ExperimentKit.ExperimentDefinition.Variants.init -> void
+ExperimentKit.ExperimentKitBuilder
+ExperimentKit.ExperimentKitBuilder.ExperimentKitBuilder(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+ExperimentKit.ExperimentKitBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+ExperimentKit.ExperimentKitBuilderExtensions
+ExperimentKit.ExperimentKitException
+ExperimentKit.ExperimentKitException.ExperimentKitException(string! message) -> void
+ExperimentKit.ExperimentKitException.ExperimentKitException(string! message, System.Exception? innerException) -> void
+ExperimentKit.ExperimentKitOptions
+ExperimentKit.ExperimentKitOptions.ChangeCheckInterval.get -> System.TimeSpan
+ExperimentKit.ExperimentKitOptions.ChangeCheckInterval.set -> void
+ExperimentKit.ExperimentKitOptions.ExperimentKitOptions() -> void
+ExperimentKit.ExperimentNotFoundException
+ExperimentKit.ExperimentNotFoundException.ExperimentNotFoundException(string! key) -> void
+ExperimentKit.ExperimentNotFoundException.Key.get -> string!
+ExperimentKit.ExperimentPreview
+ExperimentKit.ExperimentPreview.<Clone>$() -> ExperimentKit.ExperimentPreview!
+ExperimentKit.ExperimentPreview.AllocationBucket.get -> int
+ExperimentKit.ExperimentPreview.AllocationBucket.init -> void
+ExperimentKit.ExperimentPreview.Assignment.get -> ExperimentKit.ExperimentAssignment!
+ExperimentKit.ExperimentPreview.Assignment.init -> void
+ExperimentKit.ExperimentPreview.Deconstruct(out ExperimentKit.Experiment! Experiment, out ExperimentKit.ExperimentAssignment! Assignment, out int AllocationBucket, out int VariantBucket) -> void
+ExperimentKit.ExperimentPreview.Equals(ExperimentKit.ExperimentPreview? other) -> bool
+ExperimentKit.ExperimentPreview.Experiment.get -> ExperimentKit.Experiment!
+ExperimentKit.ExperimentPreview.Experiment.init -> void
+ExperimentKit.ExperimentPreview.ExperimentPreview(ExperimentKit.Experiment! Experiment, ExperimentKit.ExperimentAssignment! Assignment, int AllocationBucket, int VariantBucket) -> void
+ExperimentKit.ExperimentPreview.VariantBucket.get -> int
+ExperimentKit.ExperimentPreview.VariantBucket.init -> void
+ExperimentKit.ExperimentStatus
+ExperimentKit.ExperimentStatus.Draft = 0 -> ExperimentKit.ExperimentStatus
+ExperimentKit.ExperimentStatus.Paused = 2 -> ExperimentKit.ExperimentStatus
+ExperimentKit.ExperimentStatus.Running = 1 -> ExperimentKit.ExperimentStatus
+ExperimentKit.ExperimentStatus.Stopped = 3 -> ExperimentKit.ExperimentStatus
+ExperimentKit.ExperimentSubject
+ExperimentKit.ExperimentSubject.<Clone>$() -> ExperimentKit.ExperimentSubject!
+ExperimentKit.ExperimentSubject.AppVersion.get -> string?
+ExperimentKit.ExperimentSubject.AppVersion.init -> void
+ExperimentKit.ExperimentSubject.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+ExperimentKit.ExperimentSubject.Attributes.init -> void
+ExperimentKit.ExperimentSubject.Country.get -> string?
+ExperimentKit.ExperimentSubject.Country.init -> void
+ExperimentKit.ExperimentSubject.Deconstruct(out string! Id) -> void
+ExperimentKit.ExperimentSubject.Equals(ExperimentKit.ExperimentSubject? other) -> bool
+ExperimentKit.ExperimentSubject.ExperimentSubject(string! Id) -> void
+ExperimentKit.ExperimentSubject.Id.get -> string!
+ExperimentKit.ExperimentSubject.Id.init -> void
+ExperimentKit.ExperimentSubject.Platform.get -> string?
+ExperimentKit.ExperimentSubject.Platform.init -> void
+ExperimentKit.ExperimentValidationError
+ExperimentKit.ExperimentValidationError.<Clone>$() -> ExperimentKit.ExperimentValidationError!
+ExperimentKit.ExperimentValidationError.Deconstruct(out string! Field, out string! Message) -> void
+ExperimentKit.ExperimentValidationError.Equals(ExperimentKit.ExperimentValidationError? other) -> bool
+ExperimentKit.ExperimentValidationError.ExperimentValidationError(string! Field, string! Message) -> void
+ExperimentKit.ExperimentValidationError.Field.get -> string!
+ExperimentKit.ExperimentValidationError.Field.init -> void
+ExperimentKit.ExperimentValidationError.Message.get -> string!
+ExperimentKit.ExperimentValidationError.Message.init -> void
+ExperimentKit.ExperimentValidationException
+ExperimentKit.ExperimentValidationException.Errors.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.ExperimentValidationError!>!
+ExperimentKit.ExperimentValidationException.ExperimentValidationException(System.Collections.Generic.IReadOnlyList<ExperimentKit.ExperimentValidationError!>! errors) -> void
+ExperimentKit.ExposureEvent
+ExperimentKit.ExposureEvent.<Clone>$() -> ExperimentKit.ExposureEvent!
+ExperimentKit.ExposureEvent.Deconstruct(out string! ExperimentKey, out int Epoch, out string! VariantKey, out string! SubjectId, out ExperimentKit.AssignmentReason Reason, out System.DateTimeOffset OccurredAt, out string! DeduplicationKey) -> void
+ExperimentKit.ExposureEvent.DeduplicationKey.get -> string!
+ExperimentKit.ExposureEvent.DeduplicationKey.init -> void
+ExperimentKit.ExposureEvent.Epoch.get -> int
+ExperimentKit.ExposureEvent.Epoch.init -> void
+ExperimentKit.ExposureEvent.Equals(ExperimentKit.ExposureEvent? other) -> bool
+ExperimentKit.ExposureEvent.ExperimentKey.get -> string!
+ExperimentKit.ExposureEvent.ExperimentKey.init -> void
+ExperimentKit.ExposureEvent.ExposureEvent(string! ExperimentKey, int Epoch, string! VariantKey, string! SubjectId, ExperimentKit.AssignmentReason Reason, System.DateTimeOffset OccurredAt, string! DeduplicationKey) -> void
+ExperimentKit.ExposureEvent.OccurredAt.get -> System.DateTimeOffset
+ExperimentKit.ExposureEvent.OccurredAt.init -> void
+ExperimentKit.ExposureEvent.Reason.get -> ExperimentKit.AssignmentReason
+ExperimentKit.ExposureEvent.Reason.init -> void
+ExperimentKit.ExposureEvent.SubjectId.get -> string!
+ExperimentKit.ExposureEvent.SubjectId.init -> void
+ExperimentKit.ExposureEvent.VariantKey.get -> string!
+ExperimentKit.ExposureEvent.VariantKey.init -> void
+ExperimentKit.IAssignmentsChangedNotifier
+ExperimentKit.IAssignmentsChangedNotifier.OnAssignmentsChangedAsync(ExperimentKit.AssignmentsChangedEvent! change, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.IExperimentEvaluator
+ExperimentKit.IExperimentEvaluator.EvaluateAllAsync(ExperimentKit.ExperimentSubject! subject, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.ExperimentAssignment!>!>!
+ExperimentKit.IExperimentEvaluator.EvaluateAsync(string! key, ExperimentKit.ExperimentSubject! subject, ExperimentKit.EvaluationOptions? options = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.ExperimentAssignment!>!
+ExperimentKit.IExperimentEvaluator.TrackExposureAsync(ExperimentKit.ExperimentAssignment! assignment, ExperimentKit.ExperimentSubject! subject, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ExperimentKit.IExperimentManager
+ExperimentKit.IExperimentManager.ApplyNowAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.CreateAsync(ExperimentKit.ExperimentDefinition! definition, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.DeleteDraftAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ExperimentKit.IExperimentManager.EstimateReassignment(ExperimentKit.Experiment! current, ExperimentKit.ExperimentDefinition! proposed) -> ExperimentKit.ReassignmentEstimate!
+ExperimentKit.IExperimentManager.GetAsync(string! key, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment?>!
+ExperimentKit.IExperimentManager.ListAsync(ExperimentKit.ExperimentStatus? status = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.IExperimentManager.PauseAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.PreviewAllAsync(ExperimentKit.ExperimentSubject! subject, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.ExperimentPreview!>!>!
+ExperimentKit.IExperimentManager.PreviewAsync(string! key, ExperimentKit.ExperimentSubject! subject, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.ExperimentPreview!>!
+ExperimentKit.IExperimentManager.RemoveForcedVariantAsync(string! key, string! subjectId, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.ReshuffleAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.ResumeAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.SetForcedVariantAsync(string! key, string! subjectId, string! variantKey, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.StartAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.StopAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.UpdateAsync(ExperimentKit.ExperimentDefinition! definition, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentSnapshotRefresher
+ExperimentKit.IExperimentSnapshotRefresher.RefreshAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+ExperimentKit.IExperimentStore
+ExperimentKit.IExperimentStore.DeleteAsync(string! key, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.IExperimentStore.GetAsync(string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<ExperimentKit.Experiment?>!
+ExperimentKit.IExperimentStore.GetChangeTokenAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+ExperimentKit.IExperimentStore.InsertAsync(ExperimentKit.Experiment! experiment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.IExperimentStore.ListAsync(ExperimentKit.ExperimentStatus? status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.IExperimentStore.UpdateAsync(ExperimentKit.Experiment! experiment, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.IExposureSink
+ExperimentKit.IExposureSink.OnExposureAsync(ExperimentKit.ExposureEvent! exposure, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.InMemoryExperimentStore
+ExperimentKit.InMemoryExperimentStore.DeleteAsync(string! key, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.InMemoryExperimentStore.GetAsync(string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<ExperimentKit.Experiment?>!
+ExperimentKit.InMemoryExperimentStore.GetChangeTokenAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
+ExperimentKit.InMemoryExperimentStore.InMemoryExperimentStore() -> void
+ExperimentKit.InMemoryExperimentStore.InMemoryExperimentStore(System.Collections.Generic.IEnumerable<ExperimentKit.Experiment!>! seed) -> void
+ExperimentKit.InMemoryExperimentStore.InsertAsync(ExperimentKit.Experiment! experiment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.InMemoryExperimentStore.ListAsync(ExperimentKit.ExperimentStatus? status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.InMemoryExperimentStore.UpdateAsync(ExperimentKit.Experiment! experiment, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.InvalidExperimentStateException
+ExperimentKit.InvalidExperimentStateException.InvalidExperimentStateException(string! key, ExperimentKit.ExperimentStatus status, string! operation) -> void
+ExperimentKit.InvalidExperimentStateException.Key.get -> string!
+ExperimentKit.InvalidExperimentStateException.Operation.get -> string!
+ExperimentKit.InvalidExperimentStateException.Status.get -> ExperimentKit.ExperimentStatus
+ExperimentKit.NullExposureSink
+ExperimentKit.NullExposureSink.NullExposureSink() -> void
+ExperimentKit.NullExposureSink.OnExposureAsync(ExperimentKit.ExposureEvent! exposure, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+ExperimentKit.ReassignmentEstimate
+ExperimentKit.ReassignmentEstimate.<Clone>$() -> ExperimentKit.ReassignmentEstimate!
+ExperimentKit.ReassignmentEstimate.Deconstruct(out decimal MovedShare, out decimal LeavingShare, out decimal EnteringShare, out bool TargetingChanged) -> void
+ExperimentKit.ReassignmentEstimate.EnteringShare.get -> decimal
+ExperimentKit.ReassignmentEstimate.EnteringShare.init -> void
+ExperimentKit.ReassignmentEstimate.Equals(ExperimentKit.ReassignmentEstimate? other) -> bool
+ExperimentKit.ReassignmentEstimate.LeavingShare.get -> decimal
+ExperimentKit.ReassignmentEstimate.LeavingShare.init -> void
+ExperimentKit.ReassignmentEstimate.MovedShare.get -> decimal
+ExperimentKit.ReassignmentEstimate.MovedShare.init -> void
+ExperimentKit.ReassignmentEstimate.ReassignmentEstimate(decimal MovedShare, decimal LeavingShare, decimal EnteringShare, bool TargetingChanged) -> void
+ExperimentKit.ReassignmentEstimate.TargetingChanged.get -> bool
+ExperimentKit.ReassignmentEstimate.TargetingChanged.init -> void
+ExperimentKit.ReassignmentEstimator
+ExperimentKit.TargetingCondition
+ExperimentKit.TargetingCondition.<Clone>$() -> ExperimentKit.TargetingCondition!
+ExperimentKit.TargetingCondition.Attribute.get -> string!
+ExperimentKit.TargetingCondition.Attribute.init -> void
+ExperimentKit.TargetingCondition.Deconstruct(out string! Attribute, out ExperimentKit.TargetingOperator Operator, out System.Collections.Generic.IReadOnlyList<string!>! Values) -> void
+ExperimentKit.TargetingCondition.Equals(ExperimentKit.TargetingCondition? other) -> bool
+ExperimentKit.TargetingCondition.Operator.get -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingCondition.Operator.init -> void
+ExperimentKit.TargetingCondition.TargetingCondition(string! Attribute, ExperimentKit.TargetingOperator Operator, System.Collections.Generic.IReadOnlyList<string!>! Values) -> void
+ExperimentKit.TargetingCondition.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+ExperimentKit.TargetingCondition.Values.init -> void
+ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.Exists = 6 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.In = 0 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.NotExists = 7 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.NotIn = 1 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.NumberAtLeast = 4 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.NumberBelow = 5 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.VersionAtLeast = 2 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingOperator.VersionBelow = 3 -> ExperimentKit.TargetingOperator
+ExperimentKit.TargetingRule
+ExperimentKit.TargetingRule.<Clone>$() -> ExperimentKit.TargetingRule!
+ExperimentKit.TargetingRule.Conditions.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.TargetingCondition!>!
+ExperimentKit.TargetingRule.Conditions.init -> void
+ExperimentKit.TargetingRule.Deconstruct(out System.Collections.Generic.IReadOnlyList<ExperimentKit.TargetingCondition!>! Conditions) -> void
+ExperimentKit.TargetingRule.Equals(ExperimentKit.TargetingRule? other) -> bool
+ExperimentKit.TargetingRule.TargetingRule(System.Collections.Generic.IReadOnlyList<ExperimentKit.TargetingCondition!>! Conditions) -> void
+ExperimentKit.Variant
+ExperimentKit.Variant.<Clone>$() -> ExperimentKit.Variant!
+ExperimentKit.Variant.Deconstruct(out string! Key, out int WeightBasisPoints, out string? Payload) -> void
+ExperimentKit.Variant.Equals(ExperimentKit.Variant? other) -> bool
+ExperimentKit.Variant.Key.get -> string!
+ExperimentKit.Variant.Key.init -> void
+ExperimentKit.Variant.Payload.get -> string?
+ExperimentKit.Variant.Payload.init -> void
+ExperimentKit.Variant.Variant(string! Key, int WeightBasisPoints, string? Payload = null) -> void
+ExperimentKit.Variant.WeightBasisPoints.get -> int
+ExperimentKit.Variant.WeightBasisPoints.init -> void
+Microsoft.Extensions.DependencyInjection.ExperimentKitServiceCollectionExtensions
+const ExperimentKit.BucketHasher.AllocationPurpose = "allocation" -> string!
+const ExperimentKit.BucketHasher.BucketCount = 10000 -> int
+const ExperimentKit.BucketHasher.VariantPurpose = "variant" -> string!
+const ExperimentKit.ExperimentSubject.MaxIdLength = 256 -> int
+override ExperimentKit.AssignmentsChangedEvent.Equals(object? obj) -> bool
+override ExperimentKit.AssignmentsChangedEvent.GetHashCode() -> int
+override ExperimentKit.AssignmentsChangedEvent.ToString() -> string!
+override ExperimentKit.Experiment.Equals(object? obj) -> bool
+override ExperimentKit.Experiment.GetHashCode() -> int
+override ExperimentKit.Experiment.ToString() -> string!
+override ExperimentKit.ExperimentAssignment.Equals(object? obj) -> bool
+override ExperimentKit.ExperimentAssignment.GetHashCode() -> int
+override ExperimentKit.ExperimentAssignment.ToString() -> string!
+override ExperimentKit.ExperimentDefinition.Equals(object? obj) -> bool
+override ExperimentKit.ExperimentDefinition.GetHashCode() -> int
+override ExperimentKit.ExperimentDefinition.ToString() -> string!
+override ExperimentKit.ExperimentPreview.Equals(object? obj) -> bool
+override ExperimentKit.ExperimentPreview.GetHashCode() -> int
+override ExperimentKit.ExperimentPreview.ToString() -> string!
+override ExperimentKit.ExperimentSubject.Equals(object? obj) -> bool
+override ExperimentKit.ExperimentSubject.GetHashCode() -> int
+override ExperimentKit.ExperimentSubject.ToString() -> string!
+override ExperimentKit.ExperimentValidationError.Equals(object? obj) -> bool
+override ExperimentKit.ExperimentValidationError.GetHashCode() -> int
+override ExperimentKit.ExperimentValidationError.ToString() -> string!
+override ExperimentKit.ExposureEvent.Equals(object? obj) -> bool
+override ExperimentKit.ExposureEvent.GetHashCode() -> int
+override ExperimentKit.ExposureEvent.ToString() -> string!
+override ExperimentKit.ReassignmentEstimate.Equals(object? obj) -> bool
+override ExperimentKit.ReassignmentEstimate.GetHashCode() -> int
+override ExperimentKit.ReassignmentEstimate.ToString() -> string!
+override ExperimentKit.TargetingCondition.Equals(object? obj) -> bool
+override ExperimentKit.TargetingCondition.GetHashCode() -> int
+override ExperimentKit.TargetingCondition.ToString() -> string!
+override ExperimentKit.TargetingRule.Equals(object? obj) -> bool
+override ExperimentKit.TargetingRule.GetHashCode() -> int
+override ExperimentKit.TargetingRule.ToString() -> string!
+override ExperimentKit.Variant.Equals(object? obj) -> bool
+override ExperimentKit.Variant.GetHashCode() -> int
+override ExperimentKit.Variant.ToString() -> string!
+static ExperimentKit.AssignmentsChangedEvent.operator !=(ExperimentKit.AssignmentsChangedEvent? left, ExperimentKit.AssignmentsChangedEvent? right) -> bool
+static ExperimentKit.AssignmentsChangedEvent.operator ==(ExperimentKit.AssignmentsChangedEvent? left, ExperimentKit.AssignmentsChangedEvent? right) -> bool
+static ExperimentKit.BucketHasher.GetBucket(string! salt, string! key, string! purpose, string! subjectId) -> int
+static ExperimentKit.Experiment.operator !=(ExperimentKit.Experiment? left, ExperimentKit.Experiment? right) -> bool
+static ExperimentKit.Experiment.operator ==(ExperimentKit.Experiment? left, ExperimentKit.Experiment? right) -> bool
+static ExperimentKit.ExperimentAssigner.Assign(ExperimentKit.Experiment! experiment, ExperimentKit.ExperimentSubject! subject) -> ExperimentKit.ExperimentAssignment!
+static ExperimentKit.ExperimentAssignment.operator !=(ExperimentKit.ExperimentAssignment? left, ExperimentKit.ExperimentAssignment? right) -> bool
+static ExperimentKit.ExperimentAssignment.operator ==(ExperimentKit.ExperimentAssignment? left, ExperimentKit.ExperimentAssignment? right) -> bool
+static ExperimentKit.ExperimentDefinition.operator !=(ExperimentKit.ExperimentDefinition? left, ExperimentKit.ExperimentDefinition? right) -> bool
+static ExperimentKit.ExperimentDefinition.operator ==(ExperimentKit.ExperimentDefinition? left, ExperimentKit.ExperimentDefinition? right) -> bool
+static ExperimentKit.ExperimentKitBuilderExtensions.AddAssignmentsChangedNotifier<TNotifier>(this ExperimentKit.ExperimentKitBuilder! builder) -> ExperimentKit.ExperimentKitBuilder!
+static ExperimentKit.ExperimentKitBuilderExtensions.AddExposureDeduplication(this ExperimentKit.ExperimentKitBuilder! builder) -> ExperimentKit.ExperimentKitBuilder!
+static ExperimentKit.ExperimentKitBuilderExtensions.AddExposureDeduplication(this ExperimentKit.ExperimentKitBuilder! builder, System.TimeSpan window, int capacity) -> ExperimentKit.ExperimentKitBuilder!
+static ExperimentKit.ExperimentKitBuilderExtensions.AddExposureSink<TSink>(this ExperimentKit.ExperimentKitBuilder! builder) -> ExperimentKit.ExperimentKitBuilder!
+static ExperimentKit.ExperimentKitBuilderExtensions.UseInMemoryStore(this ExperimentKit.ExperimentKitBuilder! builder, System.Collections.Generic.IEnumerable<ExperimentKit.Experiment!>? seed = null) -> ExperimentKit.ExperimentKitBuilder!
+static ExperimentKit.ExperimentPreview.operator !=(ExperimentKit.ExperimentPreview? left, ExperimentKit.ExperimentPreview? right) -> bool
+static ExperimentKit.ExperimentPreview.operator ==(ExperimentKit.ExperimentPreview? left, ExperimentKit.ExperimentPreview? right) -> bool
+static ExperimentKit.ExperimentSubject.operator !=(ExperimentKit.ExperimentSubject? left, ExperimentKit.ExperimentSubject? right) -> bool
+static ExperimentKit.ExperimentSubject.operator ==(ExperimentKit.ExperimentSubject? left, ExperimentKit.ExperimentSubject? right) -> bool
+static ExperimentKit.ExperimentValidationError.operator !=(ExperimentKit.ExperimentValidationError? left, ExperimentKit.ExperimentValidationError? right) -> bool
+static ExperimentKit.ExperimentValidationError.operator ==(ExperimentKit.ExperimentValidationError? left, ExperimentKit.ExperimentValidationError? right) -> bool
+static ExperimentKit.ExposureEvent.operator !=(ExperimentKit.ExposureEvent? left, ExperimentKit.ExposureEvent? right) -> bool
+static ExperimentKit.ExposureEvent.operator ==(ExperimentKit.ExposureEvent? left, ExperimentKit.ExposureEvent? right) -> bool
+static ExperimentKit.ReassignmentEstimate.None.get -> ExperimentKit.ReassignmentEstimate!
+static ExperimentKit.ReassignmentEstimate.operator !=(ExperimentKit.ReassignmentEstimate? left, ExperimentKit.ReassignmentEstimate? right) -> bool
+static ExperimentKit.ReassignmentEstimate.operator ==(ExperimentKit.ReassignmentEstimate? left, ExperimentKit.ReassignmentEstimate? right) -> bool
+static ExperimentKit.ReassignmentEstimator.Estimate(ExperimentKit.Experiment! before, ExperimentKit.Experiment! after) -> ExperimentKit.ReassignmentEstimate!
+static ExperimentKit.TargetingCondition.operator !=(ExperimentKit.TargetingCondition? left, ExperimentKit.TargetingCondition? right) -> bool
+static ExperimentKit.TargetingCondition.operator ==(ExperimentKit.TargetingCondition? left, ExperimentKit.TargetingCondition? right) -> bool
+static ExperimentKit.TargetingRule.operator !=(ExperimentKit.TargetingRule? left, ExperimentKit.TargetingRule? right) -> bool
+static ExperimentKit.TargetingRule.operator ==(ExperimentKit.TargetingRule? left, ExperimentKit.TargetingRule? right) -> bool
+static ExperimentKit.Variant.operator !=(ExperimentKit.Variant? left, ExperimentKit.Variant? right) -> bool
+static ExperimentKit.Variant.operator ==(ExperimentKit.Variant? left, ExperimentKit.Variant? right) -> bool
+static Microsoft.Extensions.DependencyInjection.ExperimentKitServiceCollectionExtensions.AddExperimentKit(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<ExperimentKit.ExperimentKitOptions!>? configure = null) -> ExperimentKit.ExperimentKitBuilder!
+static readonly ExperimentKit.ExperimentKitOptions.MinChangeCheckInterval -> System.TimeSpan

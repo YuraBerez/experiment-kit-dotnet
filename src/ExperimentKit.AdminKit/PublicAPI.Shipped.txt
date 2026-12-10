@@ -1,1 +1,43 @@
 #nullable enable
+ExperimentKit.AdminKit.ExperimentKitAdminExtensions
+ExperimentKit.AdminKit.ExperimentKitAdminOptions
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ExperimentKitAdminOptions() -> void
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.get -> System.Func<AdminKit.AdminUserRef!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task<ExperimentKit.ExperimentSubject!>!>?
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.set -> void
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.UserType.get -> string?
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.UserType.set -> void
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.ExperimentDetailsPage() -> void
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.Key.get -> string!
+ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.Key.set -> void
+ExperimentKit.AdminKit.Pages.ExperimentEditPage
+ExperimentKit.AdminKit.Pages.ExperimentEditPage.ExperimentEditPage() -> void
+ExperimentKit.AdminKit.Pages.ExperimentEditPage.Key.get -> string?
+ExperimentKit.AdminKit.Pages.ExperimentEditPage.Key.set -> void
+ExperimentKit.AdminKit.Pages.ExperimentListPage
+ExperimentKit.AdminKit.Pages.ExperimentListPage.ExperimentListPage() -> void
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab.ExperimentsUserTab() -> void
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab.User.get -> AdminKit.AdminUserRef!
+ExperimentKit.AdminKit.Pages.ExperimentsUserTab.User.set -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage.ForcedVariantsPage() -> void
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage.Key.get -> string!
+ExperimentKit.AdminKit.Pages.ForcedVariantsPage.Key.set -> void
+ExperimentKit.AdminKit.Pages.PreviewPage
+ExperimentKit.AdminKit.Pages.PreviewPage.KeyQuery.get -> string?
+ExperimentKit.AdminKit.Pages.PreviewPage.KeyQuery.set -> void
+ExperimentKit.AdminKit.Pages.PreviewPage.PreviewPage() -> void
+override ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ExperimentEditPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ExperimentListPage.OnInitializedAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ExperimentsUserTab.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.ForcedVariantsPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+override ExperimentKit.AdminKit.Pages.PreviewPage.OnParametersSetAsync() -> System.Threading.Tasks.Task!
+static ExperimentKit.AdminKit.ExperimentKitAdminExtensions.AddExperimentKitAdmin(this AdminKit.AdminKitBuilder! builder, System.Action<ExperimentKit.AdminKit.ExperimentKitAdminOptions!>? configure = null) -> AdminKit.AdminKitBuilder!
+~override ExperimentKit.AdminKit.Pages.ExperimentDetailsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ExperimentEditPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ExperimentListPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ExperimentsUserTab.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.ForcedVariantsPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void
+~override ExperimentKit.AdminKit.Pages.PreviewPage.BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder __builder) -> void

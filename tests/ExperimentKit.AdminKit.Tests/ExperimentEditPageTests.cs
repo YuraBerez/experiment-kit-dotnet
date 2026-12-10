@@ -54,6 +54,21 @@ public sealed class ExperimentEditPageTests : ModuleContext
     }
 
     [Fact]
+    public void S_ADM_3_Save_keeps_the_forced_variants()
+    {
+        Start(
+            ["experiments.read", "experiments.edit"],
+            [Seeds.Make(traffic: 5000, variants: Thirds, forced: new Dictionary<string, string> { ["qa-user-1"] = "green" })]);
+        var page = Open();
+        SetWeights(page, "2000", "4000", "4000");
+
+        page.Find(".exp-save").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(4000, Stored()!.Variants[1].WeightBasisPoints));
+        Assert.Equal("green", Assert.Single(Stored()!.ForcedVariants).Value);
+    }
+
+    [Fact]
     public void S_ADM_3_Save_changes_the_experiment_and_audits_it()
     {
         Start(["experiments.read", "experiments.edit"], [Seeds.Make(traffic: 5000, variants: Thirds)]);

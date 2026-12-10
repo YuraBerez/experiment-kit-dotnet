@@ -10,7 +10,8 @@ namespace ExperimentKit.AdminKit.Internal;
 internal sealed class ExperimentReadService(
     IAdminAuthorization access,
     IExperimentManager manager,
-    ExperimentKitAdminOptions options)
+    ExperimentKitAdminOptions options,
+    IServiceProvider services)
 {
     /// <summary>True when the host set <see cref="ExperimentKitAdminOptions.ResolveSubjectAsync"/>.</summary>
     public bool HasSubjectCallback => options.ResolveSubjectAsync is not null;
@@ -39,7 +40,7 @@ internal sealed class ExperimentReadService(
         ArgumentNullException.ThrowIfNull(user);
         await access.EnsurePermissionAsync(ExperimentsPermissions.Read, ct).ConfigureAwait(false);
         var subject = options.ResolveSubjectAsync is { } resolve
-            ? await resolve(user, ct).ConfigureAwait(false)
+            ? await resolve(user, services, ct).ConfigureAwait(false)
             : new ExperimentSubject(user.UserId);
         var previews = await manager.PreviewAllAsync(subject, ct).ConfigureAwait(false);
         return new UserExperiments(subject, previews);

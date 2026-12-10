@@ -29,4 +29,27 @@ public sealed record ExperimentDefinition
     /// operation makes a random salt. The update operation does not change the salt.
     /// </summary>
     public string? Salt { get; init; }
+
+    /// <summary>
+    /// Builds an editable definition from a stored experiment. It copies every field, the forced
+    /// variants too. Change it with <c>with</c>, then pass it to <c>UpdateAsync</c>. The update
+    /// replaces the forced variants with the ones in the definition, so a definition that you
+    /// build by hand without <see cref="ForcedVariants"/> removes them.
+    /// </summary>
+    /// <param name="experiment">The stored experiment.</param>
+    public static ExperimentDefinition From(Experiment experiment)
+    {
+        ArgumentNullException.ThrowIfNull(experiment);
+        return new ExperimentDefinition
+        {
+            Key = experiment.Key,
+            Name = experiment.Name,
+            Description = experiment.Description,
+            TrafficBasisPoints = experiment.TrafficBasisPoints,
+            Variants = experiment.Variants,
+            Targeting = experiment.Targeting,
+            ForcedVariants = experiment.ForcedVariants,
+            Salt = experiment.Salt,
+        };
+    }
 }

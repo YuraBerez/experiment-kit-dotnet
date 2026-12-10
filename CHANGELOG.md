@@ -6,14 +6,32 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
+First release.
+
 ### Added
 
+- `ExperimentDefinition.From(Experiment)` builds an editable definition from a stored experiment,
+  with the forced variants and the salt. `UpdateAsync` still replaces the forced variants with the
+  ones in the definition, so start an edit from `From` to keep them (spec R-43a).
+- `ExperimentKitAdminOptions.ResolveSubjectAsync` gets the `IServiceProvider` of the Blazor
+  circuit scope as its second argument, so the callback can use scoped services of the host.
+- `ClaimsSubjectResolver.BuildSubjectAsync(context, id, ct)` builds a subject for an ID that you
+  chose, with the platform, app version and country headers and `EnrichSubject`. A custom resolver
+  for anonymous devices calls it, so a guest gets the same attributes as a user.
+- Host guides in `docs/guides/`: getting started (stores, migrations, all options), experiments,
+  client integration (the assignments contract, `ETag`, exposures to an analytics tool, web, iOS
+  and Flutter examples), server evaluation (exposure sink, cache delay, refresh, changed hook,
+  push), anonymous users, the AdminKit module, bucketing outside .NET (Python, TypeScript, Java
+  and PostgreSQL, checked against the test vectors) and troubleshooting. The README has a
+  5-minute quick start.
 - `ExperimentKit.AdminKit` (`net10.0`, AdminKit 0.4 or 0.5): the AdminKit module `experiments` with the pages
   list, create, edit (with the reassignment estimate before a save), details with the status
   actions and Apply now, forced variants and preview, the user tab "Experiments" (set or remove a
   forced variant), the permissions `experiments.read`, `experiments.edit`, `experiments.forced` and
   `experiments.lifecycle`, and an audit entry with a reason for each write.
-  `AddExperimentKitAdmin` with `ExperimentKitAdminOptions.UserType` and `ResolveSubjectAsync`. Tests: bUnit
+  `AddExperimentKitAdmin` with `ExperimentKitAdminOptions.UserType` and `ResolveSubjectAsync` (with the `IServiceProvider` of the Blazor circuit scope). Tests: bUnit
   tests for the scenarios S-ADM-1 to S-ADM-16 and a Chromium test in a host that uses the packed packages
   (trait `Category=Docker`).
 - `ExperimentKit.EntityFrameworkCore.PostgreSql` and `ExperimentKit.EntityFrameworkCore.SqlServer`:

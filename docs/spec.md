@@ -242,6 +242,11 @@ its own events and calculates the metrics.
   `StopAsync`, `DeleteDraftAsync`, `SetForcedVariantAsync`, `RemoveForcedVariantAsync`,
   `ReshuffleAsync` (new salt), `ApplyNowAsync`, `PreviewAsync`, `PreviewAllAsync` and
   `EstimateReassignment`.
+- R-43a. `UpdateAsync` replaces the forced variants with `ExperimentDefinition.ForcedVariants`, so
+  an empty map removes them. `ExperimentDefinition.From(Experiment)` builds an editable
+  definition that has every field of the experiment, the forced variants and the salt too. A host
+  that edits an experiment starts from `From`, so an update keeps the forced variants unless the
+  host changes them on purpose.
 - R-44. Errors are exceptions that derive from `ExperimentKitException`:
   `ExperimentValidationException` (with the list of errors; each error has the path of the field,
   for example `Variants[1].Key`, and a message), `ExperimentNotFoundException`,
@@ -453,7 +458,9 @@ its own events and calculates the metrics.
   shows the new state after the action. A manager exception is shown as a form error and the
   table reloads (R-44).
 - R-61c. **Subject of the user.** The module builds the `ExperimentSubject` of a user with the
-  callback `ExperimentKitAdminOptions.ResolveSubjectAsync(AdminUserRef, CancellationToken)`. The
+  callback `ExperimentKitAdminOptions.ResolveSubjectAsync(AdminUserRef, IServiceProvider, CancellationToken)`.
+  The `IServiceProvider` is the provider of the Blazor circuit scope (it lives as long as the browser circuit), so
+  the callback can use scoped services of the host. The
   default gives a subject whose ID is `UserId` and that has no attributes. A host sets the callback
   when its subject ID is not the AdminKit user ID, or when targeting needs attributes (for
   example `country`). The tab shows a note when no callback is set and an experiment has

@@ -33,7 +33,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `ExperimentAssignment` | sealed record | Spec R-33. |
 | `AssignmentReason` | enum | `NotFound`, `Forced`, `NotRunning`, `NotTargeted`, `NotInTraffic`, `Assigned`, `Unavailable`. |
 | `ExposureEvent` | sealed record | Spec R-38. |
-| `ExperimentDefinition` | sealed record | The input of create and update (no state fields). |
+| `ExperimentDefinition` | sealed record | The input of create and update (no state fields). `From(Experiment)` builds an editable copy, forced variants included (R-43a). |
 | `ExperimentValidationError` | sealed record | `Field` (path, for example `Variants[1].Key`) and `Message` of one validation error. |
 | `ExperimentPreview` | sealed record | Result of `IExperimentManager.PreviewAsync` and `PreviewAllAsync`: the `Experiment`, the `ExperimentAssignment` and the allocation and variant buckets. |
 
@@ -96,14 +96,15 @@ builder.Services.AddExperimentKit(options => options.ChangeCheckInterval = TimeS
     .UsePostgreSql(connectionString)          // or .UseInMemoryStore(seed)
     .AddExposureSink<AnalyticsExposureSink>()
     .AddAssignmentsChangedNotifier<DevicePushNotifier>()   // optional
-    .AddExposureDeduplication();
+    .AddExposureDeduplication()
+    .AddEndpoints();                          // ExperimentKit.AspNetCore: options + subject resolver
 
 app.MapExperimentKit("/experiments");         // requires authorization by default
 ```
 
 `AddExperimentKit` returns `ExperimentKitBuilder`. The store, the sink and the optional packages
-extend the builder. A start without a store fails with a clear message when the evaluator is
-resolved.
+extend the builder. Without a store, the resolution of `IExperimentManager` fails with a clear
+message, and evaluations give `Unavailable` (event 7004).
 
 ## Evaluation flow
 
@@ -247,7 +248,7 @@ anonymous call gets `400`.
   host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
 - Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
   to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
-  (spec R-61c).
+  (spec R-61c; the callback gets the `IServiceProvider` of the Blazor circuit scope).
 - Permissions: `experiments.read` (Admin and Manager), `experiments.edit` (Admin), `experiments.forced`
   (sensitive, no role) and `experiments.lifecycle` (sensitive, no role). Every routable page has
   `[AdminPermission]`.
@@ -269,9 +270,10 @@ anonymous call gets `400`.
   ID, the permission names, the audit action names and the routes.
 - Apply now shows only when an `IAssignmentsChangedNotifier` is registered
   (`IServiceProviderIsService`, spec R-61d).
-- Strings: `Resources/ExperimentsStrings.resx` (English). A host adds `ExperimentsStrings.<culture>.resx`
-  satellite files through its own localization setup. The module sets `ResourceLocation("Resources")`, so the
-  host option `ResourcesPath` does not move the lookup. A test checks that every key that the code uses is in the file.
+- Strings: `Resources/ExperimentsStrings.resx` (English). AdminKit reads module text from the resources of the
+  module assembly, so a translation is a new `ExperimentsStrings.<culture>.resx` file in this package, not a file
+  of the host. The module sets `ResourceLocation("Resources")`, so the host option `ResourcesPath` does not move
+  the lookup. A test checks that every key that the code uses is in the file.
 - Style: the module ships no stylesheet and no script. It uses MudBlazor components and theme variables,
   like the other AdminKit modules.
 

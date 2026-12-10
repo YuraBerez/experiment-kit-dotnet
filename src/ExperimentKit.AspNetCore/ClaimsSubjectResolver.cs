@@ -40,6 +40,26 @@ public sealed class ClaimsSubjectResolver : ISubjectResolver
             return null;
         }
 
+        return await BuildSubjectAsync(context, id, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Builds the subject for an ID that you chose, with the same attributes as for a signed-in
+    /// user: the platform, app version and country headers, then
+    /// <see cref="ExperimentKitEndpointOptions.EnrichSubject"/>. A custom
+    /// <see cref="ISubjectResolver"/> for anonymous devices calls it, so a guest gets the same
+    /// attributes as a user.
+    /// </summary>
+    /// <param name="context">The request.</param>
+    /// <param name="id">The subject ID.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The subject.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="context"/> or <paramref name="id"/> is <see langword="null"/>.</exception>
+    public async ValueTask<ExperimentSubject> BuildSubjectAsync(HttpContext context, string id, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(id);
+
         var builder = new ExperimentSubjectBuilder(id)
         {
             Platform = ReadHeader(context, options.PlatformHeader),

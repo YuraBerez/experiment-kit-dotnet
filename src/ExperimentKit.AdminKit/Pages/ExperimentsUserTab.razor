@@ -79,7 +79,16 @@
     @if (_panel is { } panel)
     {
       <div class="mt-3">
-        <ForcedVariantPanel Experiment="panel.Experiment" SubjectId="@loaded.Subject.Id" Remove="panel.Remove" OnDone="DoneAsync" OnConflict="ReloadAsync" OnCancel="Close" />
+        @* ForcedVariantPanel is internal, so the Razor compiler cannot see it as a tag. *@
+        <DynamicComponent Type="typeof(ForcedVariantPanel)" Parameters="@(new Dictionary<string, object?>
+        {
+            [nameof(ForcedVariantPanel.Experiment)] = panel.Experiment,
+            [nameof(ForcedVariantPanel.SubjectId)] = loaded.Subject.Id,
+            [nameof(ForcedVariantPanel.Remove)] = panel.Remove,
+            [nameof(ForcedVariantPanel.OnDone)] = EventCallback.Factory.Create<Experiment>(this, DoneAsync),
+            [nameof(ForcedVariantPanel.OnConflict)] = EventCallback.Factory.Create<string>(this, ReloadAsync),
+            [nameof(ForcedVariantPanel.OnCancel)] = EventCallback.Factory.Create(this, Close),
+        })" />
       </div>
     }
   }
