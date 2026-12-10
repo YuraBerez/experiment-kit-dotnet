@@ -54,9 +54,13 @@ Decision (the model stays option 3; the changes are small):
   successful, and the cache marks the snapshot as due, so the next evaluation starts a check at
   once.
 - "Apply now" is a write that increments `Version` without other changes (spec R-52a). It uses
-  the same change token as all other writes, so no new storage and no new token are needed.
-- Other processes keep the interval check. The delay bound is `ChangeCheckInterval` + load
-  (spec R-52b). A host that needs less calls `RefreshAsync` from its own broadcast, or sets a
+  the same change token as all other writes, so no new storage and no new token are needed. It
+  does not speed up other processes. Its purpose is the `AppliedNow` hook call, so a host
+  broadcast can start `RefreshAsync` on all servers. The AdminKit module shows it only when a
+  notifier is registered.
+- Other processes keep the interval check. The delay bound is `ChangeCheckInterval` + `g1` + load
+  + `g2` (spec R-52b): `g1` and `g2` are the waits for an evaluation that starts the check and for
+  one that follows the load. A host that needs less calls `RefreshAsync` from its own broadcast, or sets a
   smaller interval (minimum 1 s).
 - `IAssignmentsChangedNotifier` is the optional hook for a push (spec R-52d). It runs in the writer
   process only, so a host that sends a push sends it once for each change, not once for each

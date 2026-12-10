@@ -50,7 +50,7 @@ its own events and calculates the metrics.
 | Epoch | A number of the experiment that starts at 1 and increments at each reshuffle (new salt). |
 | Targeting | Rules on subject attributes. Only a subject that matches the rules can enter the experiment. |
 | Forced variant | A variant that an operator sets for one subject ID, for QA and support. |
-| Apply now | An operator action that makes a change visible at once in the writing process and starts the change propagation to the other processes (R-52a). |
+| Apply now | An operator action that bumps the `Version` of an experiment and calls the changed hook (`AppliedNow`), so that a host broadcast can bring all processes up to date at once (R-52a). Alone, it does not make other processes faster. |
 | Exposure | The event "subject X saw variant Y of experiment Z". |
 | Assignment | The result of an evaluation: the variant (or none) and the reason. |
 | Trusted attribute | A subject attribute that the host sets on the server. The client cannot change it. |
@@ -247,8 +247,8 @@ its own events and calculates the metrics.
 - R-45. Every management write that succeeds refreshes the snapshot of its own process before
   the call returns. The refresh ignores `ChangeCheckInterval`. The next evaluation in the process
   uses the new data. If the refresh fails, the write stays successful, the old snapshot stays,
-  a Warning (event 7003) is logged, and the next evaluation starts a check at once, without
-  waiting for the interval.
+  a Warning is logged (event 7002 when the token read failed, event 7003 when the load failed),
+  and the next evaluation starts a check at once, without waiting for the interval.
 - R-46. `IExperimentManager.PreviewAsync(key, subject)` gives the assignment that the subject
   would get, with the buckets, and sends no exposure. It reads the store, not the cache, so an
   operator sees the effect of a change at once.
@@ -299,17 +299,25 @@ its own events and calculates the metrics.
   experiment changes. So the change token changes (R-48), and the other processes load the
   experiment at their next check (R-50). The process of the caller refreshes its snapshot before
   the call returns (R-45). It works in `Draft`, `Running` and `Paused`. In `Stopped` it gives
-  `InvalidExperimentStateException`. Every forced variant change (set or remove) is also a write
-  that changes `Version`, so it has the same effect as Apply now without a second call.
+  `InvalidExperimentStateException`. Every write, a forced variant change included, changes
+  `Version` and so the token. The other processes still load the change only at their next check
+  (R-52b). So the purpose of Apply now is not speed in the other processes. It is the call of the
+  changed hook with the kind `AppliedNow` (R-52d): an operator who has a host broadcast (a bus
+  message that calls `RefreshAsync` on each server, R-52c, or a push) presses it to send the
+  broadcast without a content change. Without a registered notifier it only refreshes the
+  writer process, which every write does already, so the AdminKit module does not show the
+  action then (R-61d).
 - R-52b. **Maximum delay.** For a write that the library commits at time `t`:
   - In the process of the writer, an evaluation that starts after the call returns uses the new
     data. The delay is 0.
-  - In another process, the evaluation uses the new data when it starts after the first
-    evaluation that is at least `ChangeCheckInterval` after the last check and the load that
-    follows. For a process that gets an evaluation at least once for each interval, the delay is
-    at most `ChangeCheckInterval` + `L` + `g`: `L` is the time of one token read and one load,
-    and `g` is the time to the next evaluation. With the default of 10 s the delay is about 10 s;
-    with the minimum of 1 s it is about 1 s.
+  - In another process, the first evaluation that starts the check is the first one after the
+    snapshot is `ChangeCheckInterval` old. It still uses the old snapshot. An evaluation that
+    starts after the load uses the new data. So the delay is at most
+    `ChangeCheckInterval` + `g1` + `L` + `g2`: `g1` is the time from the end of the interval to
+    the first evaluation, `L` is the time of one token read and one load, and `g2` is the time
+    from the end of the load to the next evaluation. With steady traffic `g1` and `g2` are
+    small: the delay is about 10 s with the default interval and about 1 s with the minimum of 1 s.
+    Without traffic there is no bound, because no evaluation starts a check.
   - The evaluation that starts the check still uses the old snapshot (R-50). A client that
     polls sees the change in its next poll after the delay.
   - The library gives no faster guarantee without a push (R-52c, R-52d).
@@ -409,11 +417,13 @@ its own events and calculates the metrics.
 
 - R-61. `ExperimentKit.AdminKit` registers one AdminKit module with these pages: list (filter by
   status), create, edit, details with status actions, forced variants, and a preview tool
-  (R-46). The details page also has the Apply now action (R-61d).
+  (R-46). The details page also has the Apply now action when a notifier is registered (R-61d).
 - R-61a. **User tab.** The module adds a tab "Experiments" to the user detail page of AdminKit
   with `AddUserTab<TComponent>` (AdminKit 0.4.0, `docs/modules.md` rule 9; the component gets
   `AdminUserRef User`). The tab shows when the admin has `experiments.read` and, if the option
-  `ExperimentKitAdminOptions.UserType` is set, only for users of that type. The tab calls
+  `ExperimentKitAdminOptions.UserType` is set, only for users of that type (if the registration
+  cannot read the option, the tab component checks `User.UserType` itself and renders nothing for
+  another type). The tab calls
   `PreviewAllAsync` (R-46b) for the subject of the user (R-61c). By default the table lists the
   experiments where the subject has a variant: experiment key, status, variant, and reason
   (`Assigned` or `Forced`). A switch "Show all experiments" lists the others with their reason
@@ -435,17 +445,23 @@ its own events and calculates the metrics.
   example `country`). The tab shows a note when no callback is set and an experiment has
   targeting rules. A forced variant ignores targeting (R-30), so a `Forced` row is right in both
   cases.
-- R-61d. **Apply now action.** The details page of an experiment has the action "Apply now". It
-  calls `ApplyNowAsync` (R-52a) with a reason. The page shows the maximum delay of R-52b for other
-  processes, from the configured `ChangeCheckInterval`.
+- R-61d. **Apply now action.** The details page of an experiment has the action "Apply now" only
+  when the host registered an `IAssignmentsChangedNotifier` (R-52d). It calls `ApplyNowAsync`
+  (R-52a) with a reason. The page text says that the action calls the host hook, and that other
+  processes without a broadcast update in about `ChangeCheckInterval` (R-52b, "about": the real
+  bound has two more gaps). With no notifier the action does not show.
 - R-62. Permissions: `experiments.read`, `experiments.edit`, `experiments.forced` (set or remove a
   forced variant, on the user tab and on the forced-variants page; sensitive) and
   `experiments.lifecycle` (start, pause, resume, stop, reshuffle, delete draft; sensitive).
   Apply now needs `experiments.edit`. The user tab needs `experiments.read`; without
   `experiments.forced` it is read-only.
-- R-63. Every write goes through `IExperimentManager` and the AdminKit action runner, so it has a
-  confirmation, an audit entry and a permission check. Stop, reshuffle, set or remove of a forced
-  variant, and Apply now require a reason (1 to 1000 characters after trimming). An action without
+- R-63. Every write goes through `IExperimentManager`, with a permission check, an audit entry and
+  a reason. A write that needs only a reason (stop, reshuffle, Apply now, the other lifecycle
+  actions) is an AdminKit action, so the action runner checks, asks for the confirmation and
+  audits it. Set or remove of a forced variant (user tab and forced-variants page) is a module
+  dialog: the module service checks `experiments.forced` and writes the audit entry itself
+  (R-61b). In both ways, stop, reshuffle, set or remove of a forced variant, and Apply now
+  require a reason (1 to 1000 characters after trimming). An action without
   a reason is not run, changes nothing and writes no audit entry. The audit entry of a forced
   variant change has the reason, the experiment key, the user ID, and the variant key before and
   after.
@@ -708,12 +724,13 @@ traffic 10000, no targeting, status `Running`.
   `ApplyNowAsync`), then the evaluation of `user-42` right after the call returns `green` with
   `Forced`, and the snapshot was refreshed once (one token read and one load), not on each
   evaluation.
-- **S-CACHE-10 (apply now, other process, maximum delay).** Given two service providers on one
+- **S-CACHE-10 (other process, maximum delay).** Given two service providers on one
   shared store, a loaded snapshot in both, and an interval of 10 s, when the first sets
   `user-42 → green`, then an evaluation in the second at 9 s still gives the old result. An
   evaluation at 10 s starts the check and still gives the old result, and the next evaluation
   after the load gives `green` with `Forced`. The delay is not longer than `ChangeCheckInterval`
-  plus the load (R-52b). The same test with an interval of 1 s gives the new result after 1 s.
+  + `g1` + `L` + `g2` (R-52b), where the test sets `g1` and `g2` and the load time with the fake
+  `TimeProvider`. The same test with an interval of 1 s gives the new result after 1 s.
 - **S-CACHE-11 (refresh on demand).** Given the setup of S-CACHE-10, when the host calls
   `RefreshAsync` on the second provider at 1 s, then it gives `true` and the next evaluation gives
   `green` at once. Given a failing store, `RefreshAsync` gives `false`, the old snapshot stays and
@@ -731,9 +748,9 @@ traffic 10000, no targeting, status `Running`.
   and then runs one more check, and the new data is in the snapshot when it returns. 50 parallel
   `RefreshAsync` calls cause at most two runs: the running one and one more.
 - **S-CACHE-14 (refresh failure after a write).** Given a manager write whose refresh fails
-  (the store fails after the commit), then the write succeeds, a Warning with event 7003 is
-  logged, and the next evaluation starts a check at once, before the interval ends. After the
-  check, the evaluation has the new data.
+  (the store fails after the commit), then the write succeeds, and the next evaluation starts a check at once, before the interval ends. After the
+  check, the evaluation has the new data. When the token read failed, a Warning with event 7002 is
+  logged; when the load failed, a Warning with event 7003.
 - **S-OBS-1.** Given a `MeterListener` and a registered sink, when `user-42` is evaluated, then
   `experimentkit.evaluations` gets 1 with tags `experiment=checkout-button-color` and
   `reason=assigned`, and `experimentkit.exposures` gets 1 with `variant=control`. A `NotFound`
@@ -874,16 +891,35 @@ traffic 10000, no targeting, status `Running`.
   more, then the tab shows the validation error and the audit log has a failed entry. Given a row
   that shows `Version` 3 while the experiment is at `Version` 4, when the admin sets a variant,
   then the tab shows the conflict message and reloads the table, and nothing changes.
-- **S-ADM-13 (apply now).** Given an admin with `experiments.edit` and a `Running` experiment at
-  `Version` 3, when the admin runs "Apply now" with a reason, then the `Version` is 4, the audit
-  log has an attempted entry and a succeeded entry with the reason, and the page shows the maximum
-  delay of R-52b for the configured interval. With an empty reason the action does not run and no
-  audit entry is written. An admin without `experiments.edit` does not see the action.
+- **S-ADM-13 (apply now).** Given a registered notifier, an admin with `experiments.edit` and a
+  `Running` experiment at `Version` 3, when the admin runs "Apply now" with a reason, then the
+  `Version` is 4, the notifier gets one `AppliedNow` event, the audit log has an attempted entry
+  and a succeeded entry with the reason, and the page text says that other processes update in
+  about the configured interval unless the host broadcasts. With an empty reason the action does
+  not run, the notifier is not called and no audit entry is written. An admin without
+  `experiments.edit` does not see the action. Given no registered notifier, the action does not
+  show for any admin.
 - **S-ADM-14 (subject callback).** Given an experiment with targeting `country In [UA]`, when
   `ResolveSubjectAsync` gives `country=UA` for `user-42`, then the tab shows `Assigned` (or the
   reason by the buckets, not `NotTargeted`). Without a callback the row shows `NotTargeted` and the
   tab shows the note of R-61c. For a `Forced` row the tab shows `Forced` in both cases. When the
   callback gives the subject ID `device-9` for the user, the tab and the set action use `device-9`.
+- **S-ADM-15 (forced-variants page).** Given an admin with `experiments.forced` on the
+  forced-variants page of a `Running` experiment, when the admin adds `qa-user-1 → green` with the
+  reason "release check", then the manager is called once with the `Version` that the page
+  showed, the list has the new row, and the audit log has an attempted entry and a succeeded entry
+  with the reason, the experiment key, the user ID `qa-user-1` and the variant before (none) and
+  after. When the admin removes the row with a reason, the row is gone and the audit log has the
+  entries with the variant before and none after. The page uses the same service as the user tab
+  (S-ADM-8): the entries have the same action names.
+- **S-ADM-16 (forced-variants page, permission and reason).** Given an admin with
+  `experiments.read` and `experiments.edit` and without `experiments.forced`, when the admin
+  opens the page, then the list shows and the add and remove controls do not show. When the
+  service is called directly, it throws `AdminForbiddenException`, nothing changes and no
+  succeeded audit entry is written. Given an admin with `experiments.forced`, an empty reason, a
+  reason of spaces only or a reason of 1001 characters does not run the action, changes nothing
+  and writes no audit entry. A variant key that the experiment does not have and the 1001st
+  forced variant show the validation error (R-29), and the audit log has a failed entry.
 
 ## 6. Requirement to scenario map
 
@@ -920,7 +956,7 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-29 | S-FRC-5, S-FRC-6 |
 | R-30 | S-FRC-1, S-FRC-2, S-FRC-3, S-FRC-7 |
 | R-31 | S-FRC-4 |
-| R-31a | S-FRC-8, S-ADM-8, S-ADM-9 |
+| R-31a | S-FRC-8, S-ADM-8, S-ADM-9, S-ADM-15, S-ADM-16 |
 | R-32 | S-EVAL-1, S-EVAL-2, S-FRC-2, S-TGT-2, S-ASN-9 |
 | R-33 | S-EVAL-6 |
 | R-34 | S-EVAL-3 |
@@ -947,7 +983,7 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-52a | S-LIFE-14, S-CACHE-9, S-CACHE-10, S-ADM-13 |
 | R-52b | S-CACHE-10, S-API-17 |
 | R-52c | S-CACHE-11, S-CACHE-13 |
-| R-52d | S-CACHE-12 |
+| R-52d | S-CACHE-12, S-ADM-13 |
 | R-53 | S-EF-1, S-EF-4, S-EF-5 |
 | R-54 | S-EF-2 |
 | R-55 | S-API-1, S-API-3, S-API-4 |
@@ -959,13 +995,13 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-58 | S-API-5, S-API-10, S-API-11 |
 | R-59 | S-API-1, S-API-6, S-API-8 |
 | R-60 | S-API-7 |
-| R-61 | S-ADM-5 |
+| R-61 | S-ADM-5, S-ADM-15 |
 | R-61a | S-ADM-7 |
-| R-61b | S-ADM-8, S-ADM-9, S-ADM-12 |
+| R-61b | S-ADM-8, S-ADM-9, S-ADM-12, S-ADM-15 |
 | R-61c | S-ADM-14 |
 | R-61d | S-ADM-13 |
-| R-62 | S-ADM-1, S-ADM-5, S-ADM-11 |
-| R-63 | S-ADM-2, S-ADM-6, S-ADM-8, S-ADM-10, S-ADM-13 |
+| R-62 | S-ADM-1, S-ADM-5, S-ADM-11, S-ADM-16 |
+| R-63 | S-ADM-2, S-ADM-6, S-ADM-8, S-ADM-10, S-ADM-13, S-ADM-15, S-ADM-16 |
 | R-64 | S-ADM-3 |
 | R-65 | S-EXP-4, S-CACHE-4, S-CACHE-12, S-EVAL-4 |
 | R-66 | S-OBS-1 |

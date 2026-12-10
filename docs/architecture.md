@@ -112,12 +112,12 @@ EvaluateAsync(key, subject)
 ## Change propagation and immediate apply
 
 ```text
-operator writes (set/remove forced variant, edit, status, Apply now)
+operator writes (set/remove forced variant, edit, status, Apply now = version bump + hook)
   └─ manager: validate ─► store write (one commit) ─► cache.RefreshAsync (ignores the interval)
         ─► IAssignmentsChangedNotifier (optional, writer process only)
 
 other process:  evaluation older than ChangeCheckInterval ─► background token check
-        ─► token changed ─► load ─► new snapshot      (delay ≤ interval + load, spec R-52b)
+        ─► token changed ─► load ─► new snapshot      (delay ≤ interval + g1 + load + g2, spec R-52b)
         host broadcast ─► IExperimentSnapshotRefresher.RefreshAsync ─► at once (spec R-52c)
 
 client:  GET /assignments  (If-None-Match: "<tag>")
