@@ -1,7 +1,7 @@
 namespace ExperimentKit.Testing;
 
 /// <summary>Experiments for the store tests. Every field has a value, so a round trip checks all of them.</summary>
-internal static class StoreSamples
+public static class StoreSamples
 {
     private static readonly DateTimeOffset createdAt = new(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
 

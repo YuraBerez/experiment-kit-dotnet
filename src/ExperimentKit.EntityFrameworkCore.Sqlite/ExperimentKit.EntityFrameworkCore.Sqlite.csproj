@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>SQLite provider for the ExperimentKit Entity Framework Core store: the registration and the migrations of the experiment tables. Use it for tests, small hosts and single-node deployments.</Description>
+    <PackageTags>$(PackageTags);entity-framework-core;sqlite</PackageTags>
+    <ExactProjectReferenceVersions>true</ExactProjectReferenceVersions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ExperimentKit.EntityFrameworkCore\ExperimentKit.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+  <!-- ADR-0001: the lowest EF Core version of each major that passes NuGetAudit. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.10" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
+  </ItemGroup>
+
+  <!-- The EF Core SQLite packages bring SQLitePCLRaw 2.1.6 (net8.0) or 2.1.11 (net10.0). Both bundle
+       a SQLite version with a known high severity vulnerability (CVE-2025-6965; NuGetAudit fails
+       restore). This direct reference raises the bundled SQLite (ADR-0008). -->
+  <ItemGroup>
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+
+</Project>
