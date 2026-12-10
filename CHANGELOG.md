@@ -8,7 +8,7 @@ All notable changes are listed here. The format follows
 
 ### Added
 
-- `ExperimentKit.AdminKit` (`net10.0`, AdminKit 0.4): the AdminKit module `experiments` with the pages
+- `ExperimentKit.AdminKit` (`net10.0`, AdminKit 0.4 or 0.5): the AdminKit module `experiments` with the pages
   list, create, edit (with the reassignment estimate before a save), details with the status
   actions and Apply now, forced variants and preview, the user tab "Experiments" (set or remove a
   forced variant), the permissions `experiments.read`, `experiments.edit`, `experiments.forced` and

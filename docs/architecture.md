@@ -243,7 +243,7 @@ anonymous call gets `400`.
 ## AdminKit module
 
 - Module ID `experiments`. The package `ExperimentKit.AdminKit` is a Razor class library for `net10.0`. It
-  depends on `AdminKit` 0.4 (`[0.4.0, 0.5.0)`) and on `ExperimentKit` at the same exact version. The
+  depends on `AdminKit` 0.4 or 0.5 (`[0.4.0, 0.6.0)`; ADR-0001) and on `ExperimentKit` at the same exact version. The
   host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
 - Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
   to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
@@ -302,6 +302,6 @@ Logs never contain a variant payload. A subject ID is logged only at Debug level
 - AdminKit tests (`ExperimentKit.AdminKit.Tests`): bUnit tests of the pages and the user tab and tests of
   the services, over the real manager and the in-memory store, with a fake authorization and a recording
   audit log. `ExperimentKit.AdminKit.Browser.Tests` packs the two packages, builds an AdminKit host from the
-  packed `.nupkg` files (AdminKit 0.4 from nuget.org, PostgreSQL in Testcontainers), signs in with Chromium and
+  packed `.nupkg` files (AdminKit 0.4.0 from nuget.org by default, or another version by an environment variable; PostgreSQL in Testcontainers), signs in with Chromium and
   checks each page (stylesheets load, controls have a border or a background, no horizontal scroll at 360 and
   1280 px), the user tab and the forced-variants page. It has the trait `Category=Docker`.

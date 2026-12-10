@@ -313,6 +313,9 @@
   <data name="ExperimentsConflict" xml:space="preserve">
     <value>The experiment changed since this page read it. The data is loaded again; try again.</value>
   </data>
+  <data name="ExperimentsConflictKeepEdits" xml:space="preserve">
+    <value>The experiment changed since this page read it. Your edits are kept and the page uses the new version. Check your edits, then save again.</value>
+  </data>
   <data name="ExperimentsNotFound" xml:space="preserve">
     <value>The experiment does not exist.</value>
   </data>

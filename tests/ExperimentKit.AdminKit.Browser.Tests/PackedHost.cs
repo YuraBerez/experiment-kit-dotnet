@@ -22,6 +22,14 @@ public sealed class PackedHost : IAsyncLifetime
 
     private readonly string work = Path.Combine(Path.GetTempPath(), "experimentkit-package-test-" + Guid.NewGuid().ToString("N"));
 
+    // The AdminKit version of the host. Default 0.4.0 from nuget.org. Set EXPERIMENTKIT_TEST_ADMINKIT_VERSION to
+    // test another version of the supported range; set EXPERIMENTKIT_TEST_ADMINKIT_FEED to a folder with
+    // locally packed AdminKit packages when that version is not on nuget.org yet. From 0.5 the database
+    // provider is its own package, so the host also references AdminKit.PostgreSql.
+    private static readonly string AdminKitVersion = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_VERSION") is { Length: > 0 } v ? v : "0.4.0";
+
+    private static readonly string? AdminKitFeed = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_FEED") is { Length: > 0 } f ? f : null;
+
     private string Feed => Path.Combine(work, "feed");
 
     /// <summary>The folder of the built host, or <see langword="null"/> before <see cref="BuildAsync"/>.</summary>
@@ -151,10 +159,12 @@ public sealed class PackedHost : IAsyncLifetime
               <packageSources>
                 <clear />
                 <add key="local" value="{Feed}" />
+                {(AdminKitFeed is null ? string.Empty : $"<add key=\"adminkit\" value=\"{AdminKitFeed}\" />")}
                 <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
               </packageSources>
               <packageSourceMapping>
                 <packageSource key="local"><package pattern="ExperimentKit*" /></packageSource>
+                {(AdminKitFeed is null ? string.Empty : "<packageSource key=\"adminkit\"><package pattern=\"AdminKit*\" /></packageSource>")}
                 <packageSource key="nuget.org"><package pattern="*" /></packageSource>
               </packageSourceMapping>
             </configuration>
@@ -169,6 +179,8 @@ public sealed class PackedHost : IAsyncLifetime
               </PropertyGroup>
               <ItemGroup>
                 <PackageReference Include="ExperimentKit.AdminKit" Version="{TestVersion}" />
+                <PackageReference Include="AdminKit" Version="{AdminKitVersion}" />
+                {(AdminKitVersion.StartsWith("0.4.", StringComparison.Ordinal) ? string.Empty : $"<PackageReference Include=\"AdminKit.PostgreSql\" Version=\"{AdminKitVersion}\" />")}
               </ItemGroup>
             </Project>
             """);

@@ -15,10 +15,10 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
-  <!-- ADR-0001: AdminKit 0.4 is the only added package. Before 1.0 a minor version of AdminKit can
-       break the API, so the range stays inside one minor version. -->
+  <!-- ADR-0001: AdminKit is the only added package. The range covers 0.4 and 0.5: the module API that this
+       package uses (IAdminModule, AddUserTab, IAdminAuditLog, IAdminAuthorization) is the same in both. -->
   <ItemGroup>
-    <PackageReference Include="AdminKit" Version="[0.4.0, 0.5.0)" />
+    <PackageReference Include="AdminKit" Version="[0.4.0, 0.6.0)" />
   </ItemGroup>
 
   <ItemGroup>

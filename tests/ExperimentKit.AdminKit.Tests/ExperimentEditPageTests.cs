@@ -115,4 +115,38 @@ public sealed class ExperimentEditPageTests : ModuleContext
         Assert.Empty(page.FindAll(".exp-form"));
         Assert.Contains("cannot change", page.Find(".exp-error").TextContent, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void S_ADM_6_The_reason_of_the_form_goes_to_the_audit_entries_of_a_save()
+    {
+        Start(["experiments.read", "experiments.edit"], [Seeds.Make(traffic: 5000, variants: Thirds)]);
+        var page = Open();
+        SetWeights(page, "2000", "4000", "4000");
+        page.Find(".exp-field-reason textarea").Input("ticket 17");
+
+        page.Find(".exp-save").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(2, Audit.Entries.Count));
+        Assert.All(Audit.Entries, e => Assert.Equal("ticket 17", e.Reason));
+    }
+
+    [Fact]
+    public void A_version_conflict_keeps_the_edits_reads_the_experiment_again_and_the_next_save_succeeds()
+    {
+        Start(["experiments.read", "experiments.edit"], [Seeds.Make(traffic: 5000, variants: Thirds)]);
+        var page = Open();
+        SetWeights(page, "2000", "4000", "4000");
+        PauseBehindThePage();
+
+        page.Find(".exp-save").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("Your edits are kept", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
+        Assert.Equal("2000", page.Find(".exp-variant-weight-0 input").GetAttribute("value"));
+        Assert.Equal(3334, Stored()!.Variants[0].WeightBasisPoints);
+
+        page.Find(".exp-save").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(2000, Stored()!.Variants[0].WeightBasisPoints));
+        Assert.Equal(5, Stored()!.Version);
+    }
 }

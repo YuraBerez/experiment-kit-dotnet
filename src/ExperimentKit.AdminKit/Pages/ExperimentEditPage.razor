@@ -91,6 +91,9 @@
         }
         <MudButton Variant="Variant.Outlined" OnClick="AddRuleAsync" Class="exp-rule-add mb-3">@L["ExperimentsAddRule"]</MudButton>
 
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_reason" Label="@L["ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="1000" Immediate="true"
+                      HelperText="@L["ExperimentsReasonHelp", 1000]" Class="exp-field-reason mb-3" />
+
         @if (_estimate is { } estimate)
         {
           <MudAlert Severity="Severity.Warning" Class="exp-estimate mb-3" role="status">
@@ -122,6 +125,7 @@
     private ExperimentForm? _form;
     private ReassignmentEstimate? _estimate;
     private string? _error;
+    private string? _reason;
     private bool _busy;
     private bool _creating;
 
@@ -249,17 +253,44 @@
         try
         {
             var saved = _creating
-                ? await Admin.CreateAsync(_form.ToDefinition(), default)
-                : await Admin.UpdateAsync(_form.ToDefinition(_current!.ForcedVariants), _current.Version, default);
+                ? await Admin.CreateAsync(_form.ToDefinition(), _reason, default)
+                : await Admin.UpdateAsync(_form.ToDefinition(_current!.ForcedVariants), _current.Version, _reason, default);
             Navigation.NavigateTo("experiments/view/" + Uri.EscapeDataString(saved.Key));
         }
-        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        catch (ExperimentConcurrencyException) when (!_creating)
+        {
+            await ReloadAfterConflictAsync();
+        }
+        catch (Exception e) when (e is ExperimentKitException or ExperimentAdminInputException or AdminForbiddenException)
         {
             _error = ExperimentText.ForException(e, L);
         }
         finally
         {
             _busy = false;
+        }
+    }
+
+    // Another admin saved first. The form keeps the edits of this admin (nothing is lost silently); only the
+    // base experiment is read again, so its version is current and the next save can succeed.
+    private async Task ReloadAfterConflictAsync()
+    {
+        try
+        {
+            var fresh = await Read.GetAsync(Key!, default);
+            if (fresh is null)
+            {
+                _error = L["ExperimentsNotFound"];
+                return;
+            }
+
+            _current = fresh;
+            _error = fresh.Status == ExperimentStatus.Stopped ? L["ExperimentsStoppedNoEdit"] : L["ExperimentsConflictKeepEdits"];
+            await RecomputeAsync();
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _error = ExperimentText.ForException(e, L);
         }
     }
 }

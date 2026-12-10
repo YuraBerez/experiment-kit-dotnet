@@ -113,11 +113,31 @@ public class ExperimentAdminServiceTests
             Variants = [new Variant("control", 5000), new Variant("treatment", 5000)],
         };
 
-        var created = await h.Admin.CreateAsync(definition, default);
-        var updated = await h.Admin.UpdateAsync(definition with { Name = "New flow v2" }, created.Version, default);
+        var created = await h.Admin.CreateAsync(definition, null, default);
+        var updated = await h.Admin.UpdateAsync(definition with { Name = "New flow v2" }, created.Version, null, default);
         await h.Admin.DeleteDraftAsync("new-flow", updated.Version, null, default);
 
         Assert.Equal(["experiments.create", "experiments.create", "experiments.update", "experiments.update", "experiments.delete", "experiments.delete"], h.Audit.Entries.Select(e => e.Action));
         Assert.Null(await h.Manager.GetAsync("new-flow"));
+    }
+
+    [Fact]
+    public async Task S_ADM_6_Create_and_update_take_an_optional_reason_that_goes_into_the_audit_entries()
+    {
+        var h = new ServiceHarness(["experiments.edit"]);
+        var definition = new ExperimentDefinition
+        {
+            Key = "new-flow",
+            Name = "New flow",
+            TrafficBasisPoints = 10000,
+            Variants = [new Variant("control", 5000), new Variant("treatment", 5000)],
+        };
+
+        var created = await h.Admin.CreateAsync(definition, " ticket 5 ", default);
+        await h.Admin.UpdateAsync(definition with { Name = "v2" }, created.Version, null, default);
+
+        Assert.Equal(["ticket 5", "ticket 5", null, null], h.Audit.Entries.Select(e => e.Reason));
+        await Assert.ThrowsAsync<ExperimentAdminInputException>(() => h.Admin.UpdateAsync(definition, 2, new string('x', 1001), default));
+        Assert.Equal(4, h.Audit.Entries.Count);
     }
 }

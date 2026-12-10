@@ -16,16 +16,16 @@ internal sealed class ExperimentAdminService(
 {
     public const string TargetType = "experiment";
 
-    public Task<Experiment> CreateAsync(ExperimentDefinition definition, CancellationToken ct)
+    public Task<Experiment> CreateAsync(ExperimentDefinition definition, string? reason, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return RunAsync("experiments.create", ExperimentsPermissions.Edit, definition.Key, null, false, c => manager.CreateAsync(definition, c), ct);
+        return RunAsync("experiments.create", ExperimentsPermissions.Edit, definition.Key, reason, false, c => manager.CreateAsync(definition, c), ct);
     }
 
-    public Task<Experiment> UpdateAsync(ExperimentDefinition definition, int expectedVersion, CancellationToken ct)
+    public Task<Experiment> UpdateAsync(ExperimentDefinition definition, int expectedVersion, string? reason, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return RunAsync("experiments.update", ExperimentsPermissions.Edit, definition.Key, null, false, c => manager.UpdateAsync(definition, expectedVersion, c), ct);
+        return RunAsync("experiments.update", ExperimentsPermissions.Edit, definition.Key, reason, false, c => manager.UpdateAsync(definition, expectedVersion, c), ct);
     }
 
     public Task<Experiment> StartAsync(string key, int expectedVersion, string? reason, CancellationToken ct) =>
