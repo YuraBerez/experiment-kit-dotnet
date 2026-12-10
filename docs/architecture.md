@@ -35,7 +35,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `ExposureEvent` | sealed record | Spec R-38. |
 | `ExperimentDefinition` | sealed record | The input of create and update (no state fields). |
 | `ExperimentValidationError` | sealed record | `Field` (path, for example `Variants[1].Key`) and `Message` of one validation error. |
-| `ExperimentPreview` | sealed record | Result of `IExperimentManager.PreviewAsync`: the `ExperimentAssignment` and the allocation and variant buckets. |
+| `ExperimentPreview` | sealed record | Result of `IExperimentManager.PreviewAsync` and `PreviewAllAsync`: the `Experiment`, the `ExperimentAssignment` and the allocation and variant buckets. |
 
 ## Core services
 
@@ -54,11 +54,20 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `IExperimentSnapshotRefresher` | singleton | `RefreshAsync`: a check that ignores the interval (spec R-52c). Public, so a host can call it from its own broadcast. `ExperimentSnapshotCache` implements it. |
 | `IAssignmentsChangedNotifier` | host-defined | Optional hook after each successful write, in the writer process only (spec R-52d). Default: none. |
 | `IExperimentStore` | scoped | Port to the storage. Implemented by the in-memory store and the EF Core store. |
-| `IExposureSink` | host-defined | Optional port to the analytics tool (server path). Default: `NullExposureSink`. |
+| `IExposureSink` | host-defined, singleton | Optional port to the analytics tool (server path). Default: `NullExposureSink`. |
+| `ExperimentKitMetrics` | singleton, internal | The meter `ExperimentKit` of one service provider and its two counters (spec R-66). |
 | `DeduplicatingExposureSink` | singleton, internal | Optional decorator (spec R-42). |
 
 The evaluator is a singleton, and the store is scoped (an EF Core context is scoped). The cache
 makes its own scope (`IServiceScopeFactory`) for each check and load.
+
+When the first load from an evaluation fails, evaluations give `Unavailable`, event 7004 is
+logged, and the next load is after `ChangeCheckInterval`, so a store that is down does not get one
+load for each request (spec R-51). A forced check (the refresh after a manager write, or
+`RefreshAsync`) that fails logs 7002 or 7003, also when no snapshot exists yet, and marks the
+snapshot as due, so the next evaluation starts a check at once (spec R-45). Data that the snapshot
+cannot use (a null list or token, a null or duplicate key) is a failed check. Each check completes
+and frees the single flight, also when it throws, so no evaluation and no refresh waits forever.
 
 ### Store port
 

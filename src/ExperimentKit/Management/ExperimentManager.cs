@@ -11,13 +11,22 @@ internal sealed partial class ExperimentManager : IExperimentManager
 
     private readonly IExperimentStore store;
     private readonly TimeProvider time;
+    private readonly IExperimentSnapshotRefresher refresher;
+    private readonly IAssignmentsChangedNotifier? notifier;
     private readonly ILogger logger;
 
-    public ExperimentManager(IExperimentStore store, TimeProvider time, ILogger<ExperimentManager> logger)
+    public ExperimentManager(
+        IExperimentStore store,
+        TimeProvider time,
+        IExperimentSnapshotRefresher refresher,
+        ILogger<ExperimentManager> logger,
+        IAssignmentsChangedNotifier? notifier = null)
     {
         this.store = store;
         this.time = time;
+        this.refresher = refresher;
         this.logger = logger;
+        this.notifier = notifier;
     }
 
     public async Task<Experiment> CreateAsync(ExperimentDefinition definition, CancellationToken ct = default)
@@ -45,6 +54,7 @@ internal sealed partial class ExperimentManager : IExperimentManager
 
         await store.InsertAsync(experiment, ct).ConfigureAwait(false);
         LogChanged(experiment.Key, experiment.Version);
+        await AfterWriteAsync(experiment.Key, experiment.Version, AssignmentsChangeKind.Created, null, ct).ConfigureAwait(false);
         return experiment;
     }
 
@@ -65,7 +75,8 @@ internal sealed partial class ExperimentManager : IExperimentManager
         var current = await LoadAsync(definition.Key, ct).ConfigureAwait(false);
         RequireNotStopped(current, "update");
         ExperimentValidator.ThrowIfInvalidUpdate(current, WithStoredSalt(current, definition));
-        return await WriteAsync(current, Apply(current, definition), expectedVersion, ct).ConfigureAwait(false);
+        return await WriteAsync(current, Apply(current, definition), expectedVersion, AssignmentsChangeKind.Updated, null, ct)
+            .ConfigureAwait(false);
     }
 
     public Task<Experiment> StartAsync(string key, int? expectedVersion = null, CancellationToken ct = default) =>
@@ -92,6 +103,7 @@ internal sealed partial class ExperimentManager : IExperimentManager
         CheckVersion(current, expectedVersion);
         await store.DeleteAsync(key, current.Version, ct).ConfigureAwait(false);
         LogChanged(key, current.Version);
+        await AfterWriteAsync(key, current.Version, AssignmentsChangeKind.Deleted, null, ct).ConfigureAwait(false);
     }
 
     public async Task<Experiment> SetForcedVariantAsync(
@@ -106,7 +118,8 @@ internal sealed partial class ExperimentManager : IExperimentManager
         var forced = new Dictionary<string, string>(current.ForcedVariants, StringComparer.Ordinal) { [subjectId] = variantKey };
         var next = current with { ForcedVariants = forced };
         ExperimentValidator.ThrowIfInvalidUpdate(current, ToDefinition(next));
-        return await WriteAsync(current, next, expectedVersion, ct).ConfigureAwait(false);
+        return await WriteAsync(current, next, expectedVersion, AssignmentsChangeKind.ForcedVariantChanged, subjectId, ct)
+            .ConfigureAwait(false);
     }
 
     public async Task<Experiment> RemoveForcedVariantAsync(
@@ -125,7 +138,9 @@ internal sealed partial class ExperimentManager : IExperimentManager
 
         var forced = new Dictionary<string, string>(current.ForcedVariants, StringComparer.Ordinal);
         forced.Remove(subjectId);
-        return await WriteAsync(current, current with { ForcedVariants = forced }, expectedVersion, ct).ConfigureAwait(false);
+        return await WriteAsync(
+            current, current with { ForcedVariants = forced }, expectedVersion, AssignmentsChangeKind.ForcedVariantChanged, subjectId, ct)
+            .ConfigureAwait(false);
     }
 
     public async Task<Experiment> ReshuffleAsync(string key, int? expectedVersion = null, CancellationToken ct = default)
@@ -144,8 +159,17 @@ internal sealed partial class ExperimentManager : IExperimentManager
         }
         while (string.Equals(salt, current.Salt, StringComparison.Ordinal));
 
-        return await WriteAsync(current, current with { Salt = salt, Epoch = current.Epoch + 1 }, expectedVersion, ct)
+        return await WriteAsync(
+            current, current with { Salt = salt, Epoch = current.Epoch + 1 }, expectedVersion, AssignmentsChangeKind.Reshuffled, null, ct)
             .ConfigureAwait(false);
+    }
+
+    public async Task<Experiment> ApplyNowAsync(string key, int? expectedVersion = null, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        var current = await LoadAsync(key, ct).ConfigureAwait(false);
+        RequireNotStopped(current, "apply now");
+        return await WriteAsync(current, current, expectedVersion, AssignmentsChangeKind.AppliedNow, null, ct).ConfigureAwait(false);
     }
 
     public async Task<ExperimentPreview> PreviewAsync(string key, ExperimentSubject subject, CancellationToken ct = default)
@@ -154,11 +178,19 @@ internal sealed partial class ExperimentManager : IExperimentManager
         ArgumentNullException.ThrowIfNull(subject);
 
         var experiment = await LoadAsync(key, ct).ConfigureAwait(false);
-        var assignment = ExperimentAssigner.Assign(experiment, subject);
-        return new ExperimentPreview(
-            assignment,
-            BucketHasher.GetBucket(experiment.Salt, experiment.Key, BucketHasher.AllocationPurpose, subject.Id),
-            BucketHasher.GetBucket(experiment.Salt, experiment.Key, BucketHasher.VariantPurpose, subject.Id));
+        return Preview(experiment, subject);
+    }
+
+    public async Task<IReadOnlyList<ExperimentPreview>> PreviewAllAsync(ExperimentSubject subject, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+        ArgumentException.ThrowIfNullOrEmpty(subject.Id, nameof(subject));
+
+        var experiments = await store.ListAsync(null, ct).ConfigureAwait(false);
+        return [.. experiments
+            .Where(e => e.Status != ExperimentStatus.Stopped)
+            .OrderBy(e => e.Key, StringComparer.Ordinal)
+            .Select(e => Preview(e, subject))];
     }
 
     public ReassignmentEstimate EstimateReassignment(Experiment current, ExperimentDefinition proposed)
@@ -169,6 +201,12 @@ internal sealed partial class ExperimentManager : IExperimentManager
         ExperimentValidator.ThrowIfInvalidUpdate(current, WithStoredSalt(current, proposed));
         return ReassignmentEstimator.Estimate(current, Apply(current, proposed));
     }
+
+    private static ExperimentPreview Preview(Experiment experiment, ExperimentSubject subject) => new(
+        experiment,
+        ExperimentAssigner.Assign(experiment, subject),
+        BucketHasher.GetBucket(experiment.Salt, experiment.Key, BucketHasher.AllocationPurpose, subject.Id),
+        BucketHasher.GetBucket(experiment.Salt, experiment.Key, BucketHasher.VariantPurpose, subject.Id));
 
     // An update ignores the salt of the definition, so it must not reject a malformed one.
     private static ExperimentDefinition WithStoredSalt(Experiment current, ExperimentDefinition definition) =>
@@ -251,18 +289,42 @@ internal sealed partial class ExperimentManager : IExperimentManager
             StartedAt = current.StartedAt ?? (to == ExperimentStatus.Running ? now : null),
             StoppedAt = to == ExperimentStatus.Stopped ? now : current.StoppedAt,
         };
-        var saved = await WriteAsync(current, next, expectedVersion, ct).ConfigureAwait(false);
+        var saved = await WriteAsync(current, next, expectedVersion, AssignmentsChangeKind.StatusChanged, null, ct).ConfigureAwait(false);
         LogStatusChanged(key, current.Status, to);
         return saved;
     }
 
-    private async Task<Experiment> WriteAsync(Experiment current, Experiment next, int? expectedVersion, CancellationToken ct)
+    private async Task<Experiment> WriteAsync(
+        Experiment current, Experiment next, int? expectedVersion, AssignmentsChangeKind kind, string? subjectId, CancellationToken ct)
     {
         CheckVersion(current, expectedVersion);
         var saved = next with { Version = current.Version + 1, UpdatedAt = time.GetUtcNow() };
         await store.UpdateAsync(saved, current.Version, ct).ConfigureAwait(false);
         LogChanged(saved.Key, saved.Version);
+        await AfterWriteAsync(saved.Key, saved.Version, kind, subjectId, ct).ConfigureAwait(false);
         return saved;
+    }
+
+    // Spec R-45 and R-52d: refresh the snapshot of this process, then call the hook. Neither
+    // changes the result of the write. The refresh logs its own failure (7002 or 7003) and makes
+    // the next evaluation check at once. It does not take the token of the caller, so a cancel
+    // after the commit does not skip it.
+    private async Task AfterWriteAsync(string key, int version, AssignmentsChangeKind kind, string? subjectId, CancellationToken ct)
+    {
+        await refresher.RefreshAsync(CancellationToken.None).ConfigureAwait(false);
+        if (notifier is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await notifier.OnAssignmentsChangedAsync(new AssignmentsChangedEvent(key, version, kind, subjectId), ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Log.ChangedHookFailed(logger, key, ex);
+        }
     }
 
     [LoggerMessage(EventId = 7010, Level = LogLevel.Information, Message = "The experiment {Key} changed status from {From} to {To}.")]
