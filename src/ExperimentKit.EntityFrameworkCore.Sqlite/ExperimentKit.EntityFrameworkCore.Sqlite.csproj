@@ -3,6 +3,7 @@
   <PropertyGroup>
     <Description>SQLite provider for the ExperimentKit Entity Framework Core store: the registration and the migrations of the experiment tables. Use it for tests, small hosts and single-node deployments.</Description>
     <PackageTags>$(PackageTags);entity-framework-core;sqlite</PackageTags>
+    <ExactProjectReferenceVersions>true</ExactProjectReferenceVersions>
   </PropertyGroup>
 
   <ItemGroup>

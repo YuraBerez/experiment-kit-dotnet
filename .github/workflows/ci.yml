@@ -36,6 +36,15 @@ jobs:
           dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.Sqlite -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext
       - name: Pack (package validation)
         run: dotnet pack ExperimentKit.slnx --no-build -c Release -o ./artifacts
+      - name: Provider packages depend on the core EF package at an exact version
+        run: |
+          nuspec=$(unzip -p artifacts/ExperimentKit.EntityFrameworkCore.Sqlite.*.nupkg ExperimentKit.EntityFrameworkCore.Sqlite.nuspec)
+          deps=$(grep -o '<dependency id="ExperimentKit.EntityFrameworkCore" version="[^"]*"' <<< "$nuspec")
+          echo "$deps"
+          if [[ -z "$deps" ]] || grep -v 'version="\[[^],]*\]"' <<< "$deps" | grep -q .; then
+            echo "::error::ExperimentKit.EntityFrameworkCore.Sqlite must depend on ExperimentKit.EntityFrameworkCore at [x.y.z]."
+            exit 1
+          fi
 
   test:
     name: test

@@ -46,7 +46,9 @@ decision:
 - Each schema change needs `dotnet ef migrations add ... -s tools/ExperimentKit.MigrationsHost
   --framework net10.0` and a manual change of the new migration classes to `internal`. CI runs
   `has-pending-model-changes` and fails when a model change has no migration.
-- The provider package depends on the core EF package with a lower bound (`>= version`), not an
-  exact version. All packages release together with one tag, so the versions match.
+- The provider package depends on the core EF package at the exact version (`[x.y.z]`). The
+  project sets `ExactProjectReferenceVersions`, and `Directory.Build.targets` rewrites the project
+  reference version at pack time. A CI step reads the nuspec of the packed package and fails when
+  the dependency is not exact. The migrations match the model of one version of the core package.
 - A later provider (PostgreSQL, SQL Server) gets its own table type for the counter without a
   change in the store.
