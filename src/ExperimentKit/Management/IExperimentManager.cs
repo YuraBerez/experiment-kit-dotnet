@@ -2,8 +2,10 @@ namespace ExperimentKit;
 
 /// <summary>
 /// The management operations on experiments (spec R-43). Each write validates the input, checks the
-/// status rules, increments the version and saves through <see cref="IExperimentStore"/>. Every
-/// error is an exception that derives from <see cref="ExperimentKitException"/>.
+/// status rules, increments the version and saves through <see cref="IExperimentStore"/>. Then it
+/// refreshes the snapshot of this process before it returns (spec R-45) and calls the optional
+/// <see cref="IAssignmentsChangedNotifier"/> (spec R-52d). Every error is an exception that
+/// derives from <see cref="ExperimentKitException"/>.
 /// </summary>
 /// <remarks>
 /// Every operation on one experiment takes an optional expected version. When it is
@@ -129,6 +131,22 @@ public interface IExperimentManager
     Task<Experiment> ReshuffleAsync(string key, int? expectedVersion = null, CancellationToken ct = default);
 
     /// <summary>
+    /// Increments the version of an experiment and changes nothing else (spec R-52a), so the change
+    /// token changes. It refreshes the snapshot of this process and calls the changed hook with
+    /// <see cref="AssignmentsChangeKind.AppliedNow"/>, so a host broadcast can bring all processes
+    /// up to date at once. Without a registered <see cref="IAssignmentsChangedNotifier"/> it does
+    /// no more than any other write.
+    /// </summary>
+    /// <param name="key">The experiment key.</param>
+    /// <param name="expectedVersion">The version that the caller read.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The experiment with the new version and <see cref="Experiment.UpdatedAt"/>.</returns>
+    /// <exception cref="ExperimentNotFoundException">The experiment does not exist.</exception>
+    /// <exception cref="InvalidExperimentStateException">The experiment is stopped.</exception>
+    /// <exception cref="ExperimentConcurrencyException">The version is not the expected version.</exception>
+    Task<Experiment> ApplyNowAsync(string key, int? expectedVersion = null, CancellationToken ct = default);
+
+    /// <summary>
     /// Gives the assignment that the subject would get, with its buckets (spec R-46). It reads the
     /// store, not the cache, so an operator sees a change at once. It sends no exposure.
     /// </summary>
@@ -139,6 +157,20 @@ public interface IExperimentManager
     /// <exception cref="ExperimentNotFoundException">The experiment does not exist.</exception>
     /// <exception cref="ArgumentException">The subject ID is empty or too long.</exception>
     Task<ExperimentPreview> PreviewAsync(string key, ExperimentSubject subject, CancellationToken ct = default);
+
+    /// <summary>
+    /// Gives, for every experiment that is not stopped, the assignment that the subject would get
+    /// with its buckets, ordered by experiment key (spec R-46b). The result includes the reasons
+    /// <see cref="AssignmentReason.NotTargeted"/>, <see cref="AssignmentReason.NotInTraffic"/> and
+    /// <see cref="AssignmentReason.NotRunning"/>, so it is for operators only. It reads the store,
+    /// not the cache, and sends no exposure.
+    /// </summary>
+    /// <param name="subject">The subject.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The previews, ordered by experiment key.</returns>
+    /// <exception cref="ArgumentNullException">The subject is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The subject ID is empty or too long.</exception>
+    Task<IReadOnlyList<ExperimentPreview>> PreviewAllAsync(ExperimentSubject subject, CancellationToken ct = default);
 
     /// <summary>
     /// Estimates how many subjects change variant when <paramref name="current"/> changes to

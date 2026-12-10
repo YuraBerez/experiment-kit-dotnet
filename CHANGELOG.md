@@ -37,3 +37,19 @@ All notable changes are listed here. The format follows
   `DuplicateExperimentKeyException`.
 - Registration: `AddExperimentKit`, `ExperimentKitBuilder`, `ExperimentKitOptions` (validated at
   start) and `UseInMemoryStore`.
+- `IExperimentEvaluator`: `EvaluateAsync` (with `EvaluationOptions.TrackExposure`),
+  `EvaluateAllAsync` and `TrackExposureAsync`. Evaluation reads an in-memory snapshot and never
+  throws for a store problem (reason `Unavailable`).
+- Snapshot cache with a background change-token check after `ChangeCheckInterval`, single
+  flight, and `IExperimentSnapshotRefresher.RefreshAsync` for a refresh on demand.
+- Exposures on the server path: `IExposureSink`, `ExposureEvent`, `NullExposureSink`,
+  `AddExposureSink<TSink>()` and the optional `AddExposureDeduplication()`.
+- Every management write refreshes the snapshot of its own process before it returns, and then
+  calls the optional changed hook `IAssignmentsChangedNotifier` (`AssignmentsChangedEvent`,
+  `AssignmentsChangeKind`, `AddAssignmentsChangedNotifier<TNotifier>()`).
+- `IExperimentManager.ApplyNowAsync` (a version bump that calls the hook with `AppliedNow`) and
+  `PreviewAllAsync` (the previews of all experiments that are not stopped, for operators).
+  `ExperimentPreview` has the `Experiment` too, so an operator page can show its status and use
+  its version.
+- Meter `ExperimentKit` with the counters `experimentkit.evaluations` and
+  `experimentkit.exposures`, and the log events 7001 to 7006.

@@ -8,7 +8,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class ExperimentKitServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds ExperimentKit: the options (validated at start) and <see cref="IExperimentManager"/>.
+    /// Adds ExperimentKit: the options (validated at start), <see cref="IExperimentManager"/>,
+    /// <see cref="IExperimentEvaluator"/> with its snapshot cache, and
+    /// <see cref="IExperimentSnapshotRefresher"/>.
     /// Choose a store on the returned builder, for example
     /// <see cref="ExperimentKitBuilderExtensions.UseInMemoryStore"/>. The call can be repeated.
     /// </summary>
@@ -32,6 +34,11 @@ public static class ExperimentKitServiceCollectionExtensions
         services.TryAddScoped<IExperimentStore>(static _ => throw new InvalidOperationException(
             "No experiment store is registered. Call UseInMemoryStore() or a database store method on the builder that AddExperimentKit returns."));
         services.TryAddScoped<IExperimentManager, ExperimentManager>();
+        services.TryAddSingleton<ExperimentSnapshotCache>();
+        services.TryAddSingleton<IExperimentSnapshotRefresher>(static sp => sp.GetRequiredService<ExperimentSnapshotCache>());
+        services.TryAddSingleton<ExperimentKitMetrics>();
+        services.TryAddSingleton<IExposureSink, NullExposureSink>();
+        services.TryAddSingleton<IExperimentEvaluator, ExperimentEvaluator>();
         return new ExperimentKitBuilder(services);
     }
 }

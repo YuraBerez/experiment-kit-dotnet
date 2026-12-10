@@ -273,7 +273,8 @@ its own events and calculates the metrics.
   the subjects that stay in the experiment after a traffic change too. A change of the salt is
   not an estimate case: it moves all subjects (R-14).
 - R-46b. `IExperimentManager.PreviewAllAsync(subject)` gives, for every experiment that is not
-  `Stopped`, the assignment that the subject would get (including the reasons `NotTargeted`,
+  `Stopped`, an `ExperimentPreview` with the experiment, its buckets and the assignment that the
+  subject would get (including the reasons `NotTargeted`,
   `NotInTraffic` and `NotRunning`), ordered by experiment key. It reads the store, not the cache,
   and sends no exposure. The AdminKit user tab uses it (R-61a). An operator-facing result may
   show experiments that the subject is not in. The client endpoints never do (R-34).
