@@ -40,6 +40,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | Type | Lifetime | Purpose |
 |---|---|---|
 | `BucketHasher` | static | `GetBucket(salt, key, purpose, subjectId)` (ADR-0003). Public, so a host can check a bucket. |
+| `ReassignmentEstimator` | static | `Estimate(before, after)`: moved, leaving and entering shares (spec R-46a). Public, because the AdminKit module uses it. |
 | `MurmurHash3` | static, internal | `Hash32(ReadOnlySpan<byte>, uint seed)`: own MurmurHash3 x86 32-bit (ADR-0003). |
 | `ExperimentAssigner` | static | `Assign(Experiment, ExperimentSubject)`: the pure steps 2 to 6 of spec R-32. No I/O. |
 | `TargetingEvaluator` | internal | Matches rules and conditions (spec R-21 to R-27). |
@@ -134,9 +135,11 @@ server copy of the events (spec R-36a, R-36b).
 
 | Table | Columns |
 |---|---|
-| `experimentkit_experiments` | `id` (PK, int identity), `key` (unique, 64), `name` (200), `description` (2000, null), `status` (int), `salt` (32), `traffic_bp` (int), `targeting` (text JSON), `forced_variants` (text JSON), `version` (int, concurrency token), `created_at`, `updated_at`, `started_at` (null), `stopped_at` (null) |
+| `experimentkit_experiments` | `id` (PK, int identity), `key` (unique, 64), `name` (200), `description` (2000, null), `status` (int), `salt` (32), `epoch` (int), `traffic_bp` (int), `targeting` (text JSON), `forced_variants` (text JSON), `version` (int, concurrency token), `created_at`, `updated_at`, `started_at` (null), `stopped_at` (null) |
 | `experimentkit_variants` | `experiment_id` (FK, cascade), `position` (int), `key` (64), `weight_bp` (int), `payload` (text, null); PK (`experiment_id`, `position`); unique (`experiment_id`, `key`) |
 
+- The migration history is in `experimentkit_migrations_history`, not in the history table of
+  the host (spec R-53).
 - Times are UTC `DateTimeOffset`. SQLite stores them through a value converter.
 - Forced variants are a JSON map in the experiment row, because there are 1000 or fewer and the
   evaluator always needs all of them with the experiment.
@@ -153,8 +156,21 @@ server copy of the events (spec R-36a, R-36b).
 | `GET {prefix}/assignments/{key}?track=` | `200 { "experiment", "variant", "payload", "reason", "inExperiment" }` | yes, unless `track=false` |
 | `POST {prefix}/exposures` (optional) | `204`, or `409` problem details | yes, if the variant is the same |
 
-`payload` is written as raw JSON, not as a string. The group has `RequireAuthorization()` by
-default (spec R-56).
+`payload` is written as raw JSON, not as a string. The golden JSON files of the tests fix the
+wire format (spec R-60). The group has `RequireAuthorization()` by default (spec R-56).
+
+### Subject trust
+
+| Source | Attributes | Can the client set it? |
+|---|---|---|
+| Claims of the authenticated user | subject ID | No |
+| `PlatformHeader`, `AppVersionHeader` (defaults `X-Client-Platform`, `X-Client-Version`) | `platform`, `appVersion` | Yes (client-reported) |
+| `TrustedCountryHeader` (default: none) | `country` | No, if the host's proxy writes the header and removes it from client requests |
+| `EnrichSubject` callback | `country`, custom attributes | No |
+| Host `ISubjectResolver` for anonymous calls | subject ID and any attribute | Depends on the host. A client-chosen ID lets the client choose its variant (spec R-57a). |
+
+The library ships no anonymous resolver. With `AllowAnonymous()` and the default resolver, an
+anonymous call gets `400`.
 
 ## AdminKit module
 

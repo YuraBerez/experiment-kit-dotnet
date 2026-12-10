@@ -30,6 +30,8 @@ Pure hash in v1. Sticky assignment is future work (ADR-0006).
 - The usual way to change a split in a running experiment is to change the traffic, which moves
   no one (ADR-0003). A weight change is permitted, and the admin page shows its effect.
 - A reshuffle (new salt) is an explicit operation. It is permitted only in `Draft` and `Paused`.
+  It increments the experiment `Epoch`, which is part of the exposure deduplication key, so an
+  analytics tool keeps the first exposure after the reshuffle.
 - The variant keys and their order are fixed after the first start (spec R-13). A change of the
   order moves subjects without a visible reason.
 

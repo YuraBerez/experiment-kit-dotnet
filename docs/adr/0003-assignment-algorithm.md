@@ -112,8 +112,10 @@ the unsigned result `mod 10000`. Examples:
 - With cumulative ranges, a weight change moves only the subjects in the part of the range that
   changes owner. For two variants this is the minimum number of moves. For three or more
   variants, a change of an early weight can move subjects of later variants. The admin page
-  shows the moved part before the save (spec R-64).
+  shows the moved part before the save (spec R-46a, R-64).
 - The salt and the key are in the hash, so two experiments do not give correlated variants.
-- MurmurHash3 is not a cryptographic hash. This is not a problem: the bucket is not a secret, and
-  a subject cannot choose its own ID to get a variant, because the host gives the ID.
+- MurmurHash3 is not a cryptographic hash. This is not a problem: the bucket is not a secret.
+  The protection against a client that chooses its variant is the subject ID, not the hash. For
+  an authenticated user the host gives the ID. An anonymous resolver that takes a client-chosen
+  ID lets the client try IDs until it gets the variant that it wants (spec R-57a).
 - The hash is a contract (ADR-0002). A change to it needs a new major version.
