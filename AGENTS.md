@@ -56,7 +56,9 @@ src/ExperimentKit/            core: model, assignment, targeting, evaluator, man
 tests/ExperimentKit.Tests/    xUnit tests for the core package
 src/ExperimentKit.EntityFrameworkCore/         EF Core store and context
 src/ExperimentKit.EntityFrameworkCore.Sqlite/  SQLite provider and migrations
+src/ExperimentKit.AspNetCore/                  endpoints, subject resolver, ETag
 tests/ExperimentKit.EntityFrameworkCore.Tests/ store suite and scenarios on SQLite
+tests/ExperimentKit.AspNetCore.Tests/           endpoint scenarios on a Kestrel host, golden JSON files
 tools/ExperimentKit.MigrationsHost/            design-time host for dotnet ef (not packed)
 docs/spec.md                  requirements and Given/When/Then scenarios
 docs/architecture.md          packages, types, flows, storage, logging

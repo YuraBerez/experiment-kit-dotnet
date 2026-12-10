@@ -3,6 +3,7 @@
     <Project Path="src/ExperimentKit/ExperimentKit.csproj" />
     <Project Path="src/ExperimentKit.EntityFrameworkCore/ExperimentKit.EntityFrameworkCore.csproj" />
     <Project Path="src/ExperimentKit.EntityFrameworkCore.Sqlite/ExperimentKit.EntityFrameworkCore.Sqlite.csproj" />
+    <Project Path="src/ExperimentKit.AspNetCore/ExperimentKit.AspNetCore.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/ExperimentKit.MigrationsHost/ExperimentKit.MigrationsHost.csproj" />
@@ -11,5 +12,6 @@
     <Project Path="tests/ExperimentKit.Tests/ExperimentKit.Tests.csproj" />
     <Project Path="tests/ExperimentKit.EntityFrameworkCore.Tests/ExperimentKit.EntityFrameworkCore.Tests.csproj" />
     <Project Path="tests/ExperimentKit.Testing/ExperimentKit.Testing.csproj" />
+    <Project Path="tests/ExperimentKit.AspNetCore.Tests/ExperimentKit.AspNetCore.Tests.csproj" />
   </Folder>
 </Solution>

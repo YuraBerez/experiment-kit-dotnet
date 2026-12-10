@@ -60,3 +60,10 @@ All notable changes are listed here. The format follows
 - Meter `ExperimentKit` with the counters `experimentkit.evaluations` and
   `experimentkit.exposures` (an unknown key has the tag `experiment=unknown`), and the log events
   7001 to 7006.
+- `ExperimentKit.AspNetCore`: `MapExperimentKit(prefix)` with `GET assignments` (an `ETag` that is a
+  hash of the body, `If-None-Match` gives `304`), `GET assignments/{key}` and the optional
+  `POST exposures`. The group requires authorization and sends `Cache-Control: no-store`.
+  `ISubjectResolver`, `ClaimsSubjectResolver` (no built-in anonymous resolver),
+  `ExperimentKitEndpointOptions` (client-reported platform and version headers, trusted country
+  header, `EnrichSubject`) and `ExperimentSubjectBuilder`. The wire format is fixed by golden
+  JSON files. The package needs the core package at the exact same version.
