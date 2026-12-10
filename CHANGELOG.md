@@ -28,3 +28,12 @@ All notable changes are listed here. The format follows
 - `ReassignmentEstimator.Estimate`: the moved, leaving and entering shares of a change.
 - Definition validation with all errors in one `ExperimentValidationException`
   (`ExperimentValidationError` with the field path), and the base `ExperimentKitException`.
+- `IExperimentStore` (the storage port) and `InMemoryExperimentStore`, with a shared abstract
+  store test suite in the test library `ExperimentKit.Testing` (not packed).
+- `IExperimentManager`: create, get, list, update, start, pause, resume, stop, delete a draft,
+  forced variants, reshuffle, preview (`ExperimentPreview` with the buckets) and
+  `EstimateReassignment`. The exceptions `ExperimentNotFoundException`,
+  `ExperimentConcurrencyException`, `InvalidExperimentStateException` and
+  `DuplicateExperimentKeyException`.
+- Registration: `AddExperimentKit`, `ExperimentKitBuilder`, `ExperimentKitOptions` (validated at
+  start) and `UseInMemoryStore`.

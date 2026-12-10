@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ExperimentKit.Tests/ExperimentKit.Tests.csproj" />
+    <Project Path="tests/ExperimentKit.Testing/ExperimentKit.Testing.csproj" />
   </Folder>
 </Solution>
