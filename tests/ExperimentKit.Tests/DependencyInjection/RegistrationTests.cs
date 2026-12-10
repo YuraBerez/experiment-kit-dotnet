@@ -124,7 +124,7 @@ public class RegistrationTests
     public void The_builder_needs_a_service_collection()
     {
         Assert.Throws<ArgumentNullException>(() => new ExperimentKitBuilder(null!));
-        Assert.Throws<ArgumentNullException>(() => ((IServiceCollection)null!).AddExperimentKit());
-        Assert.Throws<ArgumentNullException>(() => ((ExperimentKitBuilder)null!).UseInMemoryStore());
+        Assert.Throws<ArgumentNullException>(() => ExperimentKitServiceCollectionExtensions.AddExperimentKit(null!));
+        Assert.Throws<ArgumentNullException>(() => ExperimentKitBuilderExtensions.UseInMemoryStore(null!));
     }
 }
