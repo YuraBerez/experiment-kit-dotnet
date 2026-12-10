@@ -97,6 +97,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                     throw;
                 }
             },
+            db => db.Experiments.AsNoTracking().AnyAsync(e => e.Key == experiment.Key && e.Salt == experiment.Salt && e.Version == experiment.Version, ct),
             ct).ConfigureAwait(false);
     }
 
@@ -114,19 +115,24 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                     throw new ExperimentConcurrencyException(experiment.Key, expectedVersion);
                 }
 
-                await db.Variants.Where(v => v.ExperimentId == row.Id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
-                db.Variants.AddRange(ExperimentMapper.ToVariantRows(experiment, row.Id));
+                // Lock order: experiment row first, then the variant rows, as in insert, delete and the
+                // list query (ADR-0009). The UPDATE has "WHERE version = <loaded version>": a row changed
+                // without the store makes it affect no row.
                 ExperimentMapper.CopyTo(experiment, row);
                 try
                 {
-                    // The UPDATE has "WHERE version = <loaded version>": a row changed without the store makes it affect no row.
                     await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 }
                 catch (DbUpdateConcurrencyException)
                 {
                     throw new ExperimentConcurrencyException(experiment.Key, expectedVersion);
                 }
+
+                await db.Variants.Where(v => v.ExperimentId == row.Id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+                db.Variants.AddRange(ExperimentMapper.ToVariantRows(experiment, row.Id));
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
             },
+            db => VerifyUpdateAsync(db, experiment, expectedVersion, ct),
             ct).ConfigureAwait(false);
     }
 
@@ -154,34 +160,64 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                     throw new ExperimentConcurrencyException(key, expectedVersion);
                 }
             },
+            async db => !await db.Experiments.AsNoTracking().AnyAsync(e => e.Key == key, ct).ConfigureAwait(false),
             ct).ConfigureAwait(false);
     }
 
-    // One write = one context, one transaction, one commit. The execution strategy of the provider
-    // (a retry on a transient error, such as a deadlock victim on SQL Server) runs the whole unit
-    // again with a new context, so the retry never reuses tracked state. The default strategy runs it once.
-    private async Task WriteAsync(Func<ExperimentKitDbContext, Task> write, CancellationToken ct)
+    // One write = one context, one transaction, one commit, run by the execution strategy of the provider.
+    // On a transient error, such as a deadlock victim on SQL Server, the strategy runs the unit again.
+    // If the error came from the commit, the strategy first calls "verify": it checks that the data of this
+    // write is saved, so a write that did commit is reported as a success and not as a duplicate or a
+    // concurrency error. The default strategy of a provider (SQLite) runs the unit once.
+    private async Task WriteAsync(
+        Func<ExperimentKitDbContext, Task> write,
+        Func<ExperimentKitDbContext, Task<bool>> verify,
+        CancellationToken ct)
     {
-        await using var strategyContext = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
-        {
-            await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-            await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
-            await LockWritersAsync(db, ct).ConfigureAwait(false);
-            await write(db).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }).ConfigureAwait(false);
+        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await db.Database.CreateExecutionStrategy().ExecuteInTransactionAsync(
+            db,
+            async (context, _) =>
+            {
+                context.ChangeTracker.Clear();
+                await LockWritersAsync(context, ct).ConfigureAwait(false);
+                await write(context).ConfigureAwait(false);
+            },
+            async (context, _) =>
+            {
+                context.ChangeTracker.Clear();
+                return await verify(context).ConfigureAwait(false);
+            },
+            ct).ConfigureAwait(false);
+    }
+
+    // The verify step of an update: the row has the new version and the new update time (to the
+    // microsecond, the precision of PostgreSQL).
+    private static async Task<bool> VerifyUpdateAsync(ExperimentKitDbContext db, Experiment experiment, int expectedVersion, CancellationToken ct)
+    {
+        var row = await db.Experiments.AsNoTracking().Where(e => e.Key == experiment.Key)
+            .Select(e => new { e.Version, e.UpdatedAt }).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+        return row is not null
+            && row.Version == experiment.Version
+            && (experiment.Version != expectedVersion || row.UpdatedAt.UtcTicks / 10 == experiment.UpdatedAt.UtcTicks / 10);
     }
 
     // Each write takes the row of the change counter first and increments it. A parallel writer waits
     // here until the transaction ends, so the writers run one after the other and always take their
-    // locks in the same order (counter row, then experiment rows, then variant rows). The reads
+    // locks in the same order (counter row, then the experiment row, then the variant rows). The reads
     // that follow see the committed data of the earlier writer at the default isolation level of
     // each provider, and no range lock is needed (no Serializable level, so no deadlock on SQL Server
     // and no serialization failure on PostgreSQL).
-    private static Task<int> LockWritersAsync(ExperimentKitDbContext db, CancellationToken ct) =>
-        db.Changes.Where(c => c.Id == ChangeRow.SingleRowId)
-            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Counter, c => c.Counter + 1), ct);
+    private static async Task LockWritersAsync(ExperimentKitDbContext db, CancellationToken ct)
+    {
+        var rows = await db.Changes.Where(c => c.Id == ChangeRow.SingleRowId)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Counter, c => c.Counter + 1), ct).ConfigureAwait(false);
+        if (rows != 1)
+        {
+            throw new InvalidOperationException(
+                "The table experimentkit_changes has no counter row. Apply the migrations of the experiment tables (MigrateExperimentKitAsync) and do not delete this row.");
+        }
+    }
 
     private async Task<bool> KeyExistsAsync(string key, CancellationToken ct)
     {

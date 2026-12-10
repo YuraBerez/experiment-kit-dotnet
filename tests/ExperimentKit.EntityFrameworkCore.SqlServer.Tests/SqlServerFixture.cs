@@ -20,9 +20,49 @@ public sealed class SqlServerFixture : IAsyncLifetime
 
     private int databases;
 
-    public Task InitializeAsync() => container.StartAsync();
+    public async Task InitializeAsync()
+    {
+        await container.StartAsync();
+        await ExecuteAsync("DBCC TRACEON (1222, -1)");
+    }
 
     public Task DisposeAsync() => container.DisposeAsync().AsTask();
+
+    /// <summary>The number of deadlocks of the server since it started.</summary>
+    public async Task<long> DeadlockCountAsync()
+    {
+        await using var connection = new SqlConnection(container.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT cntr_value FROM sys.dm_os_performance_counters WHERE counter_name LIKE 'Number of Deadlocks/sec%' AND instance_name = '_Total'";
+        return Convert.ToInt64(await command.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The lines of the error log of the server (the deadlock graphs, with trace flag 1222).</summary>
+    public async Task<IReadOnlyList<string>> ErrorLogAsync()
+    {
+        await using var connection = new SqlConnection(container.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "EXEC sp_readerrorlog 0, 1";
+        var lines = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            lines.Add(Convert.ToString(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture) + " " + Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        return lines;
+    }
+
+    private async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new SqlConnection(container.GetConnectionString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
+    }
 
     internal async Task<ProviderDatabase> CreateDatabaseAsync(bool migrate, bool readCommittedSnapshot = false)
     {

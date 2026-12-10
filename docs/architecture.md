@@ -182,21 +182,20 @@ server copy of the events (spec R-36a, R-36b).
   exact version. The design-time host picks the provider by the first argument after `--`.
 - Forced variants are a JSON map in the experiment row, because there are 1000 or fewer and the
   evaluator always needs all of them with the experiment.
-- One management operation is one `SaveChanges` call. Reads use `AsNoTracking` and load the
+- One management operation is one transaction. Reads use `AsNoTracking` and load the
   variants with the experiment (one query with a join, `AsSplitQuery` not needed for 20 rows).
 - Change token: the `experimentkit_changes` counter, then `COUNT(*)`, `SUM(version)` and
   `MAX(updated_at)` of `experimentkit_experiments`, joined with `.` into one string (ADR-0008).
-- Each write is one transaction at the default isolation level of the provider and one `SaveChanges`
-  call. The first statement of a write increments the row of `experimentkit_changes`. A parallel
+- Each write is one transaction (one commit) at the default isolation level of the provider. The first statement of a write increments the row of `experimentkit_changes`. A parallel
   writer waits there, so writers run one after the other and take their locks in one order: change
-  counter, experiment rows, variant rows (ADR-0009). No range lock and no `Serializable` level, so
+  counter, the experiment row, the variant rows (ADR-0009; the list query reads in the same order). No range lock and no `Serializable` level, so
   there is no deadlock between writers on SQL Server and no serialization failure on PostgreSQL.
   The store then loads the row and compares the version. The `UPDATE` has `WHERE version = <loaded
   version>`; no row changed gives `ExperimentConcurrencyException`. A duplicate key is found by a
   check in the transaction (and by the unique index as a second guard). A failed write rolls back,
-  so the counter does not change. The whole write runs in the EF Core execution strategy. The
-  SQL Server and PostgreSQL providers enable retry on a transient error (a deadlock victim of a
-  reader, for example) and the unit runs again with a new context (ADR-0009).
+  so the counter does not change. The whole write runs in the EF Core execution strategy
+  (`ExecuteInTransactionAsync` with a verify check). The SQL Server and PostgreSQL providers enable retry
+  on a transient error, and a write that committed before a lost reply is a success (ADR-0009).
 - Host API: `UseSqlite`, `UsePostgreSql` or `UseSqlServer` (`(connectionString)`, provider package) calls `UseEntityFrameworkCore(configure)`
   (core EF package), which registers the context factory and the store as singletons.
   `IServiceProvider.MigrateExperimentKitAsync()` applies the migrations.

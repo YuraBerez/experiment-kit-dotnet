@@ -26,22 +26,31 @@ the other two providers:
   the lock (duplicate key, version) see the committed data of the earlier writer at the default
   isolation level of each provider (`READ COMMITTED`; on SQLite the write lock is taken by the
   first statement).
-- A reader can still be a deadlock victim on SQL Server without `READ_COMMITTED_SNAPSHOT`: the list
-  query reads the experiment and variant rows with one join while a writer changes them (found
-  by the parallel test, about one run in three). The store therefore runs each write as one unit
-  (context, transaction, commit) inside the EF Core execution strategy, and the SQL Server and
-  PostgreSQL providers set `EnableRetryOnFailure` (5 retries, 2 s maximum delay). A deadlock victim
-  (1205, `40P01`) or a serialization failure then runs again with a new context. Reads retry
-  without a transaction. The default strategy of SQLite runs the unit once.
+- A reader was a deadlock victim on SQL Server without `READ_COMMITTED_SNAPSHOT` (found by the
+  parallel test; the graph of trace flag 1222 showed readers that wait for the variant rows while
+  an update held them and waited for the experiment row). Cause: the update deleted the variant rows
+  before it updated the experiment row, but the list query, insert and delete go experiment row, then
+  variant rows. The update now takes the experiment row first (`UPDATE` with the version check), then
+  replaces the variant rows in the same transaction. The SQL Server test fails when the server
+  deadlock counter moves, so the retry cannot hide a lock-order defect.
+- As a second guard, the store runs each write as one unit (context, transaction, commit) in the
+  EF Core execution strategy (`ExecuteInTransactionAsync`), and the SQL Server and PostgreSQL providers
+  set `EnableRetryOnFailure` (5 retries, 2 s maximum delay). A transient error (deadlock victim 1205,
+  `40P01`, serialization failure) runs the unit again. If the error came from the commit, the strategy
+  first runs a verify check: the insert looks for the row with the same key, salt and version, the update
+  for the new version (and update time), the delete for a missing row. A write that did commit is then a
+  success. The default strategy of SQLite runs the unit once.
 - The store does not set an isolation level. The `version` concurrency token stays as a guard for
   a row that changes outside the store.
 - A failed write (duplicate key, old version, unknown key) rolls back, so the counter stays the same.
-- The packages are `ExperimentKit.EntityFrameworkCore.PostgreSql` (`Npgsql.EntityFrameworkCore.PostgreSQL`
-  8.0.11 / 10.0.0) and `ExperimentKit.EntityFrameworkCore.SqlServer`
-  (`Microsoft.EntityFrameworkCore.SqlServer` 8.0.34 / 10.0.15; the lower versions bring
-  `Azure.Identity`, `Microsoft.Identity.Client` or `System.Security.Cryptography.Pkcs` with a known
-  vulnerability, which NuGetAudit rejects). Each depends on the core EF package at the exact version
-  (ADR-0008).
+- The packages are `ExperimentKit.EntityFrameworkCore.PostgreSql`
+  (`Npgsql.EntityFrameworkCore.PostgreSQL` 8.0.10 / 10.0.0) and `ExperimentKit.EntityFrameworkCore.SqlServer`
+  (`Microsoft.EntityFrameworkCore.SqlServer` 8.0.11 / 10.0.15). Each is the lowest patch of its major
+  that passes NuGetAudit with all transitive packages (probed one patch at a time): SQL Server 8.0.10
+  brings `Azure.Identity`, `Microsoft.Identity.Client` and `System.Formats.Asn1` with known
+  vulnerabilities, and 10.0.0 to 10.0.14 bring `System.Security.Cryptography.Pkcs` 9.0.x with known
+  vulnerabilities; Npgsql provider 8.0.8 and lower bring `Microsoft.Extensions.Caching.Memory` 8.0.0
+  and an old `Npgsql`. Each depends on the core EF package at the exact version (ADR-0008).
 - The mapper converts each time to UTC. PostgreSQL (`timestamptz`) accepts only the zero offset.
 - The design-time host has one factory. The first argument after `--` picks the provider
   (`sqlite` by default, `postgresql`, `sqlserver`). CI runs `has-pending-model-changes` for each.
@@ -55,8 +64,7 @@ the other two providers:
 - Writes are serial in one database, which is the target scale (a few writes a day from an admin).
   Reads are not blocked on PostgreSQL and on SQL Server with `READ_COMMITTED_SNAPSHOT`. On SQL Server
   without it, a read waits for a running write for a short time.
-- A retried write can see an earlier attempt that committed but lost its reply. The retry then gives
-  `ExperimentConcurrencyException` or `DuplicateExperimentKeyException` for a write that is saved.
-  This is rare (a network failure at the moment of the commit) and the caller reloads the experiment.
+- The verify check cannot tell the write from an identical write of another caller. Such a write has the
+  same key, salt and version, which the store already rejects as a duplicate or a conflict.
 - A write that fails a check still takes the counter lock for a short time before it rolls back.
 - A new provider needs migrations, a design-time branch and a Testcontainers test project.

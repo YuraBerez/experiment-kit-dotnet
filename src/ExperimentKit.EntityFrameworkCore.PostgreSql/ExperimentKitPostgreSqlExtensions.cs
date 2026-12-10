@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExperimentKit;
 
-/// <summary>, for example <c>Host=localhost;Database=app;Username=app</c> registration for <see cref="ExperimentKitBuilder"/>.</summary>
+/// <summary>PostgreSQL registration for <see cref="ExperimentKitBuilder"/>.</summary>
 public static class ExperimentKitPostgreSqlExtensions
 {
     /// <summary>
-    /// Uses the EF Core store on , for example <c>Host=localhost;Database=app;Username=app</c>. The migrations are in this package. Call
+    /// Uses the EF Core store on PostgreSQL. The migrations are in this package. Call
     /// <see cref="ExperimentKitEntityFrameworkExtensions.MigrateExperimentKitAsync"/> at start to
     /// apply them. The tables have the prefix <c>experimentkit_</c> and use the default schema of the connection.
     /// </summary>

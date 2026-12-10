@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ExperimentKit;
 
-/// <summary>, for example <c>Server=localhost;Database=app;Integrated Security=true</c> registration for <see cref="ExperimentKitBuilder"/>.</summary>
+/// <summary>SQL Server registration for <see cref="ExperimentKitBuilder"/>.</summary>
 public static class ExperimentKitSqlServerExtensions
 {
     /// <summary>
-    /// Uses the EF Core store on , for example <c>Server=localhost;Database=app;Integrated Security=true</c>. The migrations are in this package. Call
+    /// Uses the EF Core store on SQL Server. The migrations are in this package. Call
     /// <see cref="ExperimentKitEntityFrameworkExtensions.MigrateExperimentKitAsync"/> at start to
     /// apply them. The tables have the prefix <c>experimentkit_</c> and use the default schema of the connection.
     /// </summary>

@@ -13,9 +13,24 @@ public sealed class SqlServerExperimentStoreTests(SqlServerFixture fixture) : Sq
 [Trait("Category", "Docker")]
 public sealed class SqlServerSnapshotExperimentStoreTests(SqlServerFixture fixture) : SqlServerStoreSuite(fixture, readCommittedSnapshot: true);
 
-public abstract class SqlServerStoreSuite(SqlServerFixture fixture, bool readCommittedSnapshot) : ExperimentStoreTests, IDisposable
+public abstract class SqlServerStoreSuite(SqlServerFixture fixture, bool readCommittedSnapshot) : ExperimentStoreTests, IAsyncLifetime, IDisposable
 {
     private readonly List<ProviderDatabase> databases = [];
+    private long deadlocksBefore;
+
+    public async Task InitializeAsync() => deadlocksBefore = await fixture.DeadlockCountAsync();
+
+    /// <summary>Every test fails when the server reports a deadlock: the retry of the store must not hide one.</summary>
+    public async Task DisposeAsync()
+    {
+        var deadlocks = await fixture.DeadlockCountAsync() - deadlocksBefore;
+        if (deadlocks != 0)
+        {
+            await File.WriteAllLinesAsync(Path.Combine(Path.GetTempPath(), "experimentkit-deadlock.log"), await fixture.ErrorLogAsync());
+        }
+
+        Assert.Equal(0, deadlocks);
+    }
 
     protected override IExperimentStore CreateStore()
     {
@@ -62,6 +77,6 @@ public sealed class SqlServerRegistrationTests
         var builder = new ServiceCollection().AddExperimentKit();
 
         Assert.Throws<ArgumentException>(() => builder.UseSqlServer(" "));
-        Assert.Throws<ArgumentNullException>(() => ((ExperimentKitBuilder)null!).UseSqlServer("Server=localhost"));
+        Assert.Throws<ArgumentNullException>(() => ExperimentKitSqlServerExtensions.UseSqlServer(null!, "Server=localhost"));
     }
 }

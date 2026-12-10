@@ -308,6 +308,7 @@ public abstract class ExperimentStoreTests
                 await store.ListAsync(null, ct);
                 await store.GetChangeTokenAsync(ct);
                 await store.GetAsync("update-0", ct);
+                await store.GetAsync($"delete-{round}", ct);
             }
         }));
 

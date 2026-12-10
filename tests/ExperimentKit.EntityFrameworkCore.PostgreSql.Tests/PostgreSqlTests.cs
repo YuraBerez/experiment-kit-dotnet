@@ -53,6 +53,6 @@ public sealed class PostgreSqlRegistrationTests
         var builder = new ServiceCollection().AddExperimentKit();
 
         Assert.Throws<ArgumentException>(() => builder.UsePostgreSql(" "));
-        Assert.Throws<ArgumentNullException>(() => ((ExperimentKitBuilder)null!).UsePostgreSql("Host=localhost"));
+        Assert.Throws<ArgumentNullException>(() => ExperimentKitPostgreSqlExtensions.UsePostgreSql(null!, "Host=localhost"));
     }
 }
