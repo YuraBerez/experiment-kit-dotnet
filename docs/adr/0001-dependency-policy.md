@@ -1,6 +1,6 @@
 # ADR-0001: Dependency policy
 
-Status: PROPOSED
+Status: ACCEPTED
 Date: 2026-12-10
 
 ## Context
@@ -12,8 +12,9 @@ The assignment code must work in every host without extra packages.
 
 - `ExperimentKit` uses only the .NET base library and these packages:
   `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Options` and
-  `Microsoft.Extensions.Logging.Abstractions`. SHA-256, JSON validation (`System.Text.Json`),
-  `TimeProvider` and `System.Diagnostics.Metrics` come from the base library.
+  `Microsoft.Extensions.Logging.Abstractions`. JSON validation (`System.Text.Json`),
+  `TimeProvider` and `System.Diagnostics.Metrics` come from the base library. The MurmurHash3
+  implementation is own code in the core (ADR-0003), not a package.
 - `ExperimentKit.AspNetCore` adds only the framework reference `Microsoft.AspNetCore.App`.
 - `ExperimentKit.EntityFrameworkCore` adds only `Microsoft.EntityFrameworkCore.Relational`.
 - Each provider package adds only its EF Core provider:
@@ -30,4 +31,5 @@ The assignment code must work in every host without extra packages.
 ## Consequences
 
 - The core package has a small install footprint and few conflicts.
-- No third-party hash package: the hash comes from the base library (ADR-0003).
+- No third-party hash package: the core has its own MurmurHash3 code, tested against the
+  reference vectors (ADR-0003).

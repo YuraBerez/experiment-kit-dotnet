@@ -1,6 +1,6 @@
 # Architecture
 
-Status: DRAFT (plan review). Requirements and scenarios: [spec.md](spec.md). Decisions:
+Status: ACCEPTED (owner decisions of 2026-12-10). Requirements and scenarios: [spec.md](spec.md). Decisions:
 [adr/](adr/README.md).
 
 ## Packages and dependencies
@@ -40,6 +40,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | Type | Lifetime | Purpose |
 |---|---|---|
 | `BucketHasher` | static | `GetBucket(salt, key, purpose, subjectId)` (ADR-0003). Public, so a host can check a bucket. |
+| `MurmurHash3` | static, internal | `Hash32(ReadOnlySpan<byte>, uint seed)`: own MurmurHash3 x86 32-bit (ADR-0003). |
 | `ExperimentAssigner` | static | `Assign(Experiment, ExperimentSubject)`: the pure steps 2 to 6 of spec R-32. No I/O. |
 | `TargetingEvaluator` | internal | Matches rules and conditions (spec R-21 to R-27). |
 | `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-14, R-28, R-29. Gives all errors. |
@@ -47,7 +48,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `IExperimentManager` | scoped | Management operations (spec R-43). Validates, writes through the store, invalidates the cache. |
 | `ExperimentSnapshotCache` | singleton, internal | The snapshot and the change-token check (ADR-0007). |
 | `IExperimentStore` | scoped | Port to the storage. Implemented by the in-memory store and the EF Core store. |
-| `IExposureSink` | host-defined | Port to the analytics tool. Default: `NullExposureSink`. |
+| `IExposureSink` | host-defined | Optional port to the analytics tool (server path). Default: `NullExposureSink`. |
 | `DeduplicatingExposureSink` | singleton, internal | Optional decorator (spec R-42). |
 
 The evaluator is a singleton, and the store is scoped (an EF Core context is scoped). The cache
@@ -100,8 +101,23 @@ EvaluateAsync(key, subject)
   │     forced → Forced; not Running → NotRunning; targeting → NotTargeted;
   │     allocation bucket ≥ traffic → NotInTraffic; else variant bucket → Assigned
   ├─ count the evaluation (meter)
-  └─ if InExperiment and TrackExposure → sink.OnExposureAsync (exceptions logged, not thrown)
+  └─ if InExperiment and TrackExposure → sink.OnExposureAsync (exceptions logged, not thrown;
+     the default sink does nothing)
 ```
+
+## Exposure paths
+
+```text
+Primary (client):  client ── GET /assignments ──► server (no exposure)
+                   client shows variant ── exposure event (experiment, variant, reason,
+                   deduplicationKey) ──► analytics tool
+Optional (server): EvaluateAsync / GET /assignments/{key} / POST /exposures
+                   ──► IExposureSink (host) ──► queue ──► analytics tool
+```
+
+The primary path needs no server code for exposures, and the event comes from the place where
+the subject sees the variant. The server path is for a variant that the server shows, or for a
+server copy of the events (spec R-36a, R-36b).
 
 ## Error handling
 
@@ -133,9 +149,9 @@ EvaluateAsync(key, subject)
 
 | Method and path | Result | Exposure |
 |---|---|---|
-| `GET {prefix}/assignments` | `200 { "assignments": [ … ] }` | no |
+| `GET {prefix}/assignments` | `200 { "assignments": [ { "experiment", "variant", "payload", "reason", "deduplicationKey" } ] }` | no (the client sends it) |
 | `GET {prefix}/assignments/{key}?track=` | `200 { "experiment", "variant", "payload", "reason", "inExperiment" }` | yes, unless `track=false` |
-| `POST {prefix}/exposures` | `204`, or `409` problem details | yes, if the variant is the same |
+| `POST {prefix}/exposures` (optional) | `204`, or `409` problem details | yes, if the variant is the same |
 
 `payload` is written as raw JSON, not as a string. The group has `RequireAuthorization()` by
 default (spec R-56).
@@ -164,8 +180,8 @@ Logs never contain a variant payload. A subject ID is logged only at Debug level
 ## Test strategy
 
 - Unit tests (`ExperimentKit.Tests`): every scenario of spec sections 5.1 to 5.8, with a fake
-  `TimeProvider` and the in-memory store. The hash test vectors run on every target framework
-  and operating system (the release workflow).
+  `TimeProvider` and the in-memory store. The MurmurHash3 reference vectors and the bucket test
+  vectors run on every target framework and operating system (the release workflow).
 - Store tests: one abstract test suite for `IExperimentStore`, run on the in-memory store, SQLite,
   PostgreSQL and SQL Server (spec S-EF-1). The PostgreSQL and SQL Server tests have the trait
   `Category=Docker`.

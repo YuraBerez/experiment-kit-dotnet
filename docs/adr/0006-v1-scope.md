@@ -1,6 +1,6 @@
 # ADR-0006: Scope of v1 and future work
 
-Status: PROPOSED
+Status: ACCEPTED
 Date: 2026-12-10
 
 ## Context
@@ -26,7 +26,7 @@ These items are not in v1. Each is a future addition that does not break the v1 
 | Scheduled start and stop | A host can call the manager from a job. | `StartAt`/`StopAt` fields and a background check. |
 | Feature flags | Another product. | Not planned. |
 | Client SDKs (mobile, web) | The client uses the endpoints. | Thin clients that call the endpoints. |
-| Winner rollout after the stop | A host can ship the winner in code. | A `Concluded` state that gives one variant to all subjects. |
+| Winner rollout after the stop | A host can ship the winner in code. In v1 a stopped experiment gives no variant, and its key cannot be used again. | A `Concluded` state that gives one variant to all subjects. |
 | Request overrides for QA (header or query) | Forced variants cover QA; an override in production is a risk. | An option that is off by default and on only in development. |
 
 ## Consequences

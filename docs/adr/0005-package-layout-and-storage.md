@@ -1,6 +1,6 @@
 # ADR-0005: Package layout and EF Core storage with provider packages
 
-Status: PROPOSED
+Status: ACCEPTED
 Date: 2026-12-10
 
 ## Context
@@ -41,4 +41,6 @@ Option 2.
 - Each schema change needs a migration in each provider package in the same pull request. A CI
   check fails when a model change has no migration.
 - This differs from a library that puts its model in the host's `DbContext`. A host that needs
-  the experiment tables in its own context is not supported in v1.
+  the experiment tables in its own context is not supported in v1 (owner decision, 2026-12-10).
+- Table names are fixed (`experimentkit_*`, default schema of the connection). A configurable
+  schema is not in v1, because the shipped migrations would need a custom SQL generator.

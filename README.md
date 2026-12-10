@@ -14,8 +14,9 @@ A/B experiments for ASP.NET Core.
   gets the same variant on each request, with no stored assignment.
 - Targets subjects by country, platform, app version range and custom attributes.
 - Lets QA force a variant for a subject ID.
-- Calls your `IExposureSink` when a subject sees a variant. You send the exposure to your
-  analytics tool, and the tool calculates the metrics.
+- Gives each client all of its assignments with a deduplication key. The client sends the
+  exposure to your analytics tool when it shows a variant, and the tool calculates the metrics.
+  An optional server-side `IExposureSink` covers variants that the server shows.
 - Gives client endpoints for ASP.NET Core, EF Core storage (PostgreSQL, SQL Server, SQLite) and
   an AdminKit module to manage experiments without a deploy.
 
@@ -40,12 +41,12 @@ The packages target `net8.0` and `net10.0`. `ExperimentKit.AdminKit` targets `ne
 
 ```csharp
 builder.Services.AddExperimentKit()
-    .UsePostgreSql(builder.Configuration.GetConnectionString("Experiments")!)
-    .AddExposureSink<AnalyticsExposureSink>();
+    .UsePostgreSql(builder.Configuration.GetConnectionString("Experiments")!);
 
+// Clients call GET /experiments/assignments and send the exposure to the analytics tool.
 app.MapExperimentKit("/experiments");
 
-// In a handler:
+// Optional, for a variant that the server shows: register a sink, then evaluate in a handler.
 var assignment = await evaluator.EvaluateAsync("checkout-button-color", subject, ct);
 var color = assignment.VariantKey == "green" ? "green" : "blue";
 ```

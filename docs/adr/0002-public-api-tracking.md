@@ -1,6 +1,6 @@
 # ADR-0002: Public API tracking and versioning
 
-Status: PROPOSED
+Status: ACCEPTED
 Date: 2026-12-10
 
 ## Context

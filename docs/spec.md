@@ -1,6 +1,6 @@
 # ExperimentKit v1 specification
 
-Status: DRAFT (plan review)
+Status: ACCEPTED (owner decisions of 2026-12-10)
 
 This document gives the requirements of ExperimentKit v1 and the scenarios that the tests must
 prove. Each scenario has a number (`S-<area>-<n>`). A test that proves a scenario has the
@@ -93,25 +93,28 @@ its own events and calculates the metrics.
 - R-16. Assignment is a pure function of the experiment definition and the subject. It stores
   nothing (ADR-0004).
 - R-17. The bucket of a subject is:
-  `ToUInt64BigEndian(SHA256(UTF8(salt + ":" + key + ":" + purpose + ":" + subjectId))[0..8]) mod 10000`.
-  `purpose` is `allocation` for the traffic check and `variant` for the variant choice
-  (ADR-0003). The subject ID is used byte for byte: no trim, no case change, no Unicode
-  normalization.
+  `MurmurHash3_x86_32(UTF8(salt + ":" + key + ":" + purpose + ":" + subjectId), seed: 0) mod 10000`.
+  The hash is the unsigned 32-bit result. `purpose` is `allocation` for the traffic check and
+  `variant` for the variant choice (ADR-0003). The subject ID is used byte for byte: no trim, no
+  case change, no Unicode normalization.
+- R-17a. The core package has its own MurmurHash3 x86 32-bit implementation (no package
+  dependency). Its tests include the published reference vectors of the algorithm (ADR-0003).
 - R-18. A subject is in the traffic when its `allocation` bucket is less than
   `TrafficBasisPoints`.
 - R-19. The variant is the first variant, in definition order, for which the `variant` bucket is
   less than the sum of the weights of that variant and all variants before it. A variant with
   weight 0 gets no subject.
-- R-20. The library ships these test vectors. Every implementation of R-17 must give them:
+- R-20. The library ships these test vectors. Every implementation of R-17, in any language,
+  must give them:
 
-  | Hash input (UTF-8) | First 8 bytes (hex) | Bucket |
+  | Hash input (UTF-8) | MurmurHash3 (hex) | Bucket |
   |---|---|---|
-  | `a1b2c3d4e5f60708:checkout-button-color:allocation:user-42` | `d942ba487857c117` | 4039 |
-  | `a1b2c3d4e5f60708:checkout-button-color:variant:user-42` | `a0945f618be3f2ef` | 5167 |
-  | `a1b2c3d4e5f60708:checkout-button-color:allocation:user-43` | `b39bd6cf4d3f5343` | 2275 |
-  | `a1b2c3d4e5f60708:checkout-button-color:variant:user-43` | `cc22ff111fc962f0` | 9920 |
-  | `a1b2c3d4e5f60708:checkout-button-color:variant:Ölga-ü` | `12893bc02097841e` | 3006 |
-  | `x:onboarding-flow:variant:00000000-0000-0000-0000-000000000001` | `cd5c182f4b0d07a5` | 1893 |
+  | `a1b2c3d4e5f60708:checkout-button-color:allocation:user-42` | `0d5baa86` | 1238 |
+  | `a1b2c3d4e5f60708:checkout-button-color:variant:user-42` | `c873ef52` | 1106 |
+  | `a1b2c3d4e5f60708:checkout-button-color:allocation:user-43` | `431268e6` | 9974 |
+  | `a1b2c3d4e5f60708:checkout-button-color:variant:user-43` | `2045a115` | 4133 |
+  | `a1b2c3d4e5f60708:checkout-button-color:variant:Ölga-ü` | `dc066c47` | 8455 |
+  | `x:onboarding-flow:variant:00000000-0000-0000-0000-000000000001` | `6e52d033` | 1011 |
 
   The salt `x` in the last row is shorter than R-8 permits. The hash function accepts it; only
   the validation of a definition rejects it.
@@ -171,8 +174,8 @@ its own events and calculates the metrics.
   5. The subject is not in the traffic: reason `NotInTraffic`.
   6. Otherwise: reason `Assigned`, with the variant from R-19.
 - R-33. An assignment has `ExperimentKey`, `VariantKey` (null when the subject is not in the
-  experiment), `Payload` (the variant payload or null), `Reason` and `InExperiment`
-  (`VariantKey` is not null).
+  experiment), `Payload` (the variant payload or null), `Reason`, `InExperiment` (`VariantKey`
+  is not null) and `DeduplicationKey` (R-39).
 - R-34. `EvaluateAllAsync(subject)` gives the assignments of all experiments for which the
   subject has a variant (`Assigned` or `Forced`). It does not give the experiments that the
   subject is not in, so a client cannot see the keys of other experiments.
@@ -185,14 +188,24 @@ its own events and calculates the metrics.
 
 ### 4.7 Exposures
 
+- R-36a. **Primary path: the client sends the exposure.** The client gets all of its
+  assignments (`GET {prefix}/assignments`, R-34). When the client shows a variant, it sends one
+  exposure event to the analytics tool itself, with the experiment key, the variant key, the
+  reason and the deduplication key (R-39) of the assignment. The server sends nothing in this
+  path. The host guide documents this path first.
+- R-36b. **Optional path: the server sends the exposure.** A host that shows the variant on the
+  server, or that wants a server copy, registers an `IExposureSink`. Requirements R-37 to R-42
+  apply to this path only. Without a registered sink, no exposure leaves the server.
 - R-37. The host implements `IExposureSink`. The library calls
   `IExposureSink.OnExposureAsync(ExposureEvent, ct)` for each exposure. The default sink does
   nothing.
 - R-38. `ExposureEvent` has `ExperimentKey`, `VariantKey`, `SubjectId`, `Reason` (`Assigned` or
   `Forced`), `OccurredAt` (UTC, from `TimeProvider`) and `DeduplicationKey`.
 - R-39. `DeduplicationKey` is `key + ":" + variantKey + ":" + subjectId`. It is the same for all
-  exposures of one subject to one variant. The host gives it to its analytics tool as the
-  idempotency key of the event, when the tool supports one.
+  exposures of one subject to one variant. `ExperimentAssignment` has it too (null when the
+  subject is not in the experiment), so a client gets it with the assignment. The client or the
+  sink gives it to the analytics tool as the idempotency key of the event, when the tool supports
+  one.
 - R-40. `EvaluateAsync` sends an exposure when the subject is in the experiment, unless the
   caller sets `EvaluationOptions.TrackExposure = false`. `EvaluateAllAsync` sends no exposure. A
   caller uses `TrackExposureAsync(assignment, subject)` when the subject sees the variant.
@@ -247,10 +260,11 @@ its own events and calculates the metrics.
 ### 4.10 ASP.NET Core endpoints
 
 - R-55. `app.MapExperimentKit(prefix)` maps these endpoints and returns the route group:
-  - `GET {prefix}/assignments`: the result of `EvaluateAllAsync`. No exposure.
+  - `GET {prefix}/assignments`: the result of `EvaluateAllAsync`, with the deduplication key of
+    each assignment. No exposure. This is the primary client endpoint (R-36a).
   - `GET {prefix}/assignments/{key}`: the result of `EvaluateAsync`. It sends an exposure unless
     the query has `track=false`.
-  - `POST {prefix}/exposures` with `{ "experiment": "<key>", "variant": "<key>" }`: the server
+  - `POST {prefix}/exposures` (optional path, R-36b) with `{ "experiment": "<key>", "variant": "<key>" }`: the server
     evaluates the experiment again. It sends the exposure only if the variant is the same.
     Result: `204` when the exposure is sent; `409` with problem details when the variant is not
     the same.
@@ -337,13 +351,15 @@ Shared example: experiment `checkout-button-color`, salt `a1b2c3d4e5f60708`, var
 ### 5.3 Assignment and stability
 
 - **S-ASN-1.** Given the hash inputs of R-20, when the library calculates the buckets, then they
-  are the buckets of the table.
-- **S-ASN-2.** Given the shared example and subject `user-42` (variant bucket 5167), when the
+  are the hashes and buckets of the table.
+- **S-ASN-1a.** Given the published MurmurHash3 x86 32-bit reference vectors (ADR-0003), when the
+  library hashes each input with its seed, then each result is the reference value.
+- **S-ASN-2.** Given the shared example and subject `user-42` (variant bucket 1106), when the
   subject is evaluated 1000 times, in new processes and on all target frameworks, then the
-  variant is `green` each time.
-- **S-ASN-3.** Given the shared example and subject `user-43` (variant bucket 9920), when the
-  subject is evaluated, then the variant is `green`. Given weights 9921 and 79, the variant is
-  `control`.
+  variant is `control` each time.
+- **S-ASN-3.** Given the shared example and subject `user-43` (variant bucket 4133), when the
+  subject is evaluated, then the variant is `control`. Given weights 4133 and 5867, the variant
+  is `green`.
 - **S-ASN-4.** Given 100000 subjects `user-0` to `user-99999` and weights 5000/5000, when they
   are evaluated, then each variant has between 49000 and 51000 subjects.
 - **S-ASN-5.** Given weights 2000/3000/5000 and 100000 subjects, when they are evaluated, then
@@ -357,8 +373,8 @@ Shared example: experiment `checkout-button-color`, salt `a1b2c3d4e5f60708`, var
 - **S-ASN-8 (traffic decrease).** Given traffic 5000, when the traffic changes to 1000, then
   every subject that stays in the experiment keeps its variant. The others get
   `NotInTraffic`.
-- **S-ASN-9.** Given subject `user-42` (allocation bucket 4039), when the traffic is 4039, then
-  the reason is `NotInTraffic`. When the traffic is 4040, the subject is in the experiment.
+- **S-ASN-9.** Given subject `user-42` (allocation bucket 1238), when the traffic is 1238, then
+  the reason is `NotInTraffic`. When the traffic is 1239, the subject is in the experiment.
 - **S-ASN-10.** Given two experiments with the same salt and different keys, when 10000 subjects
   are evaluated, then the variant in one experiment does not predict the variant in the other
   (each pair of variants has its expected share ±2 percentage points).
@@ -420,8 +436,10 @@ Shared example: experiment `checkout-button-color`, salt `a1b2c3d4e5f60708`, var
 ### 5.7 Exposures
 
 - **S-EXP-1.** Given the shared example, when `user-42` is evaluated with the default options,
-  then the sink gets one exposure with key `checkout-button-color`, variant `green`, reason
-  `Assigned` and deduplication key `checkout-button-color:green:user-42`.
+  then the sink gets one exposure with key `checkout-button-color`, variant `control`, reason
+  `Assigned` and deduplication key `checkout-button-color:control:user-42`.
+- **S-EXP-1a.** Given no registered sink, when `user-42` is evaluated with the default options,
+  then the evaluation succeeds and no exposure leaves the server.
 - **S-EXP-2.** Given `TrackExposure = false`, when the subject is evaluated, then the sink gets no
   exposure.
 - **S-EXP-3.** Given a subject that is not targeted, when it is evaluated, then the sink gets no
@@ -465,15 +483,16 @@ Shared example: experiment `checkout-button-color`, salt `a1b2c3d4e5f60708`, var
 ### 5.10 Endpoints
 
 - **S-API-1.** Given an authenticated user `user-42` in the shared example, when the client calls
-  `GET /experiments/assignments`, then the response is `200` with one assignment `green` and
-  `Cache-Control: no-store`.
+  `GET /experiments/assignments`, then the response is `200` with one assignment `control`, the
+  deduplication key `checkout-button-color:control:user-42` and `Cache-Control: no-store`, and no
+  exposure is sent.
 - **S-API-2.** Given no authentication and no `AllowAnonymous()`, when the client calls an
   endpoint, then the response is `401`.
 - **S-API-3.** Given `GET /experiments/assignments/checkout-button-color`, when it runs, then the
   sink gets one exposure. With `?track=false`, it gets none.
-- **S-API-4.** Given `POST /experiments/exposures` with variant `green` for `user-42`, then the
-  response is `204` and the sink gets one exposure. With variant `control`, the response is
-  `409` and the sink gets none.
+- **S-API-4.** Given `POST /experiments/exposures` with variant `control` for `user-42`, then the
+  response is `204` and the sink gets one exposure. With variant `green`, the response is `409`
+  and the sink gets none.
 - **S-API-5.** Given a request with the query `?plan=premium` and a body attribute, when the
   subject is resolved, then the subject has no `plan` attribute.
 - **S-API-6.** Given a resolver that gives no subject, when the client calls an endpoint, then the

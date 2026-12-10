@@ -1,6 +1,6 @@
 # ADR-0004: Pure hash assignment, no stored assignments
 
-Status: PROPOSED
+Status: ACCEPTED
 Date: 2026-12-10
 
 ## Context

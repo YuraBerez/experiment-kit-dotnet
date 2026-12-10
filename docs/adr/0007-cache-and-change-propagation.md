@@ -1,6 +1,6 @@
 # ADR-0007: Snapshot cache with change-token checks
 
-Status: PROPOSED
+Status: ACCEPTED
 Date: 2026-12-10
 
 ## Context

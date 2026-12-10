@@ -10,4 +10,5 @@ All notable changes are listed here. The format follows
 
 - Repository scaffold: build settings, analyzers, public API tracking, CI (lint, test, content
   check, security, CodeQL), release workflow and Dependabot.
-- v1 specification, architecture, ADRs 0001 to 0007 and the v1 plan.
+- v1 specification, architecture, ADRs 0001 to 0007 and the v1 plan. Assignment uses
+  MurmurHash3 x86 32-bit buckets; the client sends exposures to the analytics tool.
