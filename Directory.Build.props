@@ -19,11 +19,17 @@
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+  <!-- A test project (*.Tests) or a shared test library (*.Testing) is never packed and has no
+       public API files. -->
+  <PropertyGroup>
+    <IsExperimentKitTestProject Condition="$(MSBuildProjectName.EndsWith('.Tests')) or $(MSBuildProjectName.EndsWith('.Testing'))">true</IsExperimentKitTestProject>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsExperimentKitTestProject)' == 'true'">
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <PropertyGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+  <PropertyGroup Condition="'$(IsExperimentKitTestProject)' != 'true'">
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Authors>ExperimentKit contributors</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -47,13 +53,13 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
-  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+  <ItemGroup Condition="'$(IsExperimentKitTestProject)' != 'true'">
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
-  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+  <ItemGroup Condition="'$(IsExperimentKitTestProject)' != 'true'">
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

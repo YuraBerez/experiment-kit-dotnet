@@ -1,0 +1,232 @@
+namespace ExperimentKit.Testing;
+
+/// <summary>
+/// The shared test suite of <see cref="IExperimentStore"/> (spec S-STORE-1). Derive one test class
+/// for each store and implement <see cref="CreateStore"/>. A new store passes the same tests.
+/// </summary>
+public abstract class ExperimentStoreTests
+{
+    private static readonly CancellationToken ct = CancellationToken.None;
+
+    /// <summary>Creates an empty store. Each test calls it once.</summary>
+    /// <returns>An empty store.</returns>
+    protected abstract IExperimentStore CreateStore();
+
+    [Fact]
+    public async Task Create_then_get_gives_every_field()
+    {
+        var store = CreateStore();
+        var experiment = StoreSamples.Create(status: ExperimentStatus.Stopped, version: 4);
+
+        await store.InsertAsync(experiment, ct);
+        var loaded = await store.GetAsync(experiment.Key, ct);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(experiment.Key, loaded.Key);
+        Assert.Equal(experiment.Name, loaded.Name);
+        Assert.Equal(experiment.Description, loaded.Description);
+        Assert.Equal(experiment.Status, loaded.Status);
+        Assert.Equal(experiment.Salt, loaded.Salt);
+        Assert.Equal(experiment.Epoch, loaded.Epoch);
+        Assert.Equal(experiment.TrafficBasisPoints, loaded.TrafficBasisPoints);
+        Assert.Equal(experiment.Variants, loaded.Variants);
+        Assert.Equal(experiment.Targeting, loaded.Targeting);
+        Assert.Equal(experiment.ForcedVariants.OrderBy(p => p.Key), loaded.ForcedVariants.OrderBy(p => p.Key));
+        Assert.Equal(experiment.Version, loaded.Version);
+        Assert.Equal(experiment.CreatedAt, loaded.CreatedAt);
+        Assert.Equal(experiment.UpdatedAt, loaded.UpdatedAt);
+        Assert.Equal(experiment.StartedAt, loaded.StartedAt);
+        Assert.Equal(experiment.StoppedAt, loaded.StoppedAt);
+    }
+
+    [Fact]
+    public async Task Get_gives_null_for_an_unknown_key()
+    {
+        var store = CreateStore();
+
+        Assert.Null(await store.GetAsync("unknown", ct));
+    }
+
+    [Fact]
+    public async Task Insert_with_an_existing_key_gives_a_duplicate_key_error()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+
+        var error = await Assert.ThrowsAsync<DuplicateExperimentKeyException>(
+            () => store.InsertAsync(StoreSamples.Create(), ct));
+
+        Assert.Equal("checkout-button-color", error.Key);
+    }
+
+    [Fact]
+    public async Task List_gives_all_experiments_in_the_order_of_creation_and_filters_by_status()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create("exp-draft"), ct);
+        await store.InsertAsync(StoreSamples.Create("exp-running", ExperimentStatus.Running), ct);
+        await store.InsertAsync(StoreSamples.Create("exp-stopped", ExperimentStatus.Stopped), ct);
+
+        var all = await store.ListAsync(null, ct);
+        var running = await store.ListAsync(ExperimentStatus.Running, ct);
+        var paused = await store.ListAsync(ExperimentStatus.Paused, ct);
+
+        Assert.Equal(["exp-draft", "exp-running", "exp-stopped"], all.Select(e => e.Key));
+        Assert.Equal(["exp-running"], running.Select(e => e.Key));
+        Assert.Empty(paused);
+    }
+
+    [Fact]
+    public async Task Update_with_the_expected_version_saves_the_change()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+        var changed = StoreSamples.Create(status: ExperimentStatus.Running, version: 2) with
+        {
+            Name = "New name",
+            Description = null,
+            Variants = [new Variant("control", 2000), new Variant("green", 8000)],
+            ForcedVariants = new Dictionary<string, string>(),
+            Targeting = [],
+        };
+
+        await store.UpdateAsync(changed, 1, ct);
+        var loaded = await store.GetAsync(changed.Key, ct);
+
+        Assert.NotNull(loaded);
+        Assert.Equal(ExperimentStatus.Running, loaded.Status);
+        Assert.Equal(2, loaded.Version);
+        Assert.Equal("New name", loaded.Name);
+        Assert.Null(loaded.Description);
+        Assert.Equal(changed.Variants, loaded.Variants);
+        Assert.Empty(loaded.ForcedVariants);
+        Assert.Empty(loaded.Targeting);
+        Assert.Equal(changed.StartedAt, loaded.StartedAt);
+    }
+
+    [Fact]
+    public async Task Update_with_an_old_version_gives_a_concurrency_error_and_changes_nothing()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(version: 3), ct);
+        await store.UpdateAsync(StoreSamples.Create(version: 4) with { Name = "First" }, 3, ct);
+
+        var error = await Assert.ThrowsAsync<ExperimentConcurrencyException>(
+            () => store.UpdateAsync(StoreSamples.Create(version: 4) with { Name = "Second" }, 3, ct));
+
+        Assert.Equal(3, error.ExpectedVersion);
+        Assert.Equal("First", (await store.GetAsync("checkout-button-color", ct))!.Name);
+    }
+
+    [Fact]
+    public async Task Update_of_an_unknown_experiment_gives_a_not_found_error()
+    {
+        var store = CreateStore();
+
+        await Assert.ThrowsAsync<ExperimentNotFoundException>(
+            () => store.UpdateAsync(StoreSamples.Create(), 1, ct));
+    }
+
+    [Fact]
+    public async Task Lifecycle_fields_are_saved()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+        var running = StoreSamples.Create(status: ExperimentStatus.Running, version: 2);
+        var stopped = StoreSamples.Create(status: ExperimentStatus.Stopped, version: 3);
+
+        await store.UpdateAsync(running, 1, ct);
+        Assert.Equal(ExperimentStatus.Running, (await store.GetAsync(running.Key, ct))!.Status);
+        await store.UpdateAsync(stopped, 2, ct);
+        var loaded = (await store.GetAsync(running.Key, ct))!;
+
+        Assert.Equal(ExperimentStatus.Stopped, loaded.Status);
+        Assert.Equal(stopped.StartedAt, loaded.StartedAt);
+        Assert.Equal(stopped.StoppedAt, loaded.StoppedAt);
+    }
+
+    [Fact]
+    public async Task Forced_variants_and_the_salt_are_saved()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+        var changed = StoreSamples.Create(version: 2) with
+        {
+            Salt = "ffffeeee00001111",
+            Epoch = 3,
+            ForcedVariants = new Dictionary<string, string> { ["qa-user-9"] = "control" },
+        };
+
+        await store.UpdateAsync(changed, 1, ct);
+        var loaded = (await store.GetAsync(changed.Key, ct))!;
+
+        Assert.Equal("ffffeeee00001111", loaded.Salt);
+        Assert.Equal(3, loaded.Epoch);
+        Assert.Equal("control", Assert.Single(loaded.ForcedVariants).Value);
+    }
+
+    [Fact]
+    public async Task Delete_with_the_expected_version_removes_the_experiment_and_frees_the_key()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+
+        await store.DeleteAsync("checkout-button-color", 1, ct);
+
+        Assert.Null(await store.GetAsync("checkout-button-color", ct));
+        await store.InsertAsync(StoreSamples.Create(), ct);
+        Assert.NotNull(await store.GetAsync("checkout-button-color", ct));
+    }
+
+    [Fact]
+    public async Task Delete_with_an_old_version_gives_a_concurrency_error_and_changes_nothing()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(version: 2), ct);
+
+        await Assert.ThrowsAsync<ExperimentConcurrencyException>(
+            () => store.DeleteAsync("checkout-button-color", 1, ct));
+
+        Assert.NotNull(await store.GetAsync("checkout-button-color", ct));
+    }
+
+    [Fact]
+    public async Task Delete_of_an_unknown_experiment_gives_a_not_found_error()
+    {
+        var store = CreateStore();
+
+        await Assert.ThrowsAsync<ExperimentNotFoundException>(() => store.DeleteAsync("unknown", 1, ct));
+    }
+
+    [Fact]
+    public async Task Change_token_changes_after_each_write_and_stays_the_same_after_a_read()
+    {
+        var store = CreateStore();
+        var tokens = new List<string> { await store.GetChangeTokenAsync(ct) };
+
+        await store.InsertAsync(StoreSamples.Create(), ct);
+        tokens.Add(await store.GetChangeTokenAsync(ct));
+        await store.UpdateAsync(StoreSamples.Create(version: 2), 1, ct);
+        tokens.Add(await store.GetChangeTokenAsync(ct));
+        await store.DeleteAsync("checkout-button-color", 2, ct);
+        tokens.Add(await store.GetChangeTokenAsync(ct));
+
+        Assert.Equal(tokens.Count, tokens.Distinct(StringComparer.Ordinal).Count());
+        _ = await store.ListAsync(null, ct);
+        _ = await store.GetAsync("checkout-button-color", ct);
+        Assert.Equal(tokens[^1], await store.GetChangeTokenAsync(ct));
+    }
+
+    [Fact]
+    public async Task Change_token_stays_the_same_after_a_failed_write()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+        var before = await store.GetChangeTokenAsync(ct);
+
+        await Assert.ThrowsAsync<DuplicateExperimentKeyException>(() => store.InsertAsync(StoreSamples.Create(), ct));
+        await Assert.ThrowsAsync<ExperimentConcurrencyException>(() => store.UpdateAsync(StoreSamples.Create(version: 5), 4, ct));
+
+        Assert.Equal(before, await store.GetChangeTokenAsync(ct));
+    }
+}
