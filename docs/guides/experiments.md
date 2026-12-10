@@ -190,9 +190,10 @@ await manager.RemoveForcedVariantAsync("checkout-button-color", "user-42");
 - An experiment has 1000 forced variants or fewer.
 - A forced variant is a change of the experiment: the version increases, and other servers see it
   after the change check (see [Server evaluation](server-evaluation.md#cache-and-delay)).
-- `UpdateAsync` replaces the forced variants with the ones in the definition. If you build a
-  definition for an update, copy `ForcedVariants` from the current experiment, or the update
-  removes them.
+- `UpdateAsync` replaces the forced variants with the ones in the definition. Build the
+  definition with `ExperimentDefinition.From(current)`: it copies the forced variants, so an
+  update keeps them. A definition that you build by hand without `ForcedVariants` removes them.
+  To remove them on purpose, set `ForcedVariants` to an empty dictionary.
 
 ## Change a running experiment
 
@@ -218,15 +219,11 @@ traffic change, read the estimate:
 var current = await manager.GetAsync("checkout-button-color", ct)
     ?? throw new InvalidOperationException("The experiment does not exist.");
 
-var proposed = new ExperimentDefinition
+// From copies every field, the forced variants too, so the update keeps them.
+var proposed = ExperimentDefinition.From(current) with
 {
-    Key = current.Key,
-    Name = current.Name,
-    Description = current.Description,
     TrafficBasisPoints = 5000,
     Variants = [current.Variants[0] with { WeightBasisPoints = 2000 }, current.Variants[1] with { WeightBasisPoints = 8000 }],
-    Targeting = current.Targeting,
-    ForcedVariants = current.ForcedVariants,             // keep the forced variants
 };
 
 var estimate = manager.EstimateReassignment(current, proposed);

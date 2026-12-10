@@ -97,6 +97,7 @@ ExperimentKit.ExperimentDefinition.Description.get -> string?
 ExperimentKit.ExperimentDefinition.Description.init -> void
 ExperimentKit.ExperimentDefinition.Equals(ExperimentKit.ExperimentDefinition? other) -> bool
 ExperimentKit.ExperimentDefinition.ExperimentDefinition() -> void
+static ExperimentKit.ExperimentDefinition.From(ExperimentKit.Experiment! experiment) -> ExperimentKit.ExperimentDefinition!
 ExperimentKit.ExperimentDefinition.ForcedVariants.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 ExperimentKit.ExperimentDefinition.ForcedVariants.init -> void
 ExperimentKit.ExperimentDefinition.Key.get -> string!

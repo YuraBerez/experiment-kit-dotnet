@@ -137,27 +137,25 @@ experiments of that user, and lets an operator set or remove a forced variant.
 | Option | Default | Meaning |
 |---|---|---|
 | `UserType` | `null`: all user types | The AdminKit user type that gets the tab, for example `customer` |
-| `ResolveSubjectAsync` | `null`: the subject ID is the AdminKit user ID, with no attributes | Builds the `ExperimentSubject` of a user |
+| `ResolveSubjectAsync` | `null`: the subject ID is the AdminKit user ID, with no attributes | Builds the `ExperimentSubject` of a user. It gets the user, the `IServiceProvider` of the current request scope and a cancellation token |
 
 Set `ResolveSubjectAsync` when the subject ID of your app is not the AdminKit user ID, or when
 your targeting needs attributes (for example `country` or `plan`). Without it, the tab shows a
 note for an experiment with targeting rules, because the result can be different from the app.
 A forced variant ignores targeting, so a `Forced` row is correct in both cases.
 
-The callback gets only the user (`AdminUserRef` with `UserType` and `UserId`) and a cancellation
-token. To read your own services in it, keep the service provider of the app:
+The callback gets the user (`AdminUserRef` with `UserType` and `UserId`), the `IServiceProvider`
+of the current request scope (the Blazor circuit scope) and a cancellation token. Use the
+provider to read your own services, scoped ones too. Do not dispose the provider.
 
 ```csharp
-IServiceProvider? services = null;
-
 builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString))
     .AddExperimentKitAdmin(options =>
     {
         options.UserType = "customer";
-        options.ResolveSubjectAsync = async (user, ct) =>
+        options.ResolveSubjectAsync = async (user, services, ct) =>
         {
-            await using var scope = services!.CreateAsyncScope();
-            var profiles = scope.ServiceProvider.GetRequiredService<ICustomerProfiles>();
+            var profiles = services.GetRequiredService<ICustomerProfiles>();
             var profile = await profiles.GetAsync(user.UserId, ct);
             return new ExperimentSubject(user.UserId)
             {
@@ -166,9 +164,6 @@ builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString)
             };
         };
     });
-
-var app = builder.Build();
-services = app.Services;
 ```
 
 `ICustomerProfiles` is a service of your app. The client-reported attributes (`platform`,

@@ -8,6 +8,41 @@ public class EditTests
         change is null ? SharedExample.Definition() : change(SharedExample.Definition());
 
     [Fact]
+    public async Task Update_from_the_stored_experiment_keeps_the_forced_variants()
+    {
+        var h = new ManagerHarness();
+        await h.SeedAsync(ExperimentStatus.Running);
+        await h.Manager.SetForcedVariantAsync(SharedExample.Key, "qa-user-1", "green");
+        var current = (await h.Manager.GetAsync(SharedExample.Key))!;
+
+        var updated = await h.Manager.UpdateAsync(ExperimentDefinition.From(current) with { Name = "New name" });
+
+        Assert.Equal("New name", updated.Name);
+        Assert.Equal("green", Assert.Single(updated.ForcedVariants).Value);
+        Assert.Equal(current.Salt, updated.Salt);
+    }
+
+    [Fact]
+    public async Task Update_with_an_empty_forced_variants_map_clears_them()
+    {
+        var h = new ManagerHarness();
+        await h.SeedAsync(ExperimentStatus.Running);
+        await h.Manager.SetForcedVariantAsync(SharedExample.Key, "qa-user-1", "green");
+        var current = (await h.Manager.GetAsync(SharedExample.Key))!;
+
+        var updated = await h.Manager.UpdateAsync(
+            ExperimentDefinition.From(current) with { ForcedVariants = new Dictionary<string, string>() });
+
+        Assert.Empty(updated.ForcedVariants);
+    }
+
+    [Fact]
+    public void From_rejects_a_null_experiment()
+    {
+        Assert.Throws<ArgumentNullException>(() => ExperimentDefinition.From(null!));
+    }
+
+    [Fact]
     public async Task S_LIFE_5_A_running_experiment_rejects_added_removed_and_reordered_variants()
     {
         var h = new ManagerHarness();

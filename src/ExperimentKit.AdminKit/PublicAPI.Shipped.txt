@@ -2,7 +2,7 @@
 ExperimentKit.AdminKit.ExperimentKitAdminExtensions
 ExperimentKit.AdminKit.ExperimentKitAdminOptions
 ExperimentKit.AdminKit.ExperimentKitAdminOptions.ExperimentKitAdminOptions() -> void
-ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.get -> System.Func<AdminKit.AdminUserRef!, System.Threading.CancellationToken, System.Threading.Tasks.Task<ExperimentKit.ExperimentSubject!>!>?
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.get -> System.Func<AdminKit.AdminUserRef!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.Task<ExperimentKit.ExperimentSubject!>!>?
 ExperimentKit.AdminKit.ExperimentKitAdminOptions.ResolveSubjectAsync.set -> void
 ExperimentKit.AdminKit.ExperimentKitAdminOptions.UserType.get -> string?
 ExperimentKit.AdminKit.ExperimentKitAdminOptions.UserType.set -> void

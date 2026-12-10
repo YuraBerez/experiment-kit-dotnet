@@ -33,7 +33,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `ExperimentAssignment` | sealed record | Spec R-33. |
 | `AssignmentReason` | enum | `NotFound`, `Forced`, `NotRunning`, `NotTargeted`, `NotInTraffic`, `Assigned`, `Unavailable`. |
 | `ExposureEvent` | sealed record | Spec R-38. |
-| `ExperimentDefinition` | sealed record | The input of create and update (no state fields). |
+| `ExperimentDefinition` | sealed record | The input of create and update (no state fields). `From(Experiment)` builds an editable copy, forced variants included (R-43a). |
 | `ExperimentValidationError` | sealed record | `Field` (path, for example `Variants[1].Key`) and `Message` of one validation error. |
 | `ExperimentPreview` | sealed record | Result of `IExperimentManager.PreviewAsync` and `PreviewAllAsync`: the `Experiment`, the `ExperimentAssignment` and the allocation and variant buckets. |
 
@@ -248,7 +248,7 @@ anonymous call gets `400`.
   host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
 - Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
   to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
-  (spec R-61c).
+  (spec R-61c; the callback gets the `IServiceProvider` of the request scope).
 - Permissions: `experiments.read` (Admin and Manager), `experiments.edit` (Admin), `experiments.forced`
   (sensitive, no role) and `experiments.lifecycle` (sensitive, no role). Every routable page has
   `[AdminPermission]`.

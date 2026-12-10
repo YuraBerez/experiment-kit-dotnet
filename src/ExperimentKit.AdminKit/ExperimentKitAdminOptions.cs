@@ -17,7 +17,9 @@ public sealed class ExperimentKitAdminOptions
     /// experiments for the same subject that the application evaluates (spec R-61c). When it is
     /// <see langword="null"/>, the subject ID is <see cref="AdminUserRef.UserId"/> and the subject has no
     /// attributes. Set it when the subject ID of the application is not the AdminKit user ID, or when
-    /// targeting needs attributes such as <c>country</c>.
+    /// targeting needs attributes such as <c>country</c>. The <see cref="IServiceProvider"/> argument
+    /// is the provider of the current request scope (the Blazor circuit scope), so the callback can
+    /// read scoped services of the host.
     /// </summary>
-    public Func<AdminUserRef, CancellationToken, Task<ExperimentSubject>>? ResolveSubjectAsync { get; set; }
+    public Func<AdminUserRef, IServiceProvider, CancellationToken, Task<ExperimentSubject>>? ResolveSubjectAsync { get; set; }
 }
