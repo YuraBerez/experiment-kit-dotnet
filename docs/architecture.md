@@ -34,6 +34,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `AssignmentReason` | enum | `NotFound`, `Forced`, `NotRunning`, `NotTargeted`, `NotInTraffic`, `Assigned`, `Unavailable`. |
 | `ExposureEvent` | sealed record | Spec R-38. |
 | `ExperimentDefinition` | sealed record | The input of create and update (no state fields). |
+| `ExperimentValidationError` | sealed record | `Field` (path, for example `Variants[1].Key`) and `Message` of one validation error. |
 
 ## Core services
 
@@ -44,7 +45,8 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `MurmurHash3` | static, internal | `Hash32(ReadOnlySpan<byte>, uint seed)`: own MurmurHash3 x86 32-bit (ADR-0003). |
 | `ExperimentAssigner` | static | `Assign(Experiment, ExperimentSubject)`: the pure steps 2 to 6 of spec R-32. No I/O. |
 | `TargetingEvaluator` | internal | Matches rules and conditions (spec R-21 to R-27). |
-| `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-14, R-28, R-29. Gives all errors. |
+| `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-28, R-29. Gives all errors. The status rule of R-14 (reshuffle only in `Draft` and `Paused`) is a state check of the manager (`InvalidExperimentStateException`). |
+| `AppVersion` | internal | Parses and compares a version of 1 to 4 numeric parts (spec R-25). |
 | `IExperimentEvaluator` | singleton | `EvaluateAsync`, `EvaluateAllAsync`, `TrackExposureAsync`. Uses the snapshot cache. |
 | `IExperimentManager` | scoped | Management operations (spec R-43). Validates, writes through the store, invalidates the cache. |
 | `ExperimentSnapshotCache` | singleton, internal | The snapshot and the change-token check (ADR-0007). |

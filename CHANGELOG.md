@@ -13,3 +13,15 @@ All notable changes are listed here. The format follows
 - v1 specification, architecture, ADRs 0001 to 0007 and the v1 plan. Assignment uses
   MurmurHash3 x86 32-bit buckets; the client sends exposures to the analytics tool; the
   deduplication key has the experiment epoch.
+- Core model: `Experiment`, `ExperimentDefinition`, `Variant`, `ExperimentStatus`,
+  `TargetingRule`, `TargetingCondition`, `TargetingOperator`, `ExperimentSubject`,
+  `ExperimentAssignment` and `AssignmentReason`.
+- Own MurmurHash3 x86 32-bit implementation, tested against the published reference vectors, and
+  `BucketHasher.GetBucket` with the spec test vectors (ADR-0003).
+- `ExperimentAssigner.Assign`: the pure assignment steps (forced variant, status, targeting,
+  traffic, variant bucket) with independent allocation and variant buckets.
+- Targeting rules (OR between rules, AND between conditions; a missing attribute does not match)
+  and version and number operators.
+- `ReassignmentEstimator.Estimate`: the moved, leaving and entering shares of a change.
+- Definition validation with all errors in one `ExperimentValidationException`
+  (`ExperimentValidationError` with the field path), and the base `ExperimentKitException`.
