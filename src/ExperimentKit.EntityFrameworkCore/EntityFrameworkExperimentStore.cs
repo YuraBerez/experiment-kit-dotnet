@@ -1,4 +1,3 @@
-using System.Data;
 using ExperimentKit.EntityFrameworkCore.Internal;
 using Microsoft.EntityFrameworkCore;
 
@@ -71,91 +70,116 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
     public async Task InsertAsync(Experiment experiment, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(experiment);
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct).ConfigureAwait(false);
-        if (await db.Experiments.AnyAsync(e => e.Key == experiment.Key, ct).ConfigureAwait(false))
-        {
-            throw new DuplicateExperimentKeyException(experiment.Key);
-        }
-
-        var row = new ExperimentRow();
-        ExperimentMapper.CopyTo(experiment, row);
-        row.Variants = ExperimentMapper.ToVariantRows(experiment, 0);
-        db.Experiments.Add(row);
-        try
-        {
-            await BumpAsync(db, ct).ConfigureAwait(false);
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }
-        catch (DbUpdateException)
-        {
-            // A parallel insert with the same key won (a provider with no write lock for a transaction).
-            if (await KeyExistsAsync(experiment.Key, ct).ConfigureAwait(false))
+        await WriteAsync(
+            async db =>
             {
-                throw new DuplicateExperimentKeyException(experiment.Key);
-            }
+                if (await db.Experiments.AnyAsync(e => e.Key == experiment.Key, ct).ConfigureAwait(false))
+                {
+                    throw new DuplicateExperimentKeyException(experiment.Key);
+                }
 
-            throw;
-        }
+                var row = new ExperimentRow();
+                ExperimentMapper.CopyTo(experiment, row);
+                row.Variants = ExperimentMapper.ToVariantRows(experiment, 0);
+                db.Experiments.Add(row);
+                try
+                {
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                }
+                catch (DbUpdateException)
+                {
+                    // The unique index is a second guard if a row was added outside the store.
+                    if (await KeyExistsAsync(experiment.Key, ct).ConfigureAwait(false))
+                    {
+                        throw new DuplicateExperimentKeyException(experiment.Key);
+                    }
+
+                    throw;
+                }
+            },
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public async Task UpdateAsync(Experiment experiment, int expectedVersion, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(experiment);
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct).ConfigureAwait(false);
-        var row = await db.Experiments.FirstOrDefaultAsync(e => e.Key == experiment.Key, ct).ConfigureAwait(false)
-            ?? throw new ExperimentNotFoundException(experiment.Key);
-        if (row.Version != expectedVersion)
-        {
-            throw new ExperimentConcurrencyException(experiment.Key, expectedVersion);
-        }
+        await WriteAsync(
+            async db =>
+            {
+                var row = await db.Experiments.FirstOrDefaultAsync(e => e.Key == experiment.Key, ct).ConfigureAwait(false)
+                    ?? throw new ExperimentNotFoundException(experiment.Key);
+                if (row.Version != expectedVersion)
+                {
+                    throw new ExperimentConcurrencyException(experiment.Key, expectedVersion);
+                }
 
-        await db.Variants.Where(v => v.ExperimentId == row.Id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
-        db.Variants.AddRange(ExperimentMapper.ToVariantRows(experiment, row.Id));
-        ExperimentMapper.CopyTo(experiment, row);
-        try
-        {
-            await BumpAsync(db, ct).ConfigureAwait(false);
-            // The UPDATE has "WHERE version = <loaded version>": a parallel writer makes it affect no row.
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new ExperimentConcurrencyException(experiment.Key, expectedVersion);
-        }
+                await db.Variants.Where(v => v.ExperimentId == row.Id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+                db.Variants.AddRange(ExperimentMapper.ToVariantRows(experiment, row.Id));
+                ExperimentMapper.CopyTo(experiment, row);
+                try
+                {
+                    // The UPDATE has "WHERE version = <loaded version>": a row changed without the store makes it affect no row.
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    throw new ExperimentConcurrencyException(experiment.Key, expectedVersion);
+                }
+            },
+            ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public async Task DeleteAsync(string key, int expectedVersion, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(key);
-        await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct).ConfigureAwait(false);
-        var row = await db.Experiments.FirstOrDefaultAsync(e => e.Key == key, ct).ConfigureAwait(false)
-            ?? throw new ExperimentNotFoundException(key);
-        if (row.Version != expectedVersion)
-        {
-            throw new ExperimentConcurrencyException(key, expectedVersion);
-        }
+        await WriteAsync(
+            async db =>
+            {
+                var row = await db.Experiments.FirstOrDefaultAsync(e => e.Key == key, ct).ConfigureAwait(false)
+                    ?? throw new ExperimentNotFoundException(key);
+                if (row.Version != expectedVersion)
+                {
+                    throw new ExperimentConcurrencyException(key, expectedVersion);
+                }
 
-        db.Experiments.Remove(row);
-        try
-        {
-            await BumpAsync(db, ct).ConfigureAwait(false);
-            await db.SaveChangesAsync(ct).ConfigureAwait(false);
-            await transaction.CommitAsync(ct).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new ExperimentConcurrencyException(key, expectedVersion);
-        }
+                db.Experiments.Remove(row);
+                try
+                {
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    throw new ExperimentConcurrencyException(key, expectedVersion);
+                }
+            },
+            ct).ConfigureAwait(false);
     }
 
-    private static Task<int> BumpAsync(ExperimentKitDbContext db, CancellationToken ct) =>
+    // One write = one context, one transaction, one commit. The execution strategy of the provider
+    // (a retry on a transient error, such as a deadlock victim on SQL Server) runs the whole unit
+    // again with a new context, so the retry never reuses tracked state. The default strategy runs it once.
+    private async Task WriteAsync(Func<ExperimentKitDbContext, Task> write, CancellationToken ct)
+    {
+        await using var strategyContext = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            await using var db = await factory.CreateDbContextAsync(ct).ConfigureAwait(false);
+            await using var transaction = await db.Database.BeginTransactionAsync(ct).ConfigureAwait(false);
+            await LockWritersAsync(db, ct).ConfigureAwait(false);
+            await write(db).ConfigureAwait(false);
+            await transaction.CommitAsync(ct).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+    }
+
+    // Each write takes the row of the change counter first and increments it. A parallel writer waits
+    // here until the transaction ends, so the writers run one after the other and always take their
+    // locks in the same order (counter row, then experiment rows, then variant rows). The reads
+    // that follow see the committed data of the earlier writer at the default isolation level of
+    // each provider, and no range lock is needed (no Serializable level, so no deadlock on SQL Server
+    // and no serialization failure on PostgreSQL).
+    private static Task<int> LockWritersAsync(ExperimentKitDbContext db, CancellationToken ct) =>
         db.Changes.Where(c => c.Id == ChangeRow.SingleRowId)
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.Counter, c => c.Counter + 1), ct);
 

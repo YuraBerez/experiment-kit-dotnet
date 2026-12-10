@@ -35,10 +35,11 @@ internal static class ExperimentMapper
         row.Targeting = ExperimentJson.WriteTargeting(experiment.Targeting);
         row.ForcedVariants = ExperimentJson.WriteForcedVariants(experiment.ForcedVariants);
         row.Version = experiment.Version;
-        row.CreatedAt = experiment.CreatedAt;
-        row.UpdatedAt = experiment.UpdatedAt;
-        row.StartedAt = experiment.StartedAt;
-        row.StoppedAt = experiment.StoppedAt;
+        // Times are stored in UTC: PostgreSQL (timestamptz) accepts only the zero offset.
+        row.CreatedAt = experiment.CreatedAt.ToUniversalTime();
+        row.UpdatedAt = experiment.UpdatedAt.ToUniversalTime();
+        row.StartedAt = experiment.StartedAt?.ToUniversalTime();
+        row.StoppedAt = experiment.StoppedAt?.ToUniversalTime();
     }
 
     public static List<VariantRow> ToVariantRows(Experiment experiment, int experimentId) =>

@@ -33,7 +33,9 @@ jobs:
       - name: Migrations are up to date (has-pending-model-changes)
         run: |
           dotnet tool restore
-          dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.Sqlite -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext
+          dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.Sqlite -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext -- sqlite
+          dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.PostgreSql -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext -- postgresql
+          dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.SqlServer -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext -- sqlserver
       - name: Pack (package validation)
         run: dotnet pack ExperimentKit.slnx --no-build -c Release -o ./artifacts
       - name: Provider and add-on packages depend on ExperimentKit packages at an exact version

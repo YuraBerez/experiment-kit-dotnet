@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.Sqlite\ExperimentKit.EntityFrameworkCore.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.PostgreSql\ExperimentKit.EntityFrameworkCore.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.SqlServer\ExperimentKit.EntityFrameworkCore.SqlServer.csproj" />
   </ItemGroup>
 
 </Project>
