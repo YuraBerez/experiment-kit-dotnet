@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>SQL Server (2019 and later) and Azure SQL Database provider for the ExperimentKit Entity Framework Core store: the registration and the migrations of the experiment tables.</Description>
+    <PackageTags>$(PackageTags);entity-framework-core;sqlserver;azure-sql</PackageTags>
+    <ExactProjectReferenceVersions>true</ExactProjectReferenceVersions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ExperimentKit.EntityFrameworkCore\ExperimentKit.EntityFrameworkCore.csproj" />
+  </ItemGroup>
+
+  <!-- ADR-0001: the lowest patch of each major that passes NuGetAudit with every transitive package
+       (checked one by one on 2026-12-10). net8.0: 8.0.10 and lower bring Azure.Identity 1.10.3,
+       Microsoft.Identity.Client 4.56.0 and System.Formats.Asn1 5.0.0 (known vulnerabilities).
+       net10.0: 10.0.0 to 10.0.14 bring System.Security.Cryptography.Pkcs 9.0.4 or 9.0.11 (known
+       vulnerabilities). 10.0.15 is the first patch that passes. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.11" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+  </ItemGroup>
+</Project>

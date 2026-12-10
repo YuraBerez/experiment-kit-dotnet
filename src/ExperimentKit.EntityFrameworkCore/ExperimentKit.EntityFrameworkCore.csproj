@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ExperimentKit.EntityFrameworkCore.Tests" />
+    <InternalsVisibleTo Include="ExperimentKit.EntityFrameworkCore.PostgreSql.Tests" />
+    <InternalsVisibleTo Include="ExperimentKit.EntityFrameworkCore.SqlServer.Tests" />
   </ItemGroup>
 
 </Project>

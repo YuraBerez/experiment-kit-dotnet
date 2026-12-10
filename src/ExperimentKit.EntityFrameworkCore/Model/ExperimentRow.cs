@@ -25,6 +25,9 @@ internal sealed class ExperimentRow
 
     public int Version { get; set; }
 
+    /// <summary>A new value for each write. The store reads it back to know that its own write is saved.</summary>
+    public Guid WriteId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

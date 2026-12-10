@@ -279,4 +279,46 @@ public abstract class ExperimentStoreTests
         Assert.Equal(7, results.Count(r => r is DuplicateExperimentKeyException));
         Assert.Single(await store.ListAsync(null, ct));
     }
+
+    [Fact]
+    public async Task Parallel_inserts_updates_deletes_and_reads_of_different_experiments_all_finish()
+    {
+        var store = CreateStore();
+        for (var i = 0; i < 6; i++)
+        {
+            await store.InsertAsync(StoreSamples.Create($"update-{i}"), ct);
+            await store.InsertAsync(StoreSamples.Create($"delete-{i}"), ct);
+        }
+
+        var before = await store.GetChangeTokenAsync(ct);
+        var writers = Enumerable.Range(0, 6).SelectMany(i => new[]
+        {
+            Task.Run(async () =>
+            {
+                await store.UpdateAsync(StoreSamples.Create($"update-{i}", version: 2), 1, ct);
+                await store.UpdateAsync(StoreSamples.Create($"update-{i}", version: 3), 2, ct);
+            }),
+            Task.Run(() => store.DeleteAsync($"delete-{i}", 1, ct)),
+            Task.Run(() => store.InsertAsync(StoreSamples.Create($"insert-{i}"), ct)),
+        });
+        var readers = Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+        {
+            for (var round = 0; round < 5; round++)
+            {
+                await store.ListAsync(null, ct);
+                await store.GetChangeTokenAsync(ct);
+                await store.GetAsync("update-0", ct);
+                await store.GetAsync($"delete-{round}", ct);
+            }
+        }));
+
+        await Task.WhenAll(writers.Concat(readers));
+
+        var keys = (await store.ListAsync(null, ct)).Select(e => e.Key).Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(
+            [.. Enumerable.Range(0, 6).Select(i => $"insert-{i}"), .. Enumerable.Range(0, 6).Select(i => $"update-{i}")],
+            keys);
+        Assert.All((await store.ListAsync(null, ct)).Where(e => e.Key.StartsWith("update-", StringComparison.Ordinal)), e => Assert.Equal(3, e.Version));
+        Assert.NotEqual(before, await store.GetChangeTokenAsync(ct));
+    }
 }

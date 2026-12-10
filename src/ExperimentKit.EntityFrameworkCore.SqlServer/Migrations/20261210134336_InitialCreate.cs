@@ -1,8 +1,9 @@
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace ExperimentKit.EntityFrameworkCore.Sqlite.Migrations;
+namespace ExperimentKit.EntityFrameworkCore.SqlServer.Migrations;
 
 /// <inheritdoc />
 internal partial class InitialCreate : Migration
@@ -14,8 +15,8 @@ internal partial class InitialCreate : Migration
             name: "experimentkit_changes",
             columns: table => new
             {
-                id = table.Column<int>(type: "INTEGER", nullable: false),
-                counter = table.Column<long>(type: "INTEGER", nullable: false)
+                id = table.Column<int>(type: "int", nullable: false),
+                counter = table.Column<long>(type: "bigint", nullable: false)
             },
             constraints: table =>
             {
@@ -26,22 +27,23 @@ internal partial class InitialCreate : Migration
             name: "experimentkit_experiments",
             columns: table => new
             {
-                id = table.Column<int>(type: "INTEGER", nullable: false)
-                    .Annotation("Sqlite:Autoincrement", true),
-                key = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
-                name = table.Column<string>(type: "TEXT", maxLength: 200, nullable: false),
-                description = table.Column<string>(type: "TEXT", maxLength: 2000, nullable: true),
-                status = table.Column<int>(type: "INTEGER", nullable: false),
-                salt = table.Column<string>(type: "TEXT", maxLength: 32, nullable: false),
-                epoch = table.Column<int>(type: "INTEGER", nullable: false),
-                traffic_bp = table.Column<int>(type: "INTEGER", nullable: false),
-                targeting = table.Column<string>(type: "TEXT", nullable: false),
-                forced_variants = table.Column<string>(type: "TEXT", nullable: false),
-                version = table.Column<int>(type: "INTEGER", nullable: false),
-                created_at = table.Column<long>(type: "INTEGER", nullable: false),
-                updated_at = table.Column<long>(type: "INTEGER", nullable: false),
-                started_at = table.Column<long>(type: "INTEGER", nullable: true),
-                stopped_at = table.Column<long>(type: "INTEGER", nullable: true)
+                id = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
+                key = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                description = table.Column<string>(type: "nvarchar(2000)", maxLength: 2000, nullable: true),
+                status = table.Column<int>(type: "int", nullable: false),
+                salt = table.Column<string>(type: "nvarchar(32)", maxLength: 32, nullable: false),
+                epoch = table.Column<int>(type: "int", nullable: false),
+                traffic_bp = table.Column<int>(type: "int", nullable: false),
+                targeting = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                forced_variants = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                version = table.Column<int>(type: "int", nullable: false),
+                write_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
+                started_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                stopped_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
             },
             constraints: table =>
             {
@@ -52,11 +54,11 @@ internal partial class InitialCreate : Migration
             name: "experimentkit_variants",
             columns: table => new
             {
-                experiment_id = table.Column<int>(type: "INTEGER", nullable: false),
-                position = table.Column<int>(type: "INTEGER", nullable: false),
-                key = table.Column<string>(type: "TEXT", maxLength: 64, nullable: false),
-                weight_bp = table.Column<int>(type: "INTEGER", nullable: false),
-                payload = table.Column<string>(type: "TEXT", nullable: true)
+                experiment_id = table.Column<int>(type: "int", nullable: false),
+                position = table.Column<int>(type: "int", nullable: false),
+                key = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                weight_bp = table.Column<int>(type: "int", nullable: false),
+                payload = table.Column<string>(type: "nvarchar(max)", nullable: true)
             },
             constraints: table =>
             {

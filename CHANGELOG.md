@@ -8,6 +8,10 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- `ExperimentKit.EntityFrameworkCore.PostgreSql` and `ExperimentKit.EntityFrameworkCore.SqlServer`:
+  `UsePostgreSql(connectionString)`, `UseSqlServer(connectionString)` and the migrations. The shared
+  store suite runs on both with Testcontainers (trait `Category=Docker`). ADR-0009. The design-time
+  host picks the provider by an argument, and CI checks pending model changes for each provider.
 - `ExperimentKit.EntityFrameworkCore`: `ExperimentKitDbContext`, `EntityFrameworkExperimentStore`
   (optimistic concurrency on `version`, change counter), `UseEntityFrameworkCore` and
   `MigrateExperimentKitAsync` (own history table `experimentkit_migrations_history`).
@@ -67,3 +71,9 @@ All notable changes are listed here. The format follows
   `ExperimentKitEndpointOptions` (client-reported platform and version headers, trusted country
   header, `EnrichSubject`) and `ExperimentSubjectBuilder`. The wire format is fixed by golden
   JSON files. The package needs the core package at the exact same version.
+
+### Changed
+
+- The EF Core store takes the change counter row first in each write and no longer uses the
+  `Serializable` isolation level, so parallel writes do not deadlock on SQL Server and do not fail
+  with a serialization error on PostgreSQL (ADR-0009). Each write runs in the execution strategy and the SQL Server and PostgreSQL providers retry a transient error. The mapper writes times in UTC.

@@ -3,6 +3,8 @@
     <Project Path="src/ExperimentKit/ExperimentKit.csproj" />
     <Project Path="src/ExperimentKit.EntityFrameworkCore/ExperimentKit.EntityFrameworkCore.csproj" />
     <Project Path="src/ExperimentKit.EntityFrameworkCore.Sqlite/ExperimentKit.EntityFrameworkCore.Sqlite.csproj" />
+    <Project Path="src/ExperimentKit.EntityFrameworkCore.PostgreSql/ExperimentKit.EntityFrameworkCore.PostgreSql.csproj" />
+    <Project Path="src/ExperimentKit.EntityFrameworkCore.SqlServer/ExperimentKit.EntityFrameworkCore.SqlServer.csproj" />
     <Project Path="src/ExperimentKit.AspNetCore/ExperimentKit.AspNetCore.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -11,6 +13,8 @@
   <Folder Name="/tests/">
     <Project Path="tests/ExperimentKit.Tests/ExperimentKit.Tests.csproj" />
     <Project Path="tests/ExperimentKit.EntityFrameworkCore.Tests/ExperimentKit.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/ExperimentKit.EntityFrameworkCore.PostgreSql.Tests/ExperimentKit.EntityFrameworkCore.PostgreSql.Tests.csproj" />
+    <Project Path="tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests.csproj" />
     <Project Path="tests/ExperimentKit.Testing/ExperimentKit.Testing.csproj" />
     <Project Path="tests/ExperimentKit.AspNetCore.Tests/ExperimentKit.AspNetCore.Tests.csproj" />
   </Folder>
