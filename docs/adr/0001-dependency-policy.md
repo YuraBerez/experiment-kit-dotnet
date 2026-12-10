@@ -26,6 +26,14 @@ The assignment code must work in every host without extra packages.
   (NU1605). Dependabot does not propose a new major for these packages.
 - `ExperimentKit.AdminKit` adds only `AdminKit` (and what it brings). It targets `net10.0`,
   because AdminKit targets `net10.0` only.
+- **Version range of AdminKit.** AdminKit is before 1.0, so a minor version can break the API. The
+  package references a range that spans the minor versions whose module API we checked: now
+  `[0.4.0, 0.6.0)` (0.4 and 0.5). The module uses only `IAdminModule`, `AddUserTab`,
+  `IAdminAuditLog`, `IAdminAuthorization` and the shell components, and these are the same in both. When
+  a new AdminKit minor version appears, the maintainer runs the packed-host browser test against it
+  (set `EXPERIMENTKIT_TEST_ADMINKIT_VERSION`, and `EXPERIMENTKIT_TEST_ADMINKIT_FEED` for a local pack) and
+  widens the upper bound by one minor version only when the test passes. An upper bound stays, so a host
+  never gets an AdminKit version that was not checked.
 - A new dependency needs an ADR.
 
 ## Consequences

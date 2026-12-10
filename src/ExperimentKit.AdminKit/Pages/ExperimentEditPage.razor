@@ -1,0 +1,296 @@
+@page "/experiments/new"
+@page "/experiments/edit/{Key}"
+@using System.ComponentModel
+@using global::AdminKit
+@using global::AdminKit.Components
+@using ExperimentKit.AdminKit.Internal
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@namespace ExperimentKit.AdminKit.Pages
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@attribute [AdminPermission(ExperimentsPermissions.Edit)]
+@inject ExperimentReadService Read
+@inject ExperimentAdminService Admin
+@inject NavigationManager Navigation
+@inject IStringLocalizer<ExperimentsStrings> L
+@* The create and edit page (spec R-61). For a Running or Paused experiment it shows the estimate of the
+   change before the save (spec R-46a, R-64). Forced variants have their own page. *@
+<AdminPage Title="@(_creating ? L["ExperimentsCreate"] : L["ExperimentsEdit"])">
+  <Actions>
+    <MudButton Href="@(_creating ? "experiments" : "experiments/view/" + Uri.EscapeDataString(Key ?? string.Empty))" Variant="Variant.Outlined" Class="exp-back">@L["ExperimentsBack"]</MudButton>
+  </Actions>
+  <ChildContent>
+    @if (_error is not null)
+    {
+      <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+    }
+
+    @if (_form is { } form)
+    {
+      <MudPaper Outlined="true" Class="pa-3 mb-3 exp-form">
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Key" Label="@L["ExperimentsColKey"]" MaxLength="64" Disabled="@(!_creating)" Immediate="true" Class="exp-field-key mb-2" />
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Name" Label="@L["ExperimentsColName"]" MaxLength="200" Immediate="true" Class="exp-field-name mb-2" />
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Description" Label="@L["ExperimentsDescription"]" Lines="2" MaxLength="2000" Immediate="true" Class="exp-field-description mb-2" />
+        <MudTextField Variant="Variant.Outlined" T="int" @bind-Value="form.TrafficBasisPoints" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsTrafficLabel"]" Immediate="true"
+                      HelperText="@ExperimentText.BasisPoints(form.TrafficBasisPoints)" Class="exp-field-traffic mb-2" />
+
+        <MudText Typo="Typo.subtitle1">@L["ExperimentsColVariants"]</MudText>
+        @for (var i = 0; i < form.Variants.Count; i++)
+        {
+          var index = i;
+          var row = form.Variants[index];
+          <div class="exp-variant-edit mb-2">
+            <div class="d-flex flex-wrap" style="gap: 8px">
+              <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
+              <MudTextField Variant="Variant.Outlined" T="int" @bind-Value="row.WeightBasisPoints" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsWeight"]" Immediate="true"
+                            HelperText="@ExperimentText.BasisPoints(row.WeightBasisPoints)" Class="@("exp-variant-weight exp-variant-weight-" + index)" />
+              <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
+              @if (_isDraft)
+              {
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveVariantAsync(index)" Class="@("exp-variant-remove exp-variant-remove-" + index)">@L["ExperimentsRemove"]</MudButton>
+              }
+            </div>
+          </div>
+        }
+        @if (_isDraft)
+        {
+          <MudButton Variant="Variant.Outlined" OnClick="AddVariantAsync" Class="exp-variant-add mb-3">@L["ExperimentsAddVariant"]</MudButton>
+        }
+
+        <MudText Typo="Typo.subtitle1">@L["ExperimentsTargeting"]</MudText>
+        <MudText Typo="Typo.caption" Class="mb-1">@L["ExperimentsTargetingHelp"]</MudText>
+        @for (var r = 0; r < form.Rules.Count; r++)
+        {
+          var ruleIndex = r;
+          var rule = form.Rules[ruleIndex];
+          <MudPaper Outlined="true" Class="pa-2 mb-2 exp-rule-edit">
+            @for (var c = 0; c < rule.Conditions.Count; c++)
+            {
+              var condition = rule.Conditions[c];
+              var conditionIndex = c;
+              <div class="d-flex flex-wrap align-center mb-1" style="gap: 8px">
+                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + ruleIndex + "-" + conditionIndex)" />
+                <select style="@ExperimentText.SelectStyle" class="@("exp-select exp-cond-operator exp-cond-operator-" + ruleIndex + "-" + conditionIndex)" aria-label="@L["ExperimentsOperator"]"
+                        value="@condition.Operator" @onchange="e => SetOperatorAsync(condition, e.Value?.ToString())">
+                  @foreach (var op in Enum.GetValues<TargetingOperator>())
+                  {
+                    <option value="@op" selected="@(op == condition.Operator)">@op</option>
+                  }
+                </select>
+                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + ruleIndex + "-" + conditionIndex)" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveConditionAsync(rule, condition)" Class="exp-cond-remove">@L["ExperimentsRemove"]</MudButton>
+              </div>
+            }
+            <div class="d-flex" style="gap: 8px">
+              <MudButton Variant="Variant.Outlined" OnClick="() => AddConditionAsync(rule)" Class="exp-cond-add">@L["ExperimentsAddCondition"]</MudButton>
+              <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveRuleAsync(rule)" Class="exp-rule-remove">@L["ExperimentsRemoveRule"]</MudButton>
+            </div>
+          </MudPaper>
+        }
+        <MudButton Variant="Variant.Outlined" OnClick="AddRuleAsync" Class="exp-rule-add mb-3">@L["ExperimentsAddRule"]</MudButton>
+
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_reason" Label="@L["ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="1000" Immediate="true"
+                      HelperText="@L["ExperimentsReasonHelp", 1000]" Class="exp-field-reason mb-3" />
+
+        @if (_estimate is { } estimate)
+        {
+          <MudAlert Severity="Severity.Warning" Class="exp-estimate mb-3" role="status">
+            <MudText Typo="Typo.subtitle2">@L["ExperimentsEstimateTitle"]</MudText>
+            <div class="exp-estimate-moved">@L["ExperimentsEstimateMoved", ExperimentText.Share(estimate.MovedShare)]</div>
+            <div class="exp-estimate-leaving">@L["ExperimentsEstimateLeaving", ExperimentText.Share(estimate.LeavingShare)]</div>
+            <div class="exp-estimate-entering">@L["ExperimentsEstimateEntering", ExperimentText.Share(estimate.EnteringShare)]</div>
+            @if (estimate.TargetingChanged)
+            {
+              <div class="exp-estimate-targeting">@L["ExperimentsEstimateTargeting"]</div>
+            }
+          </MudAlert>
+        }
+
+        <div class="d-flex" style="gap: 8px">
+          <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_busy" Class="exp-save">@L["ExperimentsSave"]</MudButton>
+        </div>
+      </MudPaper>
+    }
+    else if (_error is null)
+    {
+      <MudProgressLinear Indeterminate="true" Class="exp-loading" aria-label="@L["ExperimentsLoading"]" />
+    }
+  </ChildContent>
+</AdminPage>
+
+@code {
+    private Experiment? _current;
+    private ExperimentForm? _form;
+    private ReassignmentEstimate? _estimate;
+    private string? _error;
+    private string? _reason;
+    private bool _busy;
+    private bool _creating;
+
+    /// <summary>The experiment key; empty when the page creates one.</summary>
+    [Parameter]
+    public string? Key { get; set; }
+
+    private bool _isDraft => _current is null || _current.Status == ExperimentStatus.Draft;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _creating = string.IsNullOrEmpty(Key);
+        _error = null;
+        if (_creating)
+        {
+            _current = null;
+            _form = ExperimentForm.CreateNew();
+            return;
+        }
+
+        try
+        {
+            _current = await Read.GetAsync(Key!, default);
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _error = ExperimentText.ForException(e, L);
+            return;
+        }
+
+        if (_current is null)
+        {
+            _error = L["ExperimentsNotFound"];
+            return;
+        }
+
+        if (_current.Status == ExperimentStatus.Stopped)
+        {
+            _error = L["ExperimentsStoppedNoEdit"];
+            return;
+        }
+
+        _form = ExperimentForm.From(_current);
+        _estimate = null;
+    }
+
+    private async Task AddVariantAsync()
+    {
+        _form!.Variants.Add(new ExperimentForm.VariantRow());
+        await RecomputeAsync();
+    }
+
+    private async Task RemoveVariantAsync(int index)
+    {
+        _form!.Variants.RemoveAt(index);
+        await RecomputeAsync();
+    }
+
+    private async Task AddRuleAsync()
+    {
+        var rule = new ExperimentForm.RuleRow();
+        rule.Conditions.Add(new ExperimentForm.ConditionRow());
+        _form!.Rules.Add(rule);
+        await RecomputeAsync();
+    }
+
+    private async Task RemoveRuleAsync(ExperimentForm.RuleRow rule)
+    {
+        _form!.Rules.Remove(rule);
+        await RecomputeAsync();
+    }
+
+    private async Task AddConditionAsync(ExperimentForm.RuleRow rule)
+    {
+        rule.Conditions.Add(new ExperimentForm.ConditionRow());
+        await RecomputeAsync();
+    }
+
+    private async Task RemoveConditionAsync(ExperimentForm.RuleRow rule, ExperimentForm.ConditionRow condition)
+    {
+        rule.Conditions.Remove(condition);
+        await RecomputeAsync();
+    }
+
+    private async Task SetOperatorAsync(ExperimentForm.ConditionRow condition, string? value)
+    {
+        if (Enum.TryParse<TargetingOperator>(value, out var parsed))
+        {
+            condition.Operator = parsed;
+        }
+
+        await RecomputeAsync();
+    }
+
+    // The estimate of spec R-46a for a Running or Paused experiment. An invalid form gives no estimate;
+    // the save shows the errors.
+    private async Task RecomputeAsync()
+    {
+        _estimate = null;
+        if (_current is not { Status: ExperimentStatus.Running or ExperimentStatus.Paused } current || _form is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var estimate = await Read.EstimateAsync(current, _form.ToDefinition(current.ForcedVariants), default);
+            _estimate = estimate == ReassignmentEstimate.None ? null : estimate;
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException or ArgumentException)
+        {
+            _estimate = null;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var saved = _creating
+                ? await Admin.CreateAsync(_form.ToDefinition(), _reason, default)
+                : await Admin.UpdateAsync(_form.ToDefinition(_current!.ForcedVariants), _current.Version, _reason, default);
+            Navigation.NavigateTo("experiments/view/" + Uri.EscapeDataString(saved.Key));
+        }
+        catch (ExperimentConcurrencyException) when (!_creating)
+        {
+            await ReloadAfterConflictAsync();
+        }
+        catch (Exception e) when (e is ExperimentKitException or ExperimentAdminInputException or AdminForbiddenException)
+        {
+            _error = ExperimentText.ForException(e, L);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // Another admin saved first. The form keeps the edits of this admin (nothing is lost silently); only the
+    // base experiment is read again, so its version is current and the next save can succeed.
+    private async Task ReloadAfterConflictAsync()
+    {
+        try
+        {
+            var fresh = await Read.GetAsync(Key!, default);
+            if (fresh is null)
+            {
+                _error = L["ExperimentsNotFound"];
+                return;
+            }
+
+            _current = fresh;
+            _error = fresh.Status == ExperimentStatus.Stopped ? L["ExperimentsStoppedNoEdit"] : L["ExperimentsConflictKeepEdits"];
+            await RecomputeAsync();
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _error = ExperimentText.ForException(e, L);
+        }
+    }
+}

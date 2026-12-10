@@ -1,0 +1,132 @@
+@page "/experiments/preview"
+@using System.ComponentModel
+@using global::AdminKit
+@using global::AdminKit.Components
+@using ExperimentKit.AdminKit.Internal
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@namespace ExperimentKit.AdminKit.Pages
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@attribute [AdminPermission(ExperimentsPermissions.Read)]
+@inject ExperimentReadService Read
+@inject IStringLocalizer<ExperimentsStrings> L
+@* The preview tool (spec R-46, R-61): the assignment that a subject would get, with both buckets.
+   It reads the store and sends no exposure. *@
+<AdminPage Title="@L["ExperimentsMenuPreview"]" Subtitle="@L["ExperimentsPreviewHelp"]">
+  <MudPaper Outlined="true" Class="pa-3 mb-3 exp-preview-form">
+    <label class="mud-input-label" for="exp-preview-key">@L["ExperimentsColKey"]</label>
+    <select id="exp-preview-key" style="@ExperimentText.SelectStyle" class="exp-select exp-preview-key mb-2" @bind="_key">
+      @foreach (var item in _experiments)
+      {
+        <option value="@item.Key">@item.Key</option>
+      }
+    </select>
+    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_subjectId" Label="@L["ExperimentsSubjectId"]" MaxLength="ExperimentSubject.MaxIdLength" Immediate="true" Class="exp-preview-subject mb-2" />
+    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_country" Label="@L["ExperimentsCountry"]" Immediate="true" Class="exp-preview-country mb-2" />
+    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_platform" Label="@L["ExperimentsPlatform"]" Immediate="true" Class="exp-preview-platform mb-2" />
+    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_appVersion" Label="@L["ExperimentsAppVersion"]" Immediate="true" Class="exp-preview-version mb-2" />
+    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes mb-2" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PreviewAsync" Disabled="_busy" Class="exp-preview-run">@L["ExperimentsPreviewRun"]</MudButton>
+  </MudPaper>
+
+  @if (_error is not null)
+  {
+    <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+  }
+
+  @if (_result is { } result)
+  {
+    <MudPaper Outlined="true" Class="pa-3 mb-3 exp-preview-result">
+      <MudText Typo="Typo.body2" Class="exp-preview-variant">@L["ExperimentsVariant"]: @(result.Assignment.VariantKey ?? L["ExperimentsNoVariant"].Value)</MudText>
+      <MudText Typo="Typo.body2" Class="exp-preview-reason">@L["ExperimentsReason"]: @ExperimentText.Reason(result.Assignment.Reason, L)</MudText>
+      <MudText Typo="Typo.body2" Class="exp-preview-allocation">@L["ExperimentsAllocationBucket"]: @result.AllocationBucket</MudText>
+      <MudText Typo="Typo.body2" Class="exp-preview-bucket">@L["ExperimentsVariantBucket"]: @result.VariantBucket</MudText>
+      <MudText Typo="Typo.caption" Class="exp-preview-note">@L["ExperimentsPreviewNoExposure"]</MudText>
+    </MudPaper>
+  }
+</AdminPage>
+
+@code {
+    private IReadOnlyList<Experiment> _experiments = [];
+    private ExperimentPreview? _result;
+    private string? _key;
+    private string? _subjectId;
+    private string? _country;
+    private string? _platform;
+    private string? _appVersion;
+    private string? _attributes;
+    private string? _error;
+    private bool _busy;
+
+    /// <summary>An experiment key to select (query value <c>key</c>).</summary>
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "key")]
+    public string? KeyQuery { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            _experiments = await Read.ListAsync(null, default);
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _error = ExperimentText.ForException(e, L);
+            return;
+        }
+
+        _key ??= _experiments.Any(e => e.Key == KeyQuery) ? KeyQuery : _experiments.FirstOrDefault()?.Key;
+    }
+
+    private async Task PreviewAsync()
+    {
+        _busy = true;
+        _error = null;
+        _result = null;
+        try
+        {
+            if (string.IsNullOrEmpty(_key))
+            {
+                _error = L["ExperimentsNotFound"];
+                return;
+            }
+
+            var subject = new ExperimentSubject(_subjectId?.Trim() ?? string.Empty)
+            {
+                Country = Blank(_country),
+                Platform = Blank(_platform),
+                AppVersion = Blank(_appVersion),
+                Attributes = ParseAttributes(_attributes),
+            };
+            _result = await Read.PreviewAsync(_key, subject, default);
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException or ArgumentException)
+        {
+            _error = ExperimentText.ForException(e, L);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // One attribute for each line: name=value.
+    private static Dictionary<string, string> ParseAttributes(string? text)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var separator = line.IndexOf('=', StringComparison.Ordinal);
+            if (separator > 0)
+            {
+                result[line[..separator].Trim()] = line[(separator + 1)..].Trim();
+            }
+        }
+
+        return result;
+    }
+}

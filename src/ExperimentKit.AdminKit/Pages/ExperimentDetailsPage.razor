@@ -1,0 +1,257 @@
+@page "/experiments/view/{Key}"
+@using System.ComponentModel
+@using System.Globalization
+@using global::AdminKit
+@using global::AdminKit.Components
+@using ExperimentKit.AdminKit.Internal
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Options
+@using MudBlazor
+@namespace ExperimentKit.AdminKit.Pages
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@attribute [AdminPermission(ExperimentsPermissions.Read)]
+@inject ExperimentReadService Read
+@inject ExperimentAdminService Admin
+@inject IAdminAuthorization Access
+@inject IServiceProviderIsService Services
+@inject IOptions<ExperimentKitOptions> Options
+@inject NavigationManager Navigation
+@inject IStringLocalizer<ExperimentsStrings> L
+@* The details of one experiment with the status actions (spec R-61, R-63) and Apply now (spec R-61d). *@
+<AdminPage Title="@(_experiment?.Name ?? Key)">
+  <Actions>
+    <MudButton Href="experiments" Variant="Variant.Outlined" Class="exp-back">@L["ExperimentsBack"]</MudButton>
+  </Actions>
+  <ChildContent>
+    @if (_error is not null)
+    {
+      <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+    }
+    @if (_message is not null)
+    {
+      <MudAlert Severity="Severity.Success" Dense="true" Class="exp-message mb-3">@_message</MudAlert>
+    }
+
+    @if (_experiment is { } experiment)
+    {
+      <MudPaper Outlined="true" Class="pa-3 mb-3 exp-summary">
+        <MudText Typo="Typo.body2" Class="exp-key">@L["ExperimentsColKey"]: @experiment.Key</MudText>
+        <MudText Typo="Typo.body2" Class="exp-status">@L["ExperimentsColStatus"]: @ExperimentText.Status(experiment.Status, L)</MudText>
+        <MudText Typo="Typo.body2" Class="exp-version">@L["ExperimentsColVersion"]: @experiment.Version</MudText>
+        <MudText Typo="Typo.body2">@L["ExperimentsEpoch"]: @experiment.Epoch</MudText>
+        <MudText Typo="Typo.body2">@L["ExperimentsColTraffic"]: @ExperimentText.BasisPoints(experiment.TrafficBasisPoints)</MudText>
+        @if (!string.IsNullOrEmpty(experiment.Description))
+        {
+          <MudText Typo="Typo.body2" Style="white-space: pre-wrap">@experiment.Description</MudText>
+        }
+        <MudText Typo="Typo.caption">@L["ExperimentsDates", Format(experiment.CreatedAt), Format(experiment.StartedAt), Format(experiment.StoppedAt)]</MudText>
+      </MudPaper>
+
+      <div class="d-flex flex-wrap mb-3 exp-actions" style="gap: 8px">
+        @if (_canEdit && experiment.Status != ExperimentStatus.Stopped)
+        {
+          <MudButton Href="@("experiments/edit/" + Uri.EscapeDataString(experiment.Key))" Variant="Variant.Outlined" Class="exp-edit">@L["ExperimentsEdit"]</MudButton>
+        }
+        <MudButton Href="@("experiments/forced/" + Uri.EscapeDataString(experiment.Key))" Variant="Variant.Outlined" Class="exp-forced-link">@L["ExperimentsForcedTitle"]</MudButton>
+        <MudButton Href="@("experiments/preview?key=" + Uri.EscapeDataString(experiment.Key))" Variant="Variant.Outlined" Class="exp-preview-link">@L["ExperimentsMenuPreview"]</MudButton>
+        @if (_canLifecycle)
+        {
+          @foreach (var action in LifecycleActions(experiment.Status))
+          {
+            var chosen = action;
+            <MudButton Variant="Variant.Outlined" Color="@(chosen is DetailsAction.Stop or DetailsAction.Delete ? Color.Error : Color.Primary)" OnClick="() => Choose(chosen)" Class="@("exp-action exp-action-" + chosen.ToString().ToLowerInvariant())">@L["ExperimentsAction" + chosen]</MudButton>
+          }
+        }
+        @if (ShowApplyNow(experiment))
+        {
+          <MudButton Variant="Variant.Outlined" OnClick="() => Choose(DetailsAction.ApplyNow)" Class="exp-action exp-action-applynow">@L["ExperimentsActionApplyNow"]</MudButton>
+        }
+      </div>
+      @if (ShowApplyNow(experiment))
+      {
+        <MudText Typo="Typo.caption" Class="exp-apply-note mb-3">@L["ExperimentsApplyNowNote", Options.Value.ChangeCheckInterval.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture)]</MudText>
+      }
+
+      @if (_pending is { } pending)
+      {
+        <ReasonPanel Title="@L["ExperimentsAction" + pending]" ConfirmText="@L["ExperimentsAction" + pending]" Required="@(pending is DetailsAction.Stop or DetailsAction.Reshuffle or DetailsAction.ApplyNow)"
+                     Description="@(pending == DetailsAction.ApplyNow ? L["ExperimentsApplyNowNote", Options.Value.ChangeCheckInterval.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture)] : L["ExperimentsConfirm" + pending].Value)"
+                     ConfirmColor="@(pending is DetailsAction.Stop or DetailsAction.Delete ? Color.Error : Color.Primary)"
+                     Busy="_busy" OnConfirm="RunAsync" OnCancel="Cancel" />
+      }
+
+      <MudText Typo="Typo.h6" Class="mb-1">@L["ExperimentsColVariants"]</MudText>
+      <div style="overflow-x: auto">
+        <MudSimpleTable Dense="true" Class="exp-variants mb-3">
+          <thead>
+            <tr><th>@L["ExperimentsVariant"]</th><th>@L["ExperimentsWeight"]</th><th>@L["ExperimentsPayload"]</th></tr>
+          </thead>
+          <tbody>
+            @foreach (var variant in experiment.Variants)
+            {
+              <tr class="exp-variant-row">
+                <td>@variant.Key</td>
+                <td>@variant.WeightBasisPoints (@ExperimentText.BasisPoints(variant.WeightBasisPoints))</td>
+                <td style="word-break: break-all">@variant.Payload</td>
+              </tr>
+            }
+          </tbody>
+        </MudSimpleTable>
+      </div>
+
+      <MudText Typo="Typo.h6" Class="mb-1">@L["ExperimentsTargeting"]</MudText>
+      @if (experiment.Targeting.Count == 0)
+      {
+        <MudText Typo="Typo.body2" Class="exp-no-targeting mb-3">@L["ExperimentsNoTargeting"]</MudText>
+      }
+      else
+      {
+        <div class="exp-targeting mb-3">
+          @foreach (var rule in experiment.Targeting)
+          {
+            <MudText Typo="Typo.body2" Class="exp-rule" Style="word-break: break-all">@string.Join(" AND ", rule.Conditions.Select(c => c.Attribute + " " + c.Operator + " [" + string.Join(", ", c.Values) + "]"))</MudText>
+          }
+        </div>
+      }
+
+      <MudText Typo="Typo.body2" Class="exp-forced-count">@L["ExperimentsForcedCount", experiment.ForcedVariants.Count]</MudText>
+    }
+    else if (_error is null && !_loading)
+    {
+      <MudText Typo="Typo.body1" Class="exp-empty">@L["ExperimentsNotFound"]</MudText>
+    }
+  </ChildContent>
+</AdminPage>
+
+@code {
+    private Experiment? _experiment;
+    private string? _error;
+    private string? _message;
+    private DetailsAction? _pending;
+    private bool _busy;
+    private bool _loading = true;
+    private bool _canEdit;
+    private bool _canLifecycle;
+
+    /// <summary>The experiment key.</summary>
+    [Parameter]
+    public string Key { get; set; } = string.Empty;
+
+    private enum DetailsAction
+    {
+        Start,
+        Pause,
+        Resume,
+        Stop,
+        Reshuffle,
+        Delete,
+        ApplyNow,
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _canEdit = await Access.HasPermissionAsync(ExperimentsPermissions.Edit);
+        _canLifecycle = await Access.HasPermissionAsync(ExperimentsPermissions.Lifecycle);
+        await LoadAsync();
+    }
+
+    private static IEnumerable<DetailsAction> LifecycleActions(ExperimentStatus status) => status switch
+    {
+        ExperimentStatus.Draft => [DetailsAction.Start, DetailsAction.Reshuffle, DetailsAction.Delete],
+        ExperimentStatus.Running => [DetailsAction.Pause, DetailsAction.Stop],
+        ExperimentStatus.Paused => [DetailsAction.Resume, DetailsAction.Stop, DetailsAction.Reshuffle],
+        _ => [],
+    };
+
+    // The action shows only when the host registered a notifier (spec R-61d) and the admin may edit.
+    private bool ShowApplyNow(Experiment experiment) =>
+        _canEdit && experiment.Status != ExperimentStatus.Stopped && Services.IsService(typeof(IAssignmentsChangedNotifier));
+
+    private static string Format(DateTimeOffset? time) =>
+        time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture) ?? "-";
+
+    private void Choose(DetailsAction action)
+    {
+        _pending = action;
+        _message = null;
+        _error = null;
+    }
+
+    private void Cancel() => _pending = null;
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _experiment = await Read.GetAsync(Key, default);
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _experiment = null;
+            _error = ExperimentText.ForException(e, L);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task RunAsync(string? reason)
+    {
+        if (_experiment is not { } experiment || _pending is not { } action)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            switch (action)
+            {
+                case DetailsAction.Start:
+                    _experiment = await Admin.StartAsync(experiment.Key, experiment.Version, reason, default);
+                    break;
+                case DetailsAction.Pause:
+                    _experiment = await Admin.PauseAsync(experiment.Key, experiment.Version, reason, default);
+                    break;
+                case DetailsAction.Resume:
+                    _experiment = await Admin.ResumeAsync(experiment.Key, experiment.Version, reason, default);
+                    break;
+                case DetailsAction.Stop:
+                    _experiment = await Admin.StopAsync(experiment.Key, experiment.Version, reason, default);
+                    break;
+                case DetailsAction.Reshuffle:
+                    _experiment = await Admin.ReshuffleAsync(experiment.Key, experiment.Version, reason, default);
+                    break;
+                case DetailsAction.ApplyNow:
+                    _experiment = await Admin.ApplyNowAsync(experiment.Key, experiment.Version, reason, default);
+                    break;
+                default:
+                    await Admin.DeleteDraftAsync(experiment.Key, experiment.Version, reason, default);
+                    Navigation.NavigateTo("experiments");
+                    return;
+            }
+
+            _message = L["ExperimentsDone"];
+            _pending = null;
+        }
+        catch (Exception e) when (e is ExperimentKitException or ExperimentAdminInputException or AdminForbiddenException)
+        {
+            _error = ExperimentText.ForException(e, L);
+            if (ExperimentText.IsConflict(e))
+            {
+                _pending = null;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

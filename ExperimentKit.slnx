@@ -6,6 +6,7 @@
     <Project Path="src/ExperimentKit.EntityFrameworkCore.PostgreSql/ExperimentKit.EntityFrameworkCore.PostgreSql.csproj" />
     <Project Path="src/ExperimentKit.EntityFrameworkCore.SqlServer/ExperimentKit.EntityFrameworkCore.SqlServer.csproj" />
     <Project Path="src/ExperimentKit.AspNetCore/ExperimentKit.AspNetCore.csproj" />
+    <Project Path="src/ExperimentKit.AdminKit/ExperimentKit.AdminKit.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/ExperimentKit.MigrationsHost/ExperimentKit.MigrationsHost.csproj" />
@@ -17,5 +18,7 @@
     <Project Path="tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests.csproj" />
     <Project Path="tests/ExperimentKit.Testing/ExperimentKit.Testing.csproj" />
     <Project Path="tests/ExperimentKit.AspNetCore.Tests/ExperimentKit.AspNetCore.Tests.csproj" />
+    <Project Path="tests/ExperimentKit.AdminKit.Tests/ExperimentKit.AdminKit.Tests.csproj" />
+    <Project Path="tests/ExperimentKit.AdminKit.Browser.Tests/ExperimentKit.AdminKit.Browser.Tests.csproj" />
   </Folder>
 </Solution>

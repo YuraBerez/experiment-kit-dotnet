@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <!-- AdminKit targets net10.0 only (ADR-0001). -->
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <RootNamespace>ExperimentKit.AdminKit</RootNamespace>
+    <Description>AdminKit module for ExperimentKit: list, create, edit and run experiments, set or remove forced variants, preview an assignment, and a user tab, with permissions and an audit entry for each write.</Description>
+    <PackageTags>$(PackageTags);adminkit;admin;blazor</PackageTags>
+    <ExactProjectReferenceVersions>true</ExactProjectReferenceVersions>
+    <!-- The generated BuildRenderTree of a page is nullable-oblivious (the same rule as AdminKit, its ADR-0010). -->
+    <NoWarn>$(NoWarn);RS0041</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- ADR-0001: AdminKit is the only added package. The range covers 0.4 and 0.5: the module API that this
+       package uses (IAdminModule, AddUserTab, IAdminAuditLog, IAdminAuthorization) is the same in both. -->
+  <ItemGroup>
+    <PackageReference Include="AdminKit" Version="[0.4.0, 0.6.0)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ExperimentKit\ExperimentKit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ExperimentKit.AdminKit.Tests" />
+  </ItemGroup>
+
+</Project>

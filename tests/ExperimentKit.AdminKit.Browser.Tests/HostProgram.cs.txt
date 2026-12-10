@@ -1,0 +1,64 @@
+using AdminKit;
+using ExperimentKit;
+using ExperimentKit.AdminKit;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var created = new DateTimeOffset(2026, 3, 1, 10, 0, 0, TimeSpan.Zero);
+Experiment Make(string key, string name, ExperimentStatus status, params Variant[] variants) => new()
+{
+    Key = key,
+    Name = name,
+    Status = status,
+    Salt = "a1b2c3d4e5f60708",
+    TrafficBasisPoints = 10000,
+    Variants = variants,
+    Version = 3,
+    CreatedAt = created,
+    UpdatedAt = created,
+    StartedAt = status == ExperimentStatus.Draft ? null : created,
+};
+
+builder.Services
+    .AddExperimentKit()
+    .UseInMemoryStore(
+    [
+        Make("checkout-button-color", "Checkout button color", ExperimentStatus.Running, new Variant("control", 5000), new Variant("green", 5000)),
+        Make("onboarding-flow", "Onboarding flow", ExperimentStatus.Draft, new Variant("control", 5000), new Variant("short", 5000)),
+    ])
+    .AddAssignmentsChangedNotifier<LogNotifier>();
+
+builder.Services.AddAdminKit(o =>
+    {
+        o.UseNpgsql(builder.Configuration.GetConnectionString("AdminKit")!);
+        o.TotpIssuer = "Example Admin";
+        o.ApplyMigrationsOnStart = true;
+        o.AllowUnpersistedDataProtectionKeys = true;
+    })
+    .AddUserStore<CustomerStore>("customer", t => t.DisplayName = "Customers")
+    .AddExperimentKitAdmin(o => o.UserType = "customer");
+
+var app = builder.Build();
+if (await app.RunAdminKitCommandsAsync(args))
+{
+    return;
+}
+
+app.MapAdminKit("/admin");
+app.Run();
+
+internal sealed class LogNotifier : IAssignmentsChangedNotifier
+{
+    public Task OnAssignmentsChangedAsync(AssignmentsChangedEvent change, CancellationToken ct) => Task.CompletedTask;
+}
+
+internal sealed class CustomerStore : IAdminUserStore
+{
+    private static readonly AdminUserSummary Customer = new() { Id = "user-42", DisplayName = "Example Customer", Email = "customer@example.com" };
+
+    public Task<AdminUserList> SearchAsync(AdminUserQuery query, CancellationToken cancellationToken) =>
+        Task.FromResult(new AdminUserList { Items = [Customer], TotalCount = 1 });
+
+    public Task<AdminUserDetails?> FindAsync(string userId, CancellationToken cancellationToken) =>
+        Task.FromResult(userId == Customer.Id ? new AdminUserDetails { Id = Customer.Id, DisplayName = Customer.DisplayName, Email = Customer.Email } : null);
+}

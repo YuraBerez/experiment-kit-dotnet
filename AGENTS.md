@@ -59,9 +59,12 @@ src/ExperimentKit.EntityFrameworkCore.Sqlite/  SQLite provider and migrations
 src/ExperimentKit.EntityFrameworkCore.PostgreSql/ PostgreSQL provider and migrations
 src/ExperimentKit.EntityFrameworkCore.SqlServer/  SQL Server provider and migrations
 src/ExperimentKit.AspNetCore/                  endpoints, subject resolver, ETag
+src/ExperimentKit.AdminKit/                    AdminKit module: pages, user tab, services, strings (net10.0)
 tests/ExperimentKit.EntityFrameworkCore.Tests/ store suite and scenarios on SQLite
 tests/ExperimentKit.EntityFrameworkCore.PostgreSql.Tests/, ...SqlServer.Tests/  the same on Testcontainers (Category=Docker)
 tests/ExperimentKit.AspNetCore.Tests/           endpoint scenarios on a Kestrel host, golden JSON files
+tests/ExperimentKit.AdminKit.Tests/            bUnit and service tests of the S-ADM scenarios
+tests/ExperimentKit.AdminKit.Browser.Tests/    Chromium test in a host built from the packed packages (Category=Docker)
 tools/ExperimentKit.MigrationsHost/            design-time host for dotnet ef (not packed)
 docs/spec.md                  requirements and Given/When/Then scenarios
 docs/architecture.md          packages, types, flows, storage, logging

@@ -8,6 +8,14 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- `ExperimentKit.AdminKit` (`net10.0`, AdminKit 0.4 or 0.5): the AdminKit module `experiments` with the pages
+  list, create, edit (with the reassignment estimate before a save), details with the status
+  actions and Apply now, forced variants and preview, the user tab "Experiments" (set or remove a
+  forced variant), the permissions `experiments.read`, `experiments.edit`, `experiments.forced` and
+  `experiments.lifecycle`, and an audit entry with a reason for each write.
+  `AddExperimentKitAdmin` with `ExperimentKitAdminOptions.UserType` and `ResolveSubjectAsync`. Tests: bUnit
+  tests for the scenarios S-ADM-1 to S-ADM-16 and a Chromium test in a host that uses the packed packages
+  (trait `Category=Docker`).
 - `ExperimentKit.EntityFrameworkCore.PostgreSql` and `ExperimentKit.EntityFrameworkCore.SqlServer`:
   `UsePostgreSql(connectionString)`, `UseSqlServer(connectionString)` and the migrations. The shared
   store suite runs on both with Testcontainers (trait `Category=Docker`). ADR-0009. The design-time
