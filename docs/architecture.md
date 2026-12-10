@@ -61,10 +61,13 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 The evaluator is a singleton, and the store is scoped (an EF Core context is scoped). The cache
 makes its own scope (`IServiceScopeFactory`) for each check and load.
 
-When the first load fails, evaluations give `Unavailable` and the next load is after
-`ChangeCheckInterval`, so a store that is down does not get one load for each request (spec R-51).
-A forced check that fails after a manager write marks the snapshot as due, so the next evaluation
-starts a check at once (spec R-45).
+When the first load from an evaluation fails, evaluations give `Unavailable`, event 7004 is
+logged, and the next load is after `ChangeCheckInterval`, so a store that is down does not get one
+load for each request (spec R-51). A forced check (the refresh after a manager write, or
+`RefreshAsync`) that fails logs 7002 or 7003, also when no snapshot exists yet, and marks the
+snapshot as due, so the next evaluation starts a check at once (spec R-45). Data that the snapshot
+cannot use (a null list or token, a null or duplicate key) is a failed check. Each check completes
+and frees the single flight, also when it throws, so no evaluation and no refresh waits forever.
 
 ### Store port
 

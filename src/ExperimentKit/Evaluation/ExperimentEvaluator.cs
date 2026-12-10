@@ -31,10 +31,17 @@ internal sealed class ExperimentEvaluator : IExperimentEvaluator
         this.time = time;
         this.logger = logger;
 
-        // A start without a store fails here with the message of the store registration.
-        using (var scope = scopes.CreateScope())
+        // A start without a store fails here with the message of the store registration. Only the
+        // resolve is the check: a store that fails on disposal, or that has only an async
+        // disposal, must not stop the start.
+        var scope = scopes.CreateScope();
+        try
         {
             _ = scope.ServiceProvider.GetRequiredService<IExperimentStore>();
+        }
+        finally
+        {
+            DisposeQuietly(scope);
         }
 
         if (sink is not NullExposureSink)
@@ -51,16 +58,19 @@ internal sealed class ExperimentEvaluator : IExperimentEvaluator
         CheckSubject(subject);
 
         var snapshot = await cache.GetAsync(ct).ConfigureAwait(false);
-        var assignment = snapshot is null
-            ? new ExperimentAssignment(key, null, null, AssignmentReason.Unavailable, null)
-            : snapshot.Find(key) is { } experiment
-                ? ExperimentAssigner.Assign(experiment, subject)
-                : new ExperimentAssignment(key, null, null, AssignmentReason.NotFound, null);
-        metrics.Evaluated(key, assignment.Reason);
-
-        if (assignment.InExperiment && (options ?? defaultOptions).TrackExposure && snapshot?.Find(key) is { } found)
+        if (snapshot?.Find(key) is not { } experiment)
         {
-            await SendAsync(assignment, found.Epoch, subject, ct).ConfigureAwait(false);
+            // The key of the caller is not a tag: an unknown key would make a new time series.
+            var reason = snapshot is null ? AssignmentReason.Unavailable : AssignmentReason.NotFound;
+            metrics.Evaluated(ExperimentKitMetrics.UnknownExperiment, reason);
+            return new ExperimentAssignment(key, null, null, reason, null);
+        }
+
+        var assignment = ExperimentAssigner.Assign(experiment, subject);
+        metrics.Evaluated(experiment.Key, assignment.Reason);
+        if (assignment.InExperiment && (options ?? defaultOptions).TrackExposure)
+        {
+            await SendAsync(assignment, experiment.Epoch, subject, ct).ConfigureAwait(false);
         }
 
         return assignment;
@@ -100,6 +110,18 @@ internal sealed class ExperimentEvaluator : IExperimentEvaluator
         }
 
         return SendAsync(assignment, EpochOf(assignment, subject), subject, ct);
+    }
+
+    private static void DisposeQuietly(IServiceScope scope)
+    {
+        try
+        {
+            scope.Dispose();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The disposal does not tell if a store is registered.
+        }
     }
 
     private static void CheckSubject(ExperimentSubject subject)

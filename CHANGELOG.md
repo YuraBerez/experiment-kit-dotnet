@@ -52,4 +52,5 @@ All notable changes are listed here. The format follows
   `ExperimentPreview` has the `Experiment` too, so an operator page can show its status and use
   its version.
 - Meter `ExperimentKit` with the counters `experimentkit.evaluations` and
-  `experimentkit.exposures`, and the log events 7001 to 7006.
+  `experimentkit.exposures` (an unknown key has the tag `experiment=unknown`), and the log events
+  7001 to 7006.

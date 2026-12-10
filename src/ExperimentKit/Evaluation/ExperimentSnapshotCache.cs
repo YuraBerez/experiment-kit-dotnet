@@ -37,10 +37,11 @@ internal sealed class ExperimentSnapshotCache : IExperimentSnapshotRefresher
 
     /// <summary>
     /// Gets the current snapshot. The first call loads it and waits. A later call starts a check
-    /// in the background when the snapshot is due, and does not wait for it.
+    /// in the background when the snapshot is due, and does not wait for it. When a snapshot
+    /// exists, the call completes synchronously and allocates nothing.
     /// </summary>
     /// <returns>The snapshot, or <see langword="null"/> when no snapshot could be loaded.</returns>
-    public async Task<ExperimentSnapshot?> GetAsync(CancellationToken ct)
+    public ValueTask<ExperimentSnapshot?> GetAsync(CancellationToken ct)
     {
         var current = state;
         if (current.Snapshot is { } snapshot)
@@ -50,14 +51,14 @@ internal sealed class ExperimentSnapshotCache : IExperimentSnapshotRefresher
                 _ = StartCheck(force: false, background: true);
             }
 
-            return snapshot;
+            return new ValueTask<ExperimentSnapshot?>(snapshot);
         }
 
-        if (!IsDue(current))
-        {
-            return null;
-        }
+        return IsDue(current) ? new ValueTask<ExperimentSnapshot?>(FirstLoadAsync(ct)) : default;
+    }
 
+    private async Task<ExperimentSnapshot?> FirstLoadAsync(CancellationToken ct)
+    {
         await StartCheck(force: false, background: false).WaitAsync(ct).ConfigureAwait(false);
         return state.Snapshot;
     }
@@ -108,26 +109,30 @@ internal sealed class ExperimentSnapshotCache : IExperimentSnapshotRefresher
             running = run.Task;
         }
 
-        if (background)
-        {
-            _ = Task.Run(() => RunChecksAsync(run, force));
-        }
-        else
-        {
-            _ = RunChecksAsync(run, force);
-        }
-
+        _ = background ? Task.Run(() => RunChecksAsync(run, force)) : RunChecksAsync(run, force);
         return run.Task;
     }
 
-    // Runs the check of 'run', then the queued check, if any. It never throws.
+    // Runs the check of 'run', then the queued check, if any. It never throws, and it always
+    // completes each task and clears 'running', so no caller waits forever.
     private async Task RunChecksAsync(TaskCompletionSource<bool> run, bool force)
     {
         var current = run;
         var forced = force;
         while (true)
         {
-            var ok = await CheckAsync(forced).ConfigureAwait(false);
+            bool ok;
+            try
+            {
+                ok = await CheckAsync(forced).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // Only the scope disposal can come here; the check itself catches its errors.
+                Fail(forced, ex, Log.SnapshotLoadFailed);
+                ok = false;
+            }
+
             TaskCompletionSource<bool>? next;
             lock (gate)
             {
@@ -149,52 +154,57 @@ internal sealed class ExperimentSnapshotCache : IExperimentSnapshotRefresher
 
     private async Task<bool> CheckAsync(bool forced)
     {
-        var before = state;
-        string token;
         var scope = scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
             IExperimentStore store;
+            string token;
             try
             {
                 store = scope.ServiceProvider.GetRequiredService<IExperimentStore>();
-                token = await store.GetChangeTokenAsync(CancellationToken.None).ConfigureAwait(false);
+                token = await store.GetChangeTokenAsync(CancellationToken.None).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("The store gave a null change token.");
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                Fail(before, forced, ex, Log.ChangeTokenCheckFailed);
+                Fail(forced, ex, Log.ChangeTokenCheckFailed);
                 return false;
             }
 
-            if (before.Snapshot is { } snapshot && string.Equals(snapshot.Token, token, StringComparison.Ordinal))
+            if (state.Snapshot is { } snapshot && string.Equals(snapshot.Token, token, StringComparison.Ordinal))
             {
                 state = new State(snapshot, time.GetUtcNow(), Due: false);
                 return true;
             }
 
-            IReadOnlyList<Experiment> experiments;
+            ExperimentSnapshot loaded;
             try
             {
-                experiments = await store.ListAsync(null, CancellationToken.None).ConfigureAwait(false);
+                // Data that the snapshot cannot use (a null list, a null or duplicate key) is a failed load.
+                var experiments = await store.ListAsync(null, CancellationToken.None).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("The store gave a null list.");
+                loaded = new ExperimentSnapshot(experiments, token);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                Fail(before, forced, ex, Log.SnapshotLoadFailed);
+                Fail(forced, ex, Log.SnapshotLoadFailed);
                 return false;
             }
 
-            var loaded = new ExperimentSnapshot(experiments, token);
             state = new State(loaded, time.GetUtcNow(), Due: false);
             Log.SnapshotActive(logger, loaded.Experiments.Count, token);
             return true;
         }
     }
 
-    // A failed forced check (spec R-45) makes the next evaluation check at once; a failed
-    // interval check waits for the next interval (spec R-51).
-    private void Fail(State before, bool forced, Exception ex, Action<ILogger, Exception> log)
+    // An interval check or a first load from an evaluation waits for the next interval after a
+    // failure (spec R-51); without a snapshot it logs 7004. A forced check (a refresh after a
+    // write, spec R-45, or RefreshAsync, spec R-52c) logs 7002 or 7003 and makes the next
+    // evaluation check at once.
+    private void Fail(bool forced, Exception ex, Action<ILogger, Exception> log)
     {
-        if (before.Snapshot is null)
+        var snapshot = state.Snapshot;
+        if (snapshot is null && !forced)
         {
             Log.FirstLoadFailed(logger, ex);
         }
@@ -203,7 +213,7 @@ internal sealed class ExperimentSnapshotCache : IExperimentSnapshotRefresher
             log(logger, ex);
         }
 
-        state = new State(before.Snapshot, time.GetUtcNow(), Due: forced && before.Snapshot is not null);
+        state = new State(snapshot, time.GetUtcNow(), Due: forced);
     }
 
     private sealed record State(ExperimentSnapshot? Snapshot, DateTimeOffset CheckedAt, bool Due);

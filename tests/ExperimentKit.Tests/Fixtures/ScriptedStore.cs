@@ -22,6 +22,12 @@ internal sealed class ScriptedStore(IExperimentStore inner) : IExperimentStore
     /// <summary>Gets or sets a gate. A list read takes the data first, then waits for the gate.</summary>
     public TaskCompletionSource? ListGate { get; set; }
 
+    /// <summary>Gets or sets a list that a list read gives instead of the data (incorrect data from a custom store).</summary>
+    public Func<IReadOnlyList<Experiment>?>? ListOverride { get; set; }
+
+    /// <summary>Gets or sets a value that makes each token read give <see langword="null"/>.</summary>
+    public bool NullToken { get; set; }
+
     /// <summary>Gets or sets an action that runs on each token read (for example a clock move).</summary>
     public Action? OnTokenRead { get; set; }
 
@@ -31,6 +37,11 @@ internal sealed class ScriptedStore(IExperimentStore inner) : IExperimentStore
         if (FailList)
         {
             throw new InvalidOperationException("The store is not available.");
+        }
+
+        if (ListOverride is { } wrong)
+        {
+            return wrong()!;
         }
 
         var result = await inner.ListAsync(status, ct);
@@ -48,6 +59,11 @@ internal sealed class ScriptedStore(IExperimentStore inner) : IExperimentStore
     {
         Interlocked.Increment(ref tokenReads);
         OnTokenRead?.Invoke();
+        if (NullToken)
+        {
+            return Task.FromResult<string>(null!);
+        }
+
         return FailToken
             ? throw new InvalidOperationException("The store is not available.")
             : inner.GetChangeTokenAsync(ct);

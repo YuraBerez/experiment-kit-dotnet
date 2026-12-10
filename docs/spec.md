@@ -478,7 +478,8 @@ its own events and calculates the metrics.
 - R-65. Log event IDs are in the range 7000 to 7099. The list is in
   [architecture.md](architecture.md#logging).
 - R-66. The meter `ExperimentKit` has the counter `experimentkit.evaluations` (tags
-  `experiment`, `reason`) and the counter `experimentkit.exposures` (tags `experiment`,
+  `experiment`, `reason`; the `experiment` tag is `unknown` when the key is not in the snapshot, so
+  a client cannot add a time series for each key that it sends) and the counter `experimentkit.exposures` (tags `experiment`,
   `variant`; it counts the exposures that go to the sink). They use `System.Diagnostics.Metrics`
   and add no package dependency.
 

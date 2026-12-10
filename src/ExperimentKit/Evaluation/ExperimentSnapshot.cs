@@ -5,6 +5,7 @@ internal sealed class ExperimentSnapshot
 {
     private readonly Dictionary<string, Experiment> byKey;
 
+    /// <exception cref="ArgumentException">An experiment has a null key, or two experiments have the same key.</exception>
     public ExperimentSnapshot(IEnumerable<Experiment> experiments, string token)
     {
         Experiments = [.. experiments

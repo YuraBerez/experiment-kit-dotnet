@@ -10,6 +10,9 @@ internal sealed class ExperimentKitMetrics : IDisposable
 {
     public const string MeterName = "ExperimentKit";
 
+    /// <summary>The <c>experiment</c> tag of an evaluation whose key is not in the snapshot.</summary>
+    public const string UnknownExperiment = "unknown";
+
     private readonly Counter<long> evaluations;
     private readonly Counter<long> exposures;
 

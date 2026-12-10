@@ -7,6 +7,31 @@ namespace ExperimentKit.Tests.Evaluation;
 public class MetricsTests
 {
     [Fact]
+    public async Task An_Unavailable_evaluation_has_the_tag_unknown()
+    {
+        await using var host = await KitHost.WithAsync(SharedExample.Running());
+        host.Store.FailToken = true;
+        var meter = host.Provider.GetRequiredService<ExperimentKitMetrics>().Meter;
+        var tags = new List<object?>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, l) =>
+            {
+                if (ReferenceEquals(instrument.Meter, meter))
+                {
+                    l.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, t, _) => tags.Add(t.ToArray().ToDictionary(x => x.Key, x => x.Value)["experiment"]));
+        listener.Start();
+
+        await host.EvaluateAsync("user-42", "any-key");
+
+        Assert.Equal(["unknown"], tags);
+    }
+
+    [Fact]
     public async Task S_OBS_1_Evaluations_and_exposures_are_counted_with_their_tags()
     {
         await using var host = await KitHost.WithAsync(SharedExample.Running());
@@ -32,7 +57,8 @@ public class MetricsTests
         listener.Start();
 
         await host.EvaluateAsync("user-42");
-        await host.EvaluateAsync("user-42", "unknown");
+        await host.EvaluateAsync("user-42", "no-such-key-1");
+        await host.EvaluateAsync("user-42", "no-such-key-2");
 
         Assert.Equal("ExperimentKit", meter.Name);
         Assert.Collection(
@@ -52,6 +78,12 @@ public class MetricsTests
             m =>
             {
                 Assert.Equal(("experimentkit.evaluations", 1L), (m.Instrument, m.Value));
+                Assert.Equal("unknown", m.Tags["experiment"]);
+                Assert.Equal("notFound", m.Tags["reason"]);
+            },
+            m =>
+            {
+                // A key that is not in the snapshot never becomes a tag value (bounded cardinality).
                 Assert.Equal("unknown", m.Tags["experiment"]);
                 Assert.Equal("notFound", m.Tags["reason"]);
             });
