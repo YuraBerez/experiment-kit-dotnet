@@ -92,6 +92,13 @@ public class LifecycleTests
         return data;
     }
 
+    private static ExperimentStatus ResultingStatus(string operation) => operation switch
+    {
+        "start" or "resume" => ExperimentStatus.Running,
+        "pause" => ExperimentStatus.Paused,
+        _ => ExperimentStatus.Stopped,
+    };
+
     [Theory]
     [MemberData(nameof(TransitionTable))]
     public async Task S_LIFE_10_Only_the_permitted_pairs_succeed(ExperimentStatus status, string operation, bool permitted)
@@ -111,6 +118,15 @@ public class LifecycleTests
         if (permitted)
         {
             await run();
+            var after = await h.Manager.GetAsync(SharedExample.Key);
+            if (operation == "delete")
+            {
+                Assert.Null(after);
+            }
+            else
+            {
+                Assert.Equal(ResultingStatus(operation), after?.Status);
+            }
         }
         else
         {

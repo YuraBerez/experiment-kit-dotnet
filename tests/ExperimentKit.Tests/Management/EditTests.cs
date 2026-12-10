@@ -69,6 +69,20 @@ public class EditTests
     }
 
     [Fact]
+    public async Task Update_does_not_reject_a_malformed_salt_of_the_definition()
+    {
+        var h = new ManagerHarness();
+        var draft = await h.SeedAsync(ExperimentStatus.Draft);
+
+        var changed = await h.Manager.UpdateAsync(Definition(d => d with { Salt = "bad salt!" }));
+
+        Assert.Equal(draft.Salt, changed.Salt);
+        var running = await h.SeedAsync(ExperimentStatus.Running, "exp-running");
+        var estimate = h.Manager.EstimateReassignment(running, Definition(d => d with { Key = "exp-running", Salt = "x" }));
+        Assert.Equal(0m, estimate.MovedShare);
+    }
+
+    [Fact]
     public async Task Update_of_a_stopped_experiment_gives_an_invalid_state_error()
     {
         var h = new ManagerHarness();

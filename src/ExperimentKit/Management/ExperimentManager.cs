@@ -64,7 +64,7 @@ internal sealed partial class ExperimentManager : IExperimentManager
 
         var current = await LoadAsync(definition.Key, ct).ConfigureAwait(false);
         RequireNotStopped(current, "update");
-        ExperimentValidator.ThrowIfInvalidUpdate(current, definition);
+        ExperimentValidator.ThrowIfInvalidUpdate(current, WithStoredSalt(current, definition));
         return await WriteAsync(current, Apply(current, definition), expectedVersion, ct).ConfigureAwait(false);
     }
 
@@ -166,9 +166,13 @@ internal sealed partial class ExperimentManager : IExperimentManager
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(proposed);
 
-        ExperimentValidator.ThrowIfInvalidUpdate(current, proposed);
+        ExperimentValidator.ThrowIfInvalidUpdate(current, WithStoredSalt(current, proposed));
         return ReassignmentEstimator.Estimate(current, Apply(current, proposed));
     }
+
+    // An update ignores the salt of the definition, so it must not reject a malformed one.
+    private static ExperimentDefinition WithStoredSalt(Experiment current, ExperimentDefinition definition) =>
+        definition with { Salt = current.Salt };
 
     private static Experiment Apply(Experiment current, ExperimentDefinition definition) => current with
     {

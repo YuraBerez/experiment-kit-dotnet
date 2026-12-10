@@ -63,9 +63,10 @@ public abstract class ExperimentStoreTests
     public async Task List_gives_all_experiments_in_the_order_of_creation_and_filters_by_status()
     {
         var store = CreateStore();
-        await store.InsertAsync(StoreSamples.Create("exp-draft"), ct);
-        await store.InsertAsync(StoreSamples.Create("exp-running", ExperimentStatus.Running), ct);
-        await store.InsertAsync(StoreSamples.Create("exp-stopped", ExperimentStatus.Stopped), ct);
+        var start = StoreSamples.Create().CreatedAt;
+        await store.InsertAsync(StoreSamples.Create("exp-draft") with { CreatedAt = start }, ct);
+        await store.InsertAsync(StoreSamples.Create("exp-running", ExperimentStatus.Running) with { CreatedAt = start.AddMinutes(1) }, ct);
+        await store.InsertAsync(StoreSamples.Create("exp-stopped", ExperimentStatus.Stopped) with { CreatedAt = start.AddMinutes(2) }, ct);
 
         var all = await store.ListAsync(null, ct);
         var running = await store.ListAsync(ExperimentStatus.Running, ct);
@@ -228,5 +229,54 @@ public abstract class ExperimentStoreTests
         await Assert.ThrowsAsync<ExperimentConcurrencyException>(() => store.UpdateAsync(StoreSamples.Create(version: 5), 4, ct));
 
         Assert.Equal(before, await store.GetChangeTokenAsync(ct));
+    }
+
+    [Fact]
+    public async Task Parallel_updates_with_the_same_version_save_exactly_one()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create(), ct);
+
+        var results = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(i => Task.Run(async () =>
+            {
+                try
+                {
+                    await store.UpdateAsync(StoreSamples.Create(version: 2) with { Name = $"Writer {i}" }, 1, ct);
+                    return (Exception?)null;
+                }
+                catch (ExperimentConcurrencyException error)
+                {
+                    return error;
+                }
+            })));
+
+        Assert.Equal(1, results.Count(r => r is null));
+        Assert.Equal(7, results.Count(r => r is ExperimentConcurrencyException));
+        Assert.Equal(2, (await store.GetAsync("checkout-button-color", ct))!.Version);
+    }
+
+    [Fact]
+    public async Task Parallel_inserts_with_the_same_key_save_exactly_one()
+    {
+        var store = CreateStore();
+
+        var results = await Task.WhenAll(
+            Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+            {
+                try
+                {
+                    await store.InsertAsync(StoreSamples.Create(), ct);
+                    return (Exception?)null;
+                }
+                catch (DuplicateExperimentKeyException error)
+                {
+                    return error;
+                }
+            })));
+
+        Assert.Equal(1, results.Count(r => r is null));
+        Assert.Equal(7, results.Count(r => r is DuplicateExperimentKeyException));
+        Assert.Single(await store.ListAsync(null, ct));
     }
 }
