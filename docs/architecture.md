@@ -168,7 +168,7 @@ server copy of the events (spec R-36a, R-36b).
 
 | Table | Columns |
 |---|---|
-| `experimentkit_experiments` | `id` (PK, int identity), `key` (unique, 64), `name` (200), `description` (2000, null), `status` (int), `salt` (32), `epoch` (int), `traffic_bp` (int), `targeting` (text JSON), `forced_variants` (text JSON), `version` (int, concurrency token), `created_at`, `updated_at`, `started_at` (null), `stopped_at` (null) |
+| `experimentkit_experiments` | `id` (PK, int identity), `key` (unique, 64), `name` (200), `description` (2000, null), `status` (int), `salt` (32), `epoch` (int), `traffic_bp` (int), `targeting` (text JSON), `forced_variants` (text JSON), `version` (int, concurrency token), `write_id` (guid, new at each insert and update; the store reads it back to verify a write after a lost commit reply), `created_at`, `updated_at`, `started_at` (null), `stopped_at` (null) |
 | `experimentkit_changes` | `id` (PK, always 1), `counter` (bigint). Each write increments it in its transaction. |
 | `experimentkit_variants` | `experiment_id` (FK, cascade), `position` (int), `key` (64), `weight_bp` (int), `payload` (text, null); PK (`experiment_id`, `position`); unique (`experiment_id`, `key`) |
 

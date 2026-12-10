@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -38,6 +39,7 @@ internal partial class InitialCreate : Migration
                 targeting = table.Column<string>(type: "TEXT", nullable: false),
                 forced_variants = table.Column<string>(type: "TEXT", nullable: false),
                 version = table.Column<int>(type: "INTEGER", nullable: false),
+                write_id = table.Column<Guid>(type: "TEXT", nullable: false),
                 created_at = table.Column<long>(type: "INTEGER", nullable: false),
                 updated_at = table.Column<long>(type: "INTEGER", nullable: false),
                 started_at = table.Column<long>(type: "INTEGER", nullable: true),

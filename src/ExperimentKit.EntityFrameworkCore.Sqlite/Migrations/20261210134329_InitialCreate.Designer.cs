@@ -3,36 +3,31 @@ using System;
 using ExperimentKit.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace ExperimentKit.EntityFrameworkCore.SqlServer.Migrations;
+namespace ExperimentKit.EntityFrameworkCore.Sqlite.Migrations;
 
 [DbContext(typeof(ExperimentKitDbContext))]
-[Migration("20261210130211_InitialCreate")]
+[Migration("20261210134329_InitialCreate")]
 partial class InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder
-            .HasAnnotation("ProductVersion", "10.0.15")
-            .HasAnnotation("Relational:MaxIdentifierLength", 128);
-
-        SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+        modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
         modelBuilder.Entity("ExperimentKit.EntityFrameworkCore.ChangeRow", b =>
             {
                 b.Property<int>("Id")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("id");
 
                 b.Property<long>("Counter")
-                    .HasColumnType("bigint")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("counter");
 
                 b.HasKey("Id");
@@ -51,76 +46,78 @@ partial class InitialCreate
             {
                 b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("id");
 
-                SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                b.Property<DateTimeOffset>("CreatedAt")
-                    .HasColumnType("datetimeoffset")
+                b.Property<long>("CreatedAt")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("created_at");
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
-                    .HasColumnType("nvarchar(2000)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("description");
 
                 b.Property<int>("Epoch")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("epoch");
 
                 b.Property<string>("ForcedVariants")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("forced_variants");
 
                 b.Property<string>("Key")
                     .IsRequired()
                     .HasMaxLength(64)
-                    .HasColumnType("nvarchar(64)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("key");
 
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("nvarchar(200)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("name");
 
                 b.Property<string>("Salt")
                     .IsRequired()
                     .HasMaxLength(32)
-                    .HasColumnType("nvarchar(32)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("salt");
 
-                b.Property<DateTimeOffset?>("StartedAt")
-                    .HasColumnType("datetimeoffset")
+                b.Property<long?>("StartedAt")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("started_at");
 
                 b.Property<int>("Status")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("status");
 
-                b.Property<DateTimeOffset?>("StoppedAt")
-                    .HasColumnType("datetimeoffset")
+                b.Property<long?>("StoppedAt")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("stopped_at");
 
                 b.Property<string>("Targeting")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("targeting");
 
                 b.Property<int>("TrafficBasisPoints")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("traffic_bp");
 
-                b.Property<DateTimeOffset>("UpdatedAt")
-                    .HasColumnType("datetimeoffset")
+                b.Property<long>("UpdatedAt")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("updated_at");
 
                 b.Property<int>("Version")
                     .IsConcurrencyToken()
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("version");
+
+                b.Property<Guid>("WriteId")
+                    .HasColumnType("TEXT")
+                    .HasColumnName("write_id");
 
                 b.HasKey("Id");
 
@@ -133,25 +130,25 @@ partial class InitialCreate
         modelBuilder.Entity("ExperimentKit.EntityFrameworkCore.VariantRow", b =>
             {
                 b.Property<int>("ExperimentId")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("experiment_id");
 
                 b.Property<int>("Position")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("position");
 
                 b.Property<string>("Key")
                     .IsRequired()
                     .HasMaxLength(64)
-                    .HasColumnType("nvarchar(64)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("key");
 
                 b.Property<string>("Payload")
-                    .HasColumnType("nvarchar(max)")
+                    .HasColumnType("TEXT")
                     .HasColumnName("payload");
 
                 b.Property<int>("WeightBasisPoints")
-                    .HasColumnType("int")
+                    .HasColumnType("INTEGER")
                     .HasColumnName("weight_bp");
 
                 b.HasKey("ExperimentId", "Position");

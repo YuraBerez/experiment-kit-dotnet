@@ -70,6 +70,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
     public async Task InsertAsync(Experiment experiment, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(experiment);
+        var writeId = Guid.NewGuid();
         await WriteAsync(
             async db =>
             {
@@ -80,6 +81,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
 
                 var row = new ExperimentRow();
                 ExperimentMapper.CopyTo(experiment, row);
+                row.WriteId = writeId;
                 row.Variants = ExperimentMapper.ToVariantRows(experiment, 0);
                 db.Experiments.Add(row);
                 try
@@ -97,7 +99,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                     throw;
                 }
             },
-            db => db.Experiments.AsNoTracking().AnyAsync(e => e.Key == experiment.Key && e.Salt == experiment.Salt && e.Version == experiment.Version, ct),
+            db => db.Experiments.AsNoTracking().AnyAsync(e => e.Key == experiment.Key && e.WriteId == writeId, ct),
             ct).ConfigureAwait(false);
     }
 
@@ -105,6 +107,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
     public async Task UpdateAsync(Experiment experiment, int expectedVersion, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(experiment);
+        var writeId = Guid.NewGuid();
         await WriteAsync(
             async db =>
             {
@@ -119,6 +122,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                 // list query (ADR-0009). The UPDATE has "WHERE version = <loaded version>": a row changed
                 // without the store makes it affect no row.
                 ExperimentMapper.CopyTo(experiment, row);
+                row.WriteId = writeId;
                 try
                 {
                     await db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -132,7 +136,7 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                 db.Variants.AddRange(ExperimentMapper.ToVariantRows(experiment, row.Id));
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
             },
-            db => VerifyUpdateAsync(db, experiment, expectedVersion, ct),
+            db => db.Experiments.AsNoTracking().AnyAsync(e => e.Key == experiment.Key && e.WriteId == writeId, ct),
             ct).ConfigureAwait(false);
     }
 
@@ -166,8 +170,8 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
 
     // One write = one context, one transaction, one commit, run by the execution strategy of the provider.
     // On a transient error, such as a deadlock victim on SQL Server, the strategy runs the unit again.
-    // If the error came from the commit, the strategy first calls "verify": it checks that the data of this
-    // write is saved, so a write that did commit is reported as a success and not as a duplicate or a
+    // If the error came from the commit, the strategy first calls "verify": it looks for the write id that
+    // only this write set on the row (insert, update) or for a missing row (delete), so a write that did commit is reported as a success and not as a duplicate or a
     // concurrency error. The default strategy of a provider (SQLite) runs the unit once.
     private async Task WriteAsync(
         Func<ExperimentKitDbContext, Task> write,
@@ -189,17 +193,6 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
                 return await verify(context).ConfigureAwait(false);
             },
             ct).ConfigureAwait(false);
-    }
-
-    // The verify step of an update: the row has the new version and the new update time (to the
-    // microsecond, the precision of PostgreSQL).
-    private static async Task<bool> VerifyUpdateAsync(ExperimentKitDbContext db, Experiment experiment, int expectedVersion, CancellationToken ct)
-    {
-        var row = await db.Experiments.AsNoTracking().Where(e => e.Key == experiment.Key)
-            .Select(e => new { e.Version, e.UpdatedAt }).FirstOrDefaultAsync(ct).ConfigureAwait(false);
-        return row is not null
-            && row.Version == experiment.Version
-            && (experiment.Version != expectedVersion || row.UpdatedAt.UtcTicks / 10 == experiment.UpdatedAt.UtcTicks / 10);
     }
 
     // Each write takes the row of the change counter first and increments it. A parallel writer waits

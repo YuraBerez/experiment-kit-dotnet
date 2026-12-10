@@ -28,6 +28,7 @@ internal static class ExperimentKitModel
             b.Property(e => e.Targeting).HasColumnName("targeting").IsRequired();
             b.Property(e => e.ForcedVariants).HasColumnName("forced_variants").IsRequired();
             b.Property(e => e.Version).HasColumnName("version").IsConcurrencyToken();
+            b.Property(e => e.WriteId).HasColumnName("write_id");
             Time(b.Property(e => e.CreatedAt).HasColumnName("created_at"), sqlite);
             Time(b.Property(e => e.UpdatedAt).HasColumnName("updated_at"), sqlite);
             Time(b.Property(e => e.StartedAt).HasColumnName("started_at"), sqlite);

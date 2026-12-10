@@ -37,9 +37,10 @@ the other two providers:
   EF Core execution strategy (`ExecuteInTransactionAsync`), and the SQL Server and PostgreSQL providers
   set `EnableRetryOnFailure` (5 retries, 2 s maximum delay). A transient error (deadlock victim 1205,
   `40P01`, serialization failure) runs the unit again. If the error came from the commit, the strategy
-  first runs a verify check: the insert looks for the row with the same key, salt and version, the update
-  for the new version (and update time), the delete for a missing row. A write that did commit is then a
-  success. The default strategy of SQLite runs the unit once.
+  first runs a verify check: it looks for the `write_id` (a GUID column) that only this write set on the row.
+  The insert and the update set a new `write_id`; the delete checks for a missing row. A write that did
+  commit is then a success, and a write that did not commit is not taken for a success when another
+  writer saved the same key or version. The default strategy of SQLite runs the unit once.
 - The store does not set an isolation level. The `version` concurrency token stays as a guard for
   a row that changes outside the store.
 - A failed write (duplicate key, old version, unknown key) rolls back, so the counter stays the same.
@@ -64,7 +65,7 @@ the other two providers:
 - Writes are serial in one database, which is the target scale (a few writes a day from an admin).
   Reads are not blocked on PostgreSQL and on SQL Server with `READ_COMMITTED_SNAPSHOT`. On SQL Server
   without it, a read waits for a running write for a short time.
-- The verify check cannot tell the write from an identical write of another caller. Such a write has the
-  same key, salt and version, which the store already rejects as a duplicate or a conflict.
+- The delete verify (the row is gone) cannot tell its own delete from the delete of another writer. The end
+  state is the same.
 - A write that fails a check still takes the counter lock for a short time before it rolls back.
 - A new provider needs migrations, a design-time branch and a Testcontainers test project.

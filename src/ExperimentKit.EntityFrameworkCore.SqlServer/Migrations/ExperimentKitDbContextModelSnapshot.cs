@@ -119,6 +119,10 @@ partial class ExperimentKitDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int")
                     .HasColumnName("version");
 
+                b.Property<Guid>("WriteId")
+                    .HasColumnType("uniqueidentifier")
+                    .HasColumnName("write_id");
+
                 b.HasKey("Id");
 
                 b.HasIndex("Key")
