@@ -70,7 +70,7 @@ public static class ExperimentKitEndpointExtensions
         ArgumentNullException.ThrowIfNull(prefix);
 
         var services = endpoints.ServiceProvider;
-        if (!IsResolverRegistered(services))
+        if (services.GetService<IServiceProviderIsService>()?.IsService(typeof(ISubjectResolver)) != true)
         {
             throw new InvalidOperationException("No ISubjectResolver is registered. Call AddEndpoints() on the builder that AddExperimentKit returns.");
         }
@@ -86,11 +86,5 @@ public static class ExperimentKitEndpointExtensions
         }
 
         return group;
-    }
-
-    private static bool IsResolverRegistered(IServiceProvider services)
-    {
-        using var scope = services.CreateScope();
-        return scope.ServiceProvider.GetService<ISubjectResolver>() is not null;
     }
 }

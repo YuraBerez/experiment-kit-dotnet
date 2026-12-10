@@ -105,7 +105,21 @@ public sealed class EndpointTests
         using var response = await host.Client.SendAsync(Post(host, new StringContent(body, System.Text.Encoding.UTF8, "application/json")));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         Assert.Empty(host.Sink.Events);
+    }
+
+    [Fact]
+    public async Task S_API_4_exposure_with_a_body_that_is_not_json_content_gives_the_documented_400()
+    {
+        await using var host = await EndpointHost.StartAsync(options: o => o.MapExposureEndpoint = true, seed: SharedExample.Running());
+
+        using var response = await host.Client.SendAsync(Post(host, new StringContent("experiment=a", System.Text.Encoding.UTF8, "text/plain")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
     }
 
     [Fact]
@@ -284,6 +298,20 @@ public sealed class EndpointTests
 
         Assert.Contains(Key, await premium.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.Equal("""{"assignments":[]}""", await free.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task MapExperimentKit_accepts_a_resolver_that_needs_the_request_scope_and_does_not_create_it_at_startup()
+    {
+        await using var host = await EndpointHost.StartAsync(
+            configure: b => b.Services.AddScoped<ScopedDependency>().AddScoped<ISubjectResolver, ScopedDependencyResolver>(),
+            allowAnonymous: true,
+            seed: SharedExample.Running());
+
+        using var response = await host.Client.SendAsync(EndpointHost.Get("/experiments/assignments", user: null));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(":scoped-1\"}]}", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact]

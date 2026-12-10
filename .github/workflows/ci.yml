@@ -36,15 +36,21 @@ jobs:
           dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.Sqlite -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext
       - name: Pack (package validation)
         run: dotnet pack ExperimentKit.slnx --no-build -c Release -o ./artifacts
-      - name: Provider packages depend on the core EF package at an exact version
+      - name: Provider and add-on packages depend on ExperimentKit packages at an exact version
         run: |
-          nuspec=$(unzip -p artifacts/ExperimentKit.EntityFrameworkCore.Sqlite.*.nupkg ExperimentKit.EntityFrameworkCore.Sqlite.nuspec)
-          deps=$(grep -o '<dependency id="ExperimentKit.EntityFrameworkCore" version="[^"]*"' <<< "$nuspec")
-          echo "$deps"
-          if [[ -z "$deps" ]] || grep -v 'version="\[[^],]*\]"' <<< "$deps" | grep -q .; then
-            echo "::error::ExperimentKit.EntityFrameworkCore.Sqlite must depend on ExperimentKit.EntityFrameworkCore at [x.y.z]."
-            exit 1
-          fi
+          # Every package except the core ExperimentKit and the core EF package (a minimum version, ADR-0008).
+          failed=0
+          for pkg in artifacts/ExperimentKit.*.nupkg; do
+            id=$(basename "$pkg" | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+.*\.nupkg$//')
+            case "$id" in ExperimentKit|ExperimentKit.EntityFrameworkCore) continue ;; esac
+            deps=$(unzip -p "$pkg" "$id.nuspec" | grep -o '<dependency id="ExperimentKit[^"]*" version="[^"]*"' || true)
+            echo "$id: $deps"
+            if [[ -z "$deps" ]] || grep -v 'version="\[[^],]*\]"' <<< "$deps" | grep -q .; then
+              echo "::error::$id must depend on each ExperimentKit package at [x.y.z]."
+              failed=1
+            fi
+          done
+          exit $failed
 
   test:
     name: test

@@ -43,8 +43,9 @@ internal static class ExperimentEndpoints
     }
 
     public static async Task<IResult> PostExposureAsync(
-        ExposureRequest? request, HttpContext http, ISubjectResolver resolver, IExperimentEvaluator evaluator, CancellationToken ct)
+        HttpContext http, ISubjectResolver resolver, IExperimentEvaluator evaluator, CancellationToken ct)
     {
+        var request = await ReadExposureAsync(http.Request, ct).ConfigureAwait(false);
         if (string.IsNullOrEmpty(request?.Experiment) || string.IsNullOrEmpty(request.Variant))
         {
             return Results.Problem(
@@ -79,6 +80,27 @@ internal static class ExperimentEndpoints
     {
         context.HttpContext.Response.Headers.CacheControl = "no-store";
         return await next(context).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reads the body here, not with parameter binding, so that a body that is not JSON gives the
+    /// documented problem details with <c>no-store</c> (spec R-59) and not a bare framework 400.
+    /// </summary>
+    private static async Task<ExposureRequest?> ReadExposureAsync(HttpRequest request, CancellationToken ct)
+    {
+        if (!request.HasJsonContentType())
+        {
+            return null;
+        }
+
+        try
+        {
+            return await request.ReadFromJsonAsync<ExposureRequest>(ct).ConfigureAwait(false);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     private static async Task<ExperimentSubject?> ResolveAsync(HttpContext http, ISubjectResolver resolver, CancellationToken ct)

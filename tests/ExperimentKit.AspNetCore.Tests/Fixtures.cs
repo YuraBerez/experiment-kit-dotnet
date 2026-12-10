@@ -107,6 +107,19 @@ internal sealed class FixedResolver(string id) : ISubjectResolver
         ValueTask.FromResult<ExperimentSubject?>(new ExperimentSubject(id));
 }
 
+/// <summary>A scoped service that a resolver needs. It has no value outside a request.</summary>
+internal sealed class ScopedDependency(IHttpContextAccessor accessor)
+{
+    public string Id => accessor.HttpContext is null ? throw new InvalidOperationException("No request.") : "scoped-1";
+}
+
+/// <summary>A resolver that depends on the request scope.</summary>
+internal sealed class ScopedDependencyResolver(ScopedDependency dependency) : ISubjectResolver
+{
+    public ValueTask<ExperimentSubject?> ResolveAsync(HttpContext context, CancellationToken ct) =>
+        ValueTask.FromResult<ExperimentSubject?>(new ExperimentSubject(dependency.Id));
+}
+
 /// <summary>A running ASP.NET Core host on a loopback port with ExperimentKit, the in-memory store and a recording sink.</summary>
 internal sealed class EndpointHost : IAsyncDisposable
 {
@@ -137,6 +150,7 @@ internal sealed class EndpointHost : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.Services.AddAuthentication(TestAuthHandler.SchemeName).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, null);
         builder.Services.AddAuthorization();
+        builder.Services.AddHttpContextAccessor();
 
         var kit = builder.Services.AddExperimentKit().UseInMemoryStore(seed).AddEndpoints(options);
         builder.Services.AddSingleton<IExposureSink>(sink);
