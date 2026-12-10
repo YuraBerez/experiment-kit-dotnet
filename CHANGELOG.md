@@ -8,6 +8,12 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- `ExperimentKit.EntityFrameworkCore`: `ExperimentKitDbContext`, `EntityFrameworkExperimentStore`
+  (optimistic concurrency on `version`, change counter), `UseEntityFrameworkCore` and
+  `MigrateExperimentKitAsync` (own history table `experimentkit_migrations_history`).
+- `ExperimentKit.EntityFrameworkCore.Sqlite`: `UseSqlite(connectionString)` and the migrations
+  (times as integer microseconds). The shared store suite runs on SQLite. ADR-0008, `dotnet-ef`
+  tool manifest and a CI check for pending model changes.
 - Spec: forced variants from the user page of the AdminKit module, Apply now, the assignments
   tag (`ETag`, `304`), refresh on demand and the changed hook (requirements R-31a, R-45, R-46b,
   R-52a to R-52d, R-55a, R-55b, R-61a to R-61d).

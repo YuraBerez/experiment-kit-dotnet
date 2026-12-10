@@ -30,6 +30,10 @@ jobs:
         run: dotnet build ExperimentKit.slnx --no-restore -c Release
       - name: Format
         run: dotnet format ExperimentKit.slnx --no-restore --verify-no-changes --severity warn
+      - name: Migrations are up to date (has-pending-model-changes)
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes -p src/ExperimentKit.EntityFrameworkCore.Sqlite -s tools/ExperimentKit.MigrationsHost --framework net10.0 -c ExperimentKitDbContext
       - name: Pack (package validation)
         run: dotnet pack ExperimentKit.slnx --no-build -c Release -o ./artifacts
 

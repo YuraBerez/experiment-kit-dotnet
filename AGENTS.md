@@ -54,6 +54,10 @@ the plan in [docs/plans/](docs/plans/v1.md).
 ```text
 src/ExperimentKit/            core: model, assignment, targeting, evaluator, management, in-memory store
 tests/ExperimentKit.Tests/    xUnit tests for the core package
+src/ExperimentKit.EntityFrameworkCore/         EF Core store and context
+src/ExperimentKit.EntityFrameworkCore.Sqlite/  SQLite provider and migrations
+tests/ExperimentKit.EntityFrameworkCore.Tests/ store suite and scenarios on SQLite
+tools/ExperimentKit.MigrationsHost/            design-time host for dotnet ef (not packed)
 docs/spec.md                  requirements and Given/When/Then scenarios
 docs/architecture.md          packages, types, flows, storage, logging
 docs/adr/                     architecture decision records

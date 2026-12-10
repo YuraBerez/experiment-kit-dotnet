@@ -160,17 +160,27 @@ server copy of the events (spec R-36a, R-36b).
 | Table | Columns |
 |---|---|
 | `experimentkit_experiments` | `id` (PK, int identity), `key` (unique, 64), `name` (200), `description` (2000, null), `status` (int), `salt` (32), `epoch` (int), `traffic_bp` (int), `targeting` (text JSON), `forced_variants` (text JSON), `version` (int, concurrency token), `created_at`, `updated_at`, `started_at` (null), `stopped_at` (null) |
+| `experimentkit_changes` | `id` (PK, always 1), `counter` (bigint). Each write increments it in its transaction. |
 | `experimentkit_variants` | `experiment_id` (FK, cascade), `position` (int), `key` (64), `weight_bp` (int), `payload` (text, null); PK (`experiment_id`, `position`); unique (`experiment_id`, `key`) |
 
 - The migration history is in `experimentkit_migrations_history`, not in the history table of
   the host (spec R-53).
-- Times are UTC `DateTimeOffset`. SQLite stores them through a value converter.
+- Times are UTC `DateTimeOffset`. SQLite stores them as integer microseconds since the Unix epoch
+  through a value converter (ADR-0008).
 - Forced variants are a JSON map in the experiment row, because there are 1000 or fewer and the
   evaluator always needs all of them with the experiment.
 - One management operation is one `SaveChanges` call. Reads use `AsNoTracking` and load the
   variants with the experiment (one query with a join, `AsSplitQuery` not needed for 20 rows).
-- Change token: `SELECT COUNT(*), SUM(version), MAX(updated_at) FROM experimentkit_experiments`,
-  formatted as one string.
+- Change token: the `experimentkit_changes` counter, then `COUNT(*)`, `SUM(version)` and
+  `MAX(updated_at)` of `experimentkit_experiments`, joined with `.` into one string (ADR-0008).
+- Each write is one transaction (`Serializable`) and one `SaveChanges` call. The store loads the row,
+  compares the version, and the `UPDATE` has `WHERE version = <loaded version>`; no row changed
+  gives `ExperimentConcurrencyException`. A duplicate key is found by a check in the transaction, and
+  by a second check after a failed insert (a provider without a write lock).
+- Host API: `UseSqlite(connectionString)` (provider package) calls `UseEntityFrameworkCore(configure)`
+  (core EF package), which registers the context factory and the store as singletons.
+  `IServiceProvider.MigrateExperimentKitAsync()` applies the migrations.
+- Migrations are made with `tools/ExperimentKit.MigrationsHost` (ADR-0008).
 
 ## ASP.NET Core endpoints
 

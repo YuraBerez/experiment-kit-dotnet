@@ -9,5 +9,6 @@
 | [0005](0005-package-layout-and-storage.md) | Package layout and EF Core storage with provider packages | ACCEPTED |
 | [0006](0006-v1-scope.md) | Scope of v1 and future work | ACCEPTED |
 | [0007](0007-cache-and-change-propagation.md) | Snapshot cache with change-token checks | ACCEPTED |
+| [0008](0008-sqlite-provider-and-design-time-host.md) | SQLite provider, design-time host and the change counter | ACCEPTED |
 
 The owner accepted all records on 2026-12-10.

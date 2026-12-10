@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Design-time host for "dotnet ef migrations add" and "has-pending-model-changes" of the provider
+       packages. It is not packed and not shipped. Run the tool with -f net10.0. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnablePackageValidation>false</EnablePackageValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0" PrivateAssets="all" />
+    <!-- The Design package brings 9.0.0 of these two packages, which have known vulnerabilities (NuGetAudit). -->
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.Sqlite\ExperimentKit.EntityFrameworkCore.Sqlite.csproj" />
+  </ItemGroup>
+
+</Project>
