@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ExperimentsTitle" xml:space="preserve">
+    <value>Experiments</value>
+  </data>
+  <data name="ExperimentsTab" xml:space="preserve">
+    <value>Experiments</value>
+  </data>
+  <data name="ExperimentsMenuList" xml:space="preserve">
+    <value>Experiments</value>
+  </data>
+  <data name="ExperimentsMenuPreview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="ExperimentsPermissionRead" xml:space="preserve">
+    <value>View experiments, their variants and previews</value>
+  </data>
+  <data name="ExperimentsPermissionEdit" xml:space="preserve">
+    <value>Create and edit experiments, and use Apply now</value>
+  </data>
+  <data name="ExperimentsPermissionForced" xml:space="preserve">
+    <value>Set or remove the forced variant of a subject</value>
+  </data>
+  <data name="ExperimentsPermissionLifecycle" xml:space="preserve">
+    <value>Start, pause, resume, stop, reshuffle and delete experiments</value>
+  </data>
+  <data name="ExperimentsCreate" xml:space="preserve">
+    <value>Create experiment</value>
+  </data>
+  <data name="ExperimentsEdit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="ExperimentsBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="ExperimentsFilter" xml:space="preserve">
+    <value>Filter by status</value>
+  </data>
+  <data name="ExperimentsFilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="ExperimentsLoading" xml:space="preserve">
+    <value>Loading</value>
+  </data>
+  <data name="ExperimentsEmpty" xml:space="preserve">
+    <value>No experiments.</value>
+  </data>
+  <data name="ExperimentsColKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="ExperimentsColName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ExperimentsColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ExperimentsColTraffic" xml:space="preserve">
+    <value>Traffic</value>
+  </data>
+  <data name="ExperimentsColVariants" xml:space="preserve">
+    <value>Variants</value>
+  </data>
+  <data name="ExperimentsColVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="ExperimentsStatusDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="ExperimentsStatusRunning" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="ExperimentsStatusPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="ExperimentsStatusStopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="ExperimentsReasonNotFound" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="ExperimentsReasonForced" xml:space="preserve">
+    <value>Forced</value>
+  </data>
+  <data name="ExperimentsReasonNotRunning" xml:space="preserve">
+    <value>Not running</value>
+  </data>
+  <data name="ExperimentsReasonNotTargeted" xml:space="preserve">
+    <value>Not targeted</value>
+  </data>
+  <data name="ExperimentsReasonNotInTraffic" xml:space="preserve">
+    <value>Not in traffic</value>
+  </data>
+  <data name="ExperimentsReasonAssigned" xml:space="preserve">
+    <value>Assigned</value>
+  </data>
+  <data name="ExperimentsReasonUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="ExperimentsEpoch" xml:space="preserve">
+    <value>Epoch</value>
+  </data>
+  <data name="ExperimentsDates" xml:space="preserve">
+    <value>Created {0}. Started {1}. Stopped {2}.</value>
+  </data>
+  <data name="ExperimentsActionStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="ExperimentsActionPause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="ExperimentsActionResume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="ExperimentsActionStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="ExperimentsActionReshuffle" xml:space="preserve">
+    <value>Reshuffle</value>
+  </data>
+  <data name="ExperimentsActionDelete" xml:space="preserve">
+    <value>Delete draft</value>
+  </data>
+  <data name="ExperimentsActionApplyNow" xml:space="preserve">
+    <value>Apply now</value>
+  </data>
+  <data name="ExperimentsConfirmStart" xml:space="preserve">
+    <value>The experiment starts to give variants to subjects.</value>
+  </data>
+  <data name="ExperimentsConfirmPause" xml:space="preserve">
+    <value>The experiment stops to give variants. Forced variants still apply.</value>
+  </data>
+  <data name="ExperimentsConfirmResume" xml:space="preserve">
+    <value>The experiment gives variants again.</value>
+  </data>
+  <data name="ExperimentsConfirmStop" xml:space="preserve">
+    <value>A stopped experiment cannot start again. Subjects get no variant.</value>
+  </data>
+  <data name="ExperimentsConfirmReshuffle" xml:space="preserve">
+    <value>A reshuffle gives all subjects new buckets, so most of them can get another variant.</value>
+  </data>
+  <data name="ExperimentsConfirmDelete" xml:space="preserve">
+    <value>The draft is deleted. Its key can be used again.</value>
+  </data>
+  <data name="ExperimentsConfirmApplyNow" xml:space="preserve">
+    <value>Apply now calls the changed hook of the host.</value>
+  </data>
+  <data name="ExperimentsApplyNowNote" xml:space="preserve">
+    <value>Apply now calls the changed hook of the host (for example a broadcast to the other servers). Other processes without a broadcast update in about {0} seconds (ChangeCheckInterval).</value>
+  </data>
+  <data name="ExperimentsDone" xml:space="preserve">
+    <value>Done.</value>
+  </data>
+  <data name="ExperimentsVariant" xml:space="preserve">
+    <value>Variant</value>
+  </data>
+  <data name="ExperimentsWeight" xml:space="preserve">
+    <value>Weight (basis points)</value>
+  </data>
+  <data name="ExperimentsPayload" xml:space="preserve">
+    <value>Payload</value>
+  </data>
+  <data name="ExperimentsTargeting" xml:space="preserve">
+    <value>Targeting</value>
+  </data>
+  <data name="ExperimentsTargetingHelp" xml:space="preserve">
+    <value>A subject must match at least one rule. A rule matches when all of its conditions match. Separate values with commas.</value>
+  </data>
+  <data name="ExperimentsNoTargeting" xml:space="preserve">
+    <value>No targeting rules: every subject can take part.</value>
+  </data>
+  <data name="ExperimentsForcedCount" xml:space="preserve">
+    <value>Forced variants: {0}</value>
+  </data>
+  <data name="ExperimentsDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="ExperimentsTrafficLabel" xml:space="preserve">
+    <value>Traffic (basis points, 10000 = 100 %)</value>
+  </data>
+  <data name="ExperimentsRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ExperimentsAddVariant" xml:space="preserve">
+    <value>Add variant</value>
+  </data>
+  <data name="ExperimentsAddRule" xml:space="preserve">
+    <value>Add rule</value>
+  </data>
+  <data name="ExperimentsRemoveRule" xml:space="preserve">
+    <value>Remove rule</value>
+  </data>
+  <data name="ExperimentsAddCondition" xml:space="preserve">
+    <value>Add condition</value>
+  </data>
+  <data name="ExperimentsAttribute" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="ExperimentsOperator" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+  <data name="ExperimentsValues" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="ExperimentsSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ExperimentsStoppedNoEdit" xml:space="preserve">
+    <value>A stopped experiment cannot change.</value>
+  </data>
+  <data name="ExperimentsEstimateTitle" xml:space="preserve">
+    <value>Effect of this change on subjects</value>
+  </data>
+  <data name="ExperimentsEstimateMoved" xml:space="preserve">
+    <value>Moved to another variant: {0}</value>
+  </data>
+  <data name="ExperimentsEstimateLeaving" xml:space="preserve">
+    <value>Leaving the experiment: {0}</value>
+  </data>
+  <data name="ExperimentsEstimateEntering" xml:space="preserve">
+    <value>Entering the experiment: {0}</value>
+  </data>
+  <data name="ExperimentsEstimateTargeting" xml:space="preserve">
+    <value>The targeting changed. The effect depends on the subjects, so no share is given for it.</value>
+  </data>
+  <data name="ExperimentsForcedTitle" xml:space="preserve">
+    <value>Forced variants</value>
+  </data>
+  <data name="ExperimentsForcedHelp" xml:space="preserve">
+    <value>A forced variant gives one subject a fixed variant, for QA. It ignores targeting and traffic.</value>
+  </data>
+  <data name="ExperimentsForcedAdd" xml:space="preserve">
+    <value>Add forced variant</value>
+  </data>
+  <data name="ExperimentsForcedEmpty" xml:space="preserve">
+    <value>No forced variants.</value>
+  </data>
+  <data name="ExperimentsForcedSet" xml:space="preserve">
+    <value>Set variant</value>
+  </data>
+  <data name="ExperimentsForcedRemove" xml:space="preserve">
+    <value>Remove forced variant</value>
+  </data>
+  <data name="ExperimentsForcedSetTitle" xml:space="preserve">
+    <value>Set a forced variant in {0}</value>
+  </data>
+  <data name="ExperimentsForcedRemoveTitle" xml:space="preserve">
+    <value>Remove the forced variant of {0}</value>
+  </data>
+  <data name="ExperimentsSubjectId" xml:space="preserve">
+    <value>Subject ID</value>
+  </data>
+  <data name="ExperimentsReasonLabel" xml:space="preserve">
+    <value>Reason (required)</value>
+  </data>
+  <data name="ExperimentsReasonOptionalLabel" xml:space="preserve">
+    <value>Reason (optional)</value>
+  </data>
+  <data name="ExperimentsReasonHelp" xml:space="preserve">
+    <value>1 to {0} characters. Write a ticket reference, not personal data.</value>
+  </data>
+  <data name="ExperimentsCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ExperimentsReason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ExperimentsPreviewHelp" xml:space="preserve">
+    <value>Shows the variant that a subject gets. It reads the store and sends no exposure.</value>
+  </data>
+  <data name="ExperimentsCountry" xml:space="preserve">
+    <value>Country</value>
+  </data>
+  <data name="ExperimentsPlatform" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="ExperimentsAppVersion" xml:space="preserve">
+    <value>App version</value>
+  </data>
+  <data name="ExperimentsAttributes" xml:space="preserve">
+    <value>Other attributes</value>
+  </data>
+  <data name="ExperimentsAttributesHelp" xml:space="preserve">
+    <value>One attribute on each line: name=value</value>
+  </data>
+  <data name="ExperimentsPreviewRun" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="ExperimentsNoVariant" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="ExperimentsAllocationBucket" xml:space="preserve">
+    <value>Allocation bucket</value>
+  </data>
+  <data name="ExperimentsVariantBucket" xml:space="preserve">
+    <value>Variant bucket</value>
+  </data>
+  <data name="ExperimentsPreviewNoExposure" xml:space="preserve">
+    <value>No exposure was sent.</value>
+  </data>
+  <data name="ExperimentsShowAll" xml:space="preserve">
+    <value>Show all experiments</value>
+  </data>
+  <data name="ExperimentsUserEmpty" xml:space="preserve">
+    <value>This user is in no experiment.</value>
+  </data>
+  <data name="ExperimentsSubjectNote" xml:space="preserve">
+    <value>No subject callback is set, so the subject has no attributes. Experiments with targeting rules show as not targeted. A forced variant is right in both cases.</value>
+  </data>
+  <data name="ExperimentsConflict" xml:space="preserve">
+    <value>The experiment changed since this page read it. The data is loaded again; try again.</value>
+  </data>
+  <data name="ExperimentsNotFound" xml:space="preserve">
+    <value>The experiment does not exist.</value>
+  </data>
+  <data name="ExperimentsDuplicateKey" xml:space="preserve">
+    <value>An experiment with this key exists.</value>
+  </data>
+  <data name="ExperimentsForbidden" xml:space="preserve">
+    <value>You do not have the permission for this action.</value>
+  </data>
+  <data name="ExperimentsInvalidSubject" xml:space="preserve">
+    <value>The subject is not valid.</value>
+  </data>
+  <data name="ExperimentsFailed" xml:space="preserve">
+    <value>The action failed. See the server log.</value>
+  </data>
+  <data name="ReasonRequired" xml:space="preserve">
+    <value>A reason is required.</value>
+  </data>
+  <data name="ReasonTooLong" xml:space="preserve">
+    <value>The reason has more than 1000 characters.</value>
+  </data>
+</root>

@@ -1,0 +1,149 @@
+@page "/experiments/forced/{Key}"
+@using System.ComponentModel
+@using global::AdminKit
+@using global::AdminKit.Components
+@using ExperimentKit.AdminKit.Internal
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@namespace ExperimentKit.AdminKit.Pages
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@attribute [AdminPermission(ExperimentsPermissions.Read)]
+@inject ExperimentReadService Read
+@inject IAdminAuthorization Access
+@inject IStringLocalizer<ExperimentsStrings> L
+@* The forced variants of one experiment (spec R-61, R-61b). The add and remove controls need
+   experiments.forced and an experiment that is not stopped. *@
+<AdminPage Title="@L["ExperimentsForcedTitle"]" Subtitle="@Key">
+  <Actions>
+    <MudButton Href="@("experiments/view/" + Uri.EscapeDataString(Key))" Variant="Variant.Outlined" Class="exp-back">@L["ExperimentsBack"]</MudButton>
+  </Actions>
+  <ChildContent>
+    @if (_error is not null)
+    {
+      <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+    }
+    @if (_message is not null)
+    {
+      <MudAlert Severity="Severity.Success" Dense="true" Class="exp-message mb-3">@_message</MudAlert>
+    }
+
+    @if (_experiment is { } experiment)
+    {
+      <MudText Typo="Typo.body2" Class="mb-2">@L["ExperimentsForcedHelp"]</MudText>
+      @if (CanChange)
+      {
+        <MudButton Variant="Variant.Outlined" OnClick="StartAdd" Class="exp-forced-add mb-3">@L["ExperimentsForcedAdd"]</MudButton>
+      }
+
+      @if (_panel is { } panel)
+      {
+        <ForcedVariantPanel Experiment="experiment" SubjectId="@panel.SubjectId" Remove="panel.Remove" OnDone="DoneAsync" OnConflict="ConflictAsync" OnCancel="ClosePanel" />
+      }
+
+      @if (experiment.ForcedVariants.Count == 0)
+      {
+        <MudText Typo="Typo.body1" Class="exp-empty">@L["ExperimentsForcedEmpty"]</MudText>
+      }
+      else
+      {
+        <div style="overflow-x: auto">
+          <MudSimpleTable Dense="true" Class="exp-forced-table">
+            <thead><tr><th>@L["ExperimentsSubjectId"]</th><th>@L["ExperimentsVariant"]</th><th></th></tr></thead>
+            <tbody>
+              @foreach (var forced in experiment.ForcedVariants.OrderBy(f => f.Key, StringComparer.Ordinal))
+              {
+                var subject = forced.Key;
+                <tr class="exp-forced-row">
+                  <td style="word-break: break-all">@subject</td>
+                  <td>@forced.Value</td>
+                  <td>
+                    @if (CanChange)
+                    {
+                      <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="() => StartRemove(subject)" Class="exp-forced-remove">@L["ExperimentsForcedRemove"]</MudButton>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </MudSimpleTable>
+        </div>
+      }
+    }
+    else if (_error is null && !_loading)
+    {
+      <MudText Typo="Typo.body1" Class="exp-empty">@L["ExperimentsNotFound"]</MudText>
+    }
+  </ChildContent>
+</AdminPage>
+
+@code {
+    private Experiment? _experiment;
+    private PanelState? _panel;
+    private string? _error;
+    private string? _message;
+    private bool _loading = true;
+    private bool _canForce;
+
+    /// <summary>The experiment key.</summary>
+    [Parameter]
+    public string Key { get; set; } = string.Empty;
+
+    private bool CanChange => _canForce && _experiment is { Status: not ExperimentStatus.Stopped };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _canForce = await Access.HasPermissionAsync(ExperimentsPermissions.Forced);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _experiment = await Read.GetAsync(Key, default);
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _experiment = null;
+            _error = ExperimentText.ForException(e, L);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void StartAdd()
+    {
+        _panel = new PanelState(null, false);
+        _message = null;
+    }
+
+    private void StartRemove(string subject)
+    {
+        _panel = new PanelState(subject, true);
+        _message = null;
+    }
+
+    private void ClosePanel() => _panel = null;
+
+    private Task DoneAsync(Experiment changed)
+    {
+        _experiment = changed;
+        _panel = null;
+        _message = L["ExperimentsDone"];
+        return Task.CompletedTask;
+    }
+
+    private async Task ConflictAsync(string message)
+    {
+        _panel = null;
+        await LoadAsync();
+        _error = message;
+    }
+
+    private sealed record PanelState(string? SubjectId, bool Remove);
+}

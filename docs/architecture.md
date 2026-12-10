@@ -242,17 +242,38 @@ anonymous call gets `400`.
 
 ## AdminKit module
 
-- Module ID `experiments`. Pages are in the `ExperimentKit.AdminKit` Razor class library.
-- Permissions: `experiments.read`, `experiments.edit`, `experiments.forced` (sensitive), `experiments.lifecycle` (sensitive).
-- User tab (spec R-61a to R-61c): `AddUserTab<ExperimentsUserTab>` (AdminKit 0.4.0 module API). The tab
-  reads with `PreviewAllAsync`. The subject comes from `ExperimentKitAdminOptions.ResolveSubjectAsync`.
-- Every write that needs only a reason is an AdminKit action that calls `IExperimentManager`. So the
-  action runner does the permission check, the confirmation, the reason and the audit entry.
-- Set variant (user tab) needs a variant choice, and an AdminKit action takes only a reason. So it
-  is a dialog that calls `ForcedVariantService`. The service checks `experiments.forced` with
-  `IAdminAuthorization.EnsurePermissionAsync`, checks the reason, and writes the audit entry with
-  `IAdminAuditLog.WriteAroundAsync` around the manager call (the manager commits outside the
-  AdminKit transaction). Remove variant uses the same service.
+- Module ID `experiments`. The package `ExperimentKit.AdminKit` is a Razor class library for `net10.0`. It
+  depends on `AdminKit` 0.4 (`[0.4.0, 0.5.0)`) and on `ExperimentKit` at the same exact version. The
+  host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
+- Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
+  to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
+  (spec R-61c).
+- Permissions: `experiments.read` (Admin and Manager), `experiments.edit` (Admin), `experiments.forced`
+  (sensitive, no role) and `experiments.lifecycle` (sensitive, no role). Every routable page has
+  `[AdminPermission]`.
+- Routes (all under `/experiments`, relative to the AdminKit prefix): `/experiments` (list),
+  `/experiments/new`, `/experiments/edit/{key}` (edit permission), `/experiments/view/{key}` (details),
+  `/experiments/forced/{key}` and `/experiments/preview` (read permission). The fixed segment before the key
+  keeps a key such as `new` from clashing with a route.
+- Menu: group `experiments` with the items List and Preview. User tab: `ExperimentsUserTab` (spec R-61a to R-61c).
+- Services (internal, scoped): `ExperimentReadService` (every read checks `experiments.read`),
+  `ExperimentAdminService` (create, update, status actions, Apply now) and `ForcedVariantService` (set and
+  remove a forced variant). AdminKit 0.4 actions cannot target an experiment, so the writes are dialogs
+  that call these services (spec R-63). A service checks the permission with
+  `IAdminAuthorization.EnsurePermissionAsync`, checks the reason, then writes the audit entries around the
+  manager call with `IAdminAuditLog.WriteAroundAsync` (the manager commits outside the AdminKit
+  transaction). The audit action names are `experiments.create`, `.update`, `.start`, `.pause`, `.resume`,
+  `.stop`, `.reshuffle`, `.delete`, `.apply_now`, `.forced.set` and `.forced.remove`; the target is the experiment key.
+- The pages are public Razor components, because the AdminKit router needs public types (AdminKit
+  ADR-0010). They are marked `EditorBrowsable(Never)`; they are not a contract. The contract is the module
+  ID, the permission names, the audit action names and the routes.
+- Apply now shows only when an `IAssignmentsChangedNotifier` is registered
+  (`IServiceProviderIsService`, spec R-61d).
+- Strings: `Resources/ExperimentsStrings.resx` (English). A host adds `ExperimentsStrings.<culture>.resx`
+  satellite files through its own localization setup. The module sets `ResourceLocation("Resources")`, so the
+  host option `ResourcesPath` does not move the lookup. A test checks that every key that the code uses is in the file.
+- Style: the module ships no stylesheet and no script. It uses MudBlazor components and theme variables,
+  like the other AdminKit modules.
 
 ## Logging
 
@@ -278,4 +299,9 @@ Logs never contain a variant payload. A subject ID is logged only at Debug level
   PostgreSQL and SQL Server (spec S-EF-1). The PostgreSQL and SQL Server tests have the trait
   `Category=Docker`.
 - Endpoint tests: `WebApplicationFactory` with a test authentication handler.
-- AdminKit tests: the AdminKit test host pattern, with the in-memory store.
+- AdminKit tests (`ExperimentKit.AdminKit.Tests`): bUnit tests of the pages and the user tab and tests of
+  the services, over the real manager and the in-memory store, with a fake authorization and a recording
+  audit log. `ExperimentKit.AdminKit.Browser.Tests` packs the two packages, builds an AdminKit host from the
+  packed `.nupkg` files (AdminKit 0.4 from nuget.org, PostgreSQL in Testcontainers), signs in with Chromium and
+  checks each page (stylesheets load, controls have a border or a background, no horizontal scroll at 360 and
+  1280 px), the user tab and the forced-variants page. It has the trait `Category=Docker`.

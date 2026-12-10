@@ -1,0 +1,120 @@
+@page "/experiments"
+@using System.ComponentModel
+@using global::AdminKit
+@using global::AdminKit.Components
+@using ExperimentKit.AdminKit.Internal
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@namespace ExperimentKit.AdminKit.Pages
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@attribute [AdminPermission(ExperimentsPermissions.Read)]
+@inject ExperimentReadService Read
+@inject IAdminAuthorization Access
+@inject IStringLocalizer<ExperimentsStrings> L
+@* The list of experiments, with a filter by status (spec R-61). The create button needs experiments.edit. *@
+<AdminPage Title="@L["ExperimentsTitle"]">
+  <Actions>
+    @if (_canEdit)
+    {
+      <MudButton Href="experiments/new" Variant="Variant.Filled" Color="Color.Primary" Class="exp-create">@L["ExperimentsCreate"]</MudButton>
+    }
+  </Actions>
+  <ChildContent>
+    <div class="d-flex flex-wrap mb-3 exp-filter" style="gap: 8px" role="group" aria-label="@L["ExperimentsFilter"]">
+      <MudButton Variant="@(_filter is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" OnClick="() => SetFilterAsync(null)" Class="exp-filter-all">@L["ExperimentsFilterAll"]</MudButton>
+      @foreach (var status in Statuses)
+      {
+        var current = status;
+        <MudButton Variant="@(_filter == current ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" OnClick="() => SetFilterAsync(current)" Class="@("exp-filter-" + current.ToString().ToLowerInvariant())">@ExperimentText.Status(current, L)</MudButton>
+      }
+    </div>
+
+    @if (_error is not null)
+    {
+      <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+    }
+
+    @if (_loading)
+    {
+      <MudProgressLinear Indeterminate="true" Class="exp-loading" aria-label="@L["ExperimentsLoading"]" />
+    }
+    else if (_items.Count == 0 && _error is null)
+    {
+      <MudText Typo="Typo.body1" Class="exp-empty mt-2">@L["ExperimentsEmpty"]</MudText>
+    }
+    else if (_items.Count > 0)
+    {
+      <div style="overflow-x: auto">
+        <MudSimpleTable Dense="true" Class="exp-table">
+          <thead>
+            <tr>
+              <th>@L["ExperimentsColKey"]</th>
+              <th>@L["ExperimentsColName"]</th>
+              <th>@L["ExperimentsColStatus"]</th>
+              <th>@L["ExperimentsColTraffic"]</th>
+              <th>@L["ExperimentsColVariants"]</th>
+              <th>@L["ExperimentsColVersion"]</th>
+            </tr>
+          </thead>
+          <tbody>
+            @foreach (var item in _items)
+            {
+              <tr class="exp-row">
+                <td><MudLink Href="@("experiments/view/" + Uri.EscapeDataString(item.Key))" Class="exp-link">@item.Key</MudLink></td>
+                <td>@item.Name</td>
+                <td class="exp-status">@ExperimentText.Status(item.Status, L)</td>
+                <td>@ExperimentText.BasisPoints(item.TrafficBasisPoints)</td>
+                <td>@item.Variants.Count</td>
+                <td>@item.Version</td>
+              </tr>
+            }
+          </tbody>
+        </MudSimpleTable>
+      </div>
+    }
+  </ChildContent>
+</AdminPage>
+
+@code {
+    private static readonly ExperimentStatus[] Statuses =
+        [ExperimentStatus.Draft, ExperimentStatus.Running, ExperimentStatus.Paused, ExperimentStatus.Stopped];
+
+    private IReadOnlyList<Experiment> _items = [];
+    private ExperimentStatus? _filter;
+    private string? _error;
+    private bool _loading = true;
+    private bool _canEdit;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canEdit = await Access.HasPermissionAsync(ExperimentsPermissions.Edit);
+        await LoadAsync();
+    }
+
+    private async Task SetFilterAsync(ExperimentStatus? status)
+    {
+        _filter = status;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _items = await Read.ListAsync(_filter, default);
+        }
+        catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException)
+        {
+            _items = [];
+            _error = ExperimentText.ForException(e, L);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

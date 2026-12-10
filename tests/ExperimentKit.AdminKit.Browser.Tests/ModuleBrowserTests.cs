@@ -1,0 +1,220 @@
+using System.Security.Cryptography;
+using Microsoft.Playwright;
+using Testcontainers.PostgreSql;
+
+namespace ExperimentKit.AdminKit.Browser.Tests;
+
+/// <summary>
+/// The module in a real AdminKit host that uses the packed packages (not project references), driven
+/// with Chromium (spec S-ADM-5, S-ADM-7, S-ADM-8, S-ADM-15): every page renders, the tab and the two
+/// forced-variant dialogs write through the service with a reason, and each page is styled at 360 and
+/// 1280 pixels (the stylesheets load, the controls have a border or a background, no horizontal scroll).
+/// </summary>
+[Trait("Category", "Docker")]
+public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<PackedHost>, IAsyncLifetime
+{
+    private const string Password = "correct horse battery staple";
+
+    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    public Task InitializeAsync() => postgres.StartAsync();
+
+    public Task DisposeAsync() => postgres.DisposeAsync().AsTask();
+
+    [Fact]
+    public async Task S_ADM_5_The_packed_host_renders_every_page_and_each_page_is_styled()
+    {
+        Assert.Equal(0, Microsoft.Playwright.Program.Main(["install", "chromium"]));
+        var connection = postgres.GetConnectionString();
+        var environment = new Dictionary<string, string> { ["ADMINKIT_SUPERADMIN_PASSWORD"] = Password };
+        var migrate = await packages.RunCommandAsync(connection, environment, "migrate");
+        Assert.True(migrate.ExitCode == 0, migrate.Output);
+        var create = await packages.RunCommandAsync(connection, environment, "create-superadmin", "--email", "owner@example.com");
+        Assert.True(create.ExitCode == 0, create.Output);
+
+        var problems = await packages.RunHostAsync(connection, async origin =>
+        {
+            using var playwright = await Playwright.CreateAsync();
+            await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+            var page = await browser.NewPageAsync();
+            await SignInAsync(page, origin);
+            var found = new List<string>();
+
+            // The list.
+            await OpenAsync(page, origin + "/admin/experiments", ".exp-row");
+            Assert.Equal(2, await page.Locator(".exp-row").CountAsync());
+            found.AddRange(await StyleProblemsAsync(page, "list"));
+
+            // The details page and the reason panel of a status action.
+            await OpenAsync(page, origin + "/admin/experiments/view/checkout-button-color", ".exp-summary");
+            await page.ClickAsync(".exp-action-stop");
+            await page.Locator(".exp-reason-panel").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "details with the reason panel"));
+            await page.ClickAsync(".exp-reason-confirm");
+            await page.Locator(".exp-reason-error").WaitForAsync();
+
+            // Apply now shows, because the host registered a notifier.
+            await OpenAsync(page, origin + "/admin/experiments/view/checkout-button-color", ".exp-summary");
+            Assert.Equal(1, await page.Locator(".exp-action-applynow").CountAsync());
+
+            // The edit page.
+            await OpenAsync(page, origin + "/admin/experiments/edit/checkout-button-color", ".exp-form");
+            Assert.True(await page.Locator(".adminkit-page .mud-input-outlined").CountAsync() > 0, "The style check must see text fields.");
+            found.AddRange(await StyleProblemsAsync(page, "edit"));
+            await page.FillAsync(".exp-variant-weight-0 input", "2000");
+            await page.FillAsync(".exp-variant-weight-1 input", "8000");
+            await page.Locator(".exp-estimate-moved").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "edit with the estimate"));
+
+            // The create page.
+            await OpenAsync(page, origin + "/admin/experiments/new", ".exp-form");
+            found.AddRange(await StyleProblemsAsync(page, "create"));
+
+            // The forced-variants page: add a row with a reason (S-ADM-15).
+            await OpenAsync(page, origin + "/admin/experiments/forced/checkout-button-color", ".exp-forced-add");
+            await page.ClickAsync(".exp-forced-add");
+            await page.FillAsync(".exp-forced-subject input", "qa-user-1");
+            await page.SelectOptionAsync("#exp-forced-variant", "green");
+            await page.FillAsync(".exp-reason textarea", "release check");
+            found.AddRange(await StyleProblemsAsync(page, "forced variants with the dialog"));
+            await page.ClickAsync(".exp-reason-confirm");
+            await page.Locator(".exp-forced-row:has-text('qa-user-1')").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "forced variants"));
+
+            // The preview page.
+            await OpenAsync(page, origin + "/admin/experiments/preview", ".exp-preview-form");
+            Assert.Equal(1, await page.Locator(".adminkit-page select").CountAsync());
+            await page.FillAsync(".exp-preview-subject input", "user-42");
+            await page.ClickAsync(".exp-preview-run");
+            await page.Locator(".exp-preview-result").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "preview"));
+
+            // The user tab (S-ADM-7, S-ADM-8): set a variant for user-42 with a reason.
+            await OpenAsync(page, origin + "/admin/users/customer/details?id=user-42", ".adminkit-user-tabs");
+            await page.Locator(".adminkit-user-tabs .mud-tab", new PageLocatorOptions { HasText = "Experiments" }).ClickAsync();
+            await page.Locator(".exp-user-row:has-text('checkout-button-color')").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "user tab"));
+            await page.Locator(".exp-user-row:has-text('checkout-button-color') .exp-user-set").ClickAsync();
+            await page.SelectOptionAsync("#exp-forced-variant", "green");
+            await page.FillAsync(".exp-reason textarea", "support case 17");
+            await page.ClickAsync(".exp-reason-confirm");
+            await page.Locator(".exp-user-row:has-text('checkout-button-color'):has-text('Forced')").WaitForAsync();
+            return found;
+        });
+
+        Assert.True(problems.Count == 0, string.Join(" | ", problems));
+
+        var audit = (await postgres.ExecScriptAsync("SELECT action || ':' || outcome || ':' || coalesce(reason, '') FROM admin.audit_entries WHERE action LIKE 'experiments.%' ORDER BY occurred_at, id;")).Stdout;
+        Assert.Contains("experiments.forced.set:attempted", audit, StringComparison.Ordinal);
+        Assert.Contains("release check", audit, StringComparison.Ordinal);
+        Assert.Contains("support case 17", audit, StringComparison.Ordinal);
+    }
+
+    private static async Task OpenAsync(IPage page, string url, string ready)
+    {
+        await page.GotoAsync(url);
+        await page.Locator(ready).First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30000 });
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    // The first sign-in enrolls the authenticator: the page shows the key, and the code of that key confirms it.
+    private static async Task SignInAsync(IPage page, string origin)
+    {
+        await page.GotoAsync(origin + "/admin/login");
+        await page.FillAsync("#adminkit-email", "owner@example.com");
+        await page.FillAsync("#adminkit-password", Password);
+        await page.ClickAsync("button[type=submit]");
+        await page.WaitForURLAsync("**/admin/login/enroll**");
+        var key = (await page.Locator(".adminkit-totp-key").InnerTextAsync()).Replace(" ", string.Empty, StringComparison.Ordinal);
+        await page.FillAsync("#adminkit-code", TotpCode(key));
+        await page.ClickAsync("button[type=submit]");
+        await page.Locator("a[href='/admin/']").First.WaitForAsync();
+    }
+
+    // RFC 6238: HMAC-SHA1, 6 digits, 30-second steps. The key is the Base32 text of the enrollment page.
+    private static string TotpCode(string base32)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        var bytes = new List<byte>();
+        var buffer = 0;
+        var bits = 0;
+        foreach (var c in base32.TrimEnd('='))
+        {
+            buffer = (buffer << 5) | alphabet.IndexOf(char.ToUpperInvariant(c), StringComparison.Ordinal);
+            bits += 5;
+            if (bits >= 8)
+            {
+                bytes.Add((byte)(buffer >> (bits - 8)));
+                bits -= 8;
+            }
+        }
+
+        var step = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 30;
+        var counter = new byte[8];
+        for (var i = 7; i >= 0; i--)
+        {
+            counter[i] = (byte)(step & 0xFF);
+            step >>= 8;
+        }
+
+        using var hmac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA1, bytes.ToArray());
+        hmac.AppendData(counter);
+        var hash = hmac.GetHashAndReset();
+        var offset = hash[^1] & 0x0F;
+        var value = ((hash[offset] & 0x7F) << 24) | (hash[offset + 1] << 16) | (hash[offset + 2] << 8) | hash[offset + 3];
+        return (value % 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static async Task<List<string>> StyleProblemsAsync(IPage page, string state)
+    {
+        var found = new List<string>();
+        foreach (var width in new[] { 360, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, 800);
+            await page.WaitForTimeoutAsync(400);
+            found.AddRange((await page.EvaluateAsync<string[]>(StyleProblems)).Select(p => $"{state} {width}px: {p}"));
+        }
+
+        return found;
+    }
+
+    // Returns the style problems of the page; an empty list is a pass.
+    private const string StyleProblems = """
+        () => {
+          const problems = [];
+          const transparent = c => c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+          const sheets = [...document.styleSheets].map(s => (s.href || '').split('?')[0]);
+          if (!sheets.some(h => /\/adminkit(\.\w+)?\.css$/.test(h))) problems.push('adminkit.css is not loaded');
+          if (!sheets.some(h => /\/MudBlazor\.min(\.\w+)?\.css$/.test(h))) problems.push('MudBlazor.min.css is not loaded');
+          const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility === 'visible'; };
+          const background = el => { let e = el; while (e) { const c = getComputedStyle(e).backgroundColor; if (!transparent(c)) return c; e = e.parentElement; } return 'rgb(255, 255, 255)'; };
+          const buttons = [...document.querySelectorAll('.adminkit-page .mud-button-root:not(.mud-icon-button)')].filter(visible);
+          for (const button of buttons) {
+            const s = getComputedStyle(button);
+            const border = parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle !== 'none' && !transparent(s.borderTopColor) && s.borderTopColor !== background(button.parentElement);
+            const fill = !transparent(s.backgroundColor) && s.backgroundColor !== background(button.parentElement);
+            const text = s.color !== background(button.parentElement);
+            if (!border && !fill && !text) problems.push('button "' + button.textContent.trim() + '": no border, background or contrast');
+          }
+          for (const select of [...document.querySelectorAll('.adminkit-page select')].filter(visible)) {
+            const s = getComputedStyle(select);
+            if (parseFloat(s.borderTopWidth) < 1 || s.borderTopStyle === 'none') problems.push('a select has no border');
+          }
+          for (const field of [...document.querySelectorAll('.adminkit-page .mud-input-outlined')].filter(visible)) {
+            const border = field.querySelector('.mud-input-outlined-border');
+            const s = border ? getComputedStyle(border) : null;
+            if (!s || parseFloat(s.borderTopWidth) < 1 || s.borderTopStyle === 'none') problems.push('a text field has no border');
+          }
+          for (const table of [...document.querySelectorAll('.adminkit-page table')].filter(visible)) {
+            const s = getComputedStyle(table);
+            if (s.display === 'none') problems.push('a table is not shown');
+          }
+          const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          if (overflow > 0) {
+            const wide = [...document.body.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).pop();
+            problems.push('horizontal overflow of ' + overflow + ' px (' + (wide ? wide.tagName.toLowerCase() + '.' + [...wide.classList].join('.') : '?') + ')');
+          }
+          return problems;
+        }
+        """;
+}

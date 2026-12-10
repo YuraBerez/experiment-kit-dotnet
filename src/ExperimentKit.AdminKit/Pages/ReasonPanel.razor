@@ -1,0 +1,86 @@
+@using System.ComponentModel
+@using ExperimentKit.AdminKit.Internal
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Localization
+@using MudBlazor
+@namespace ExperimentKit.AdminKit.Pages
+@attribute [EditorBrowsable(EditorBrowsableState.Never)]
+@inject IStringLocalizer<ExperimentsStrings> L
+@* A panel that asks for a reason and a confirmation. The page that owns it runs the write. Not a contract. *@
+<MudPaper Outlined="true" Class="pa-3 mb-3 exp-reason-panel" role="group" aria-label="@Title">
+  <MudText Typo="Typo.subtitle1">@Title</MudText>
+  @if (Description is not null)
+  {
+    <MudText Typo="Typo.body2" Class="exp-reason-description">@Description</MudText>
+  }
+  @ChildContent
+  <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_reason" Label="@L[Required ? "ExperimentsReasonLabel" : "ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="@ReasonRule.MaxLength"
+                Immediate="true" Class="exp-reason" HelperText="@L["ExperimentsReasonHelp", ReasonRule.MaxLength]" />
+  @if (_error is not null)
+  {
+    <MudAlert Severity="Severity.Error" Dense="true" Class="exp-reason-error mt-2">@_error</MudAlert>
+  }
+  <div class="d-flex mt-2" style="gap: 8px">
+    <MudButton Variant="Variant.Text" OnClick="Cancel" Disabled="@Busy" Class="exp-reason-cancel">@L["ExperimentsCancel"]</MudButton>
+    <MudButton Variant="Variant.Filled" Color="@ConfirmColor" OnClick="ConfirmAsync" Disabled="@Busy" Class="exp-reason-confirm">@ConfirmText</MudButton>
+  </div>
+</MudPaper>
+
+@code {
+    private string? _reason;
+    private string? _error;
+
+    /// <summary>The title of the panel.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>An optional line under the title.</summary>
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>The text of the confirm button.</summary>
+    [Parameter, EditorRequired]
+    public string ConfirmText { get; set; } = string.Empty;
+
+    /// <summary>The colour of the confirm button.</summary>
+    [Parameter]
+    public Color ConfirmColor { get; set; } = Color.Primary;
+
+    /// <summary>True when the write needs a reason (1 to 1000 characters).</summary>
+    [Parameter]
+    public bool Required { get; set; } = true;
+
+    /// <summary>True while the write runs.</summary>
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Extra fields above the reason.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Called with the trimmed reason when it is valid.</summary>
+    [Parameter]
+    public EventCallback<string?> OnConfirm { get; set; }
+
+    /// <summary>Called when the admin cancels.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private Task Cancel() => OnCancel.InvokeAsync();
+
+    private async Task ConfirmAsync()
+    {
+        try
+        {
+            var reason = Required ? ReasonRule.Require(_reason) : ReasonRule.Optional(_reason);
+            _error = null;
+            await OnConfirm.InvokeAsync(reason);
+        }
+        catch (ExperimentAdminInputException e)
+        {
+            // The write did not run, so no service call and no audit entry (spec R-63).
+            _error = L[e.MessageKey];
+        }
+    }
+}

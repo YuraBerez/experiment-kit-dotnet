@@ -22,7 +22,7 @@ updates:
         update-types: ["version-update:semver-major"]
     groups:
       test-tools:
-        patterns: ["coverlet.*", "xunit*", "Microsoft.NET.Test.Sdk", "Testcontainers*"]
+        patterns: ["coverlet.*", "xunit*", "Microsoft.NET.Test.Sdk", "Testcontainers*", "bunit*", "Microsoft.Playwright*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

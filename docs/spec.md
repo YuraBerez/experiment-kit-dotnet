@@ -470,15 +470,19 @@ its own events and calculates the metrics.
   Apply now needs `experiments.edit`. The user tab needs `experiments.read`; without
   `experiments.forced` it is read-only.
 - R-63. Every write goes through `IExperimentManager`, with a permission check, an audit entry and
-  a reason. A write that needs only a reason (stop, reshuffle, Apply now, the other lifecycle
-  actions) is an AdminKit action, so the action runner checks, asks for the confirmation and
-  audits it. Set or remove of a forced variant (user tab and forced-variants page) is a module
-  dialog: the module service checks `experiments.forced` and writes the audit entry itself
-  (R-61b). In both ways, stop, reshuffle, set or remove of a forced variant, and Apply now
-  require a reason (1 to 1000 characters after trimming). An action without
-  a reason is not run, changes nothing and writes no audit entry. The audit entry of a forced
-  variant change has the reason, the experiment key, the user ID, and the variant key before and
-  after.
+  a reason. AdminKit 0.4 actions (`AddAction`) take a user or a host entity as the target and ask
+  only for a reason. An experiment is neither, so every write of the module is a dialog of the
+  module that calls a module service (`ExperimentAdminService`, `ForcedVariantService`). The
+  service checks the permission with `IAdminAuthorization.EnsurePermissionAsync`, checks the
+  reason, and writes the audit entries through `IAdminAuditLog.WriteAroundAsync` (an `attempted`
+  entry before the manager call and a `succeeded` or `failed` entry after it). The details page
+  asks for a confirmation before a status action. Stop, reshuffle, set or remove of a forced
+  variant (user tab and forced-variants page), and Apply now require a reason (1 to 1000
+  characters after trimming). The other writes (create, update, start, pause, resume, delete a
+  draft) take an optional reason. A write without a required reason is not run, changes nothing
+  and writes no audit entry. The audit entry has the experiment key as its target. The entry of a
+  forced variant change also has the reason, the user ID, and the forced variant key before and
+  after (none when the subject has no forced variant).
 - R-64. The edit page of a `Running` or `Paused` experiment shows the estimate of R-46a before a
   weight, traffic or targeting change is saved: the moved share, the leaving or entering share,
   and a note when the targeting changed.
@@ -863,7 +867,9 @@ traffic 10000, no targeting, status `Running`.
 - **S-ADM-1.** Given an admin with `experiments.read` only, when the admin opens the list, then
   the list shows and the create and status actions do not show.
 - **S-ADM-2.** Given an admin with `experiments.lifecycle`, when the admin stops an experiment with
-  a reason, then the status is `Stopped` and the audit log has one entry with the reason.
+  a reason, then the status is `Stopped` and the audit log has an attempted entry and a succeeded
+  entry with the reason. An admin without `experiments.lifecycle` gets `AdminForbiddenException`
+  from the service and sees no status action.
 - **S-ADM-3.** Given a `Running` experiment with weights 3334/3333/3333, when the admin changes
   the weights to 2000/4000/4000, then the page shows a moved share of 20.01 % before the save.
   When the admin also changes the traffic from 5000 to 1000, the page shows a leaving share of
@@ -887,12 +893,12 @@ traffic 10000, no targeting, status `Running`.
   `green` for `user-42` in the `Running` experiment with the reason "support case 17", then
   the manager is called once with the `Version` of the row, the row shows `green` and `Forced`,
   an evaluation in the same process gives `green` at once, and the audit log has an attempted
-  entry and a succeeded entry with the reason, the experiment key, the user ID, the variant
-  before and `green` after.
+  entry and a succeeded entry with the reason, the experiment key, the user ID, the forced
+  variant before (none) and `green` after.
 - **S-ADM-9 (remove variant).** Given a `Forced` row, when the admin removes the forced variant
   with a reason, then the row shows the variant of the normal rules and the reason `Assigned` (or
-  the reason of the rules), and the audit log has the entries with the reason, the variant before
-  and the variant after.
+  the reason of the rules), and the audit log has the entries with the reason, the forced variant
+  before and none after.
 - **S-ADM-10 (reason required).** Given an admin with `experiments.forced`, when the admin sets or
   removes a forced variant with an empty reason, a reason of spaces only, or a reason of 1001
   characters, then the action does not run, the experiment does not change, and no audit entry is
