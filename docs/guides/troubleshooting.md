@@ -134,7 +134,7 @@ visible mismatch.
 | An action asks for MFA | `experiments.forced` and `experiments.lifecycle` are sensitive | Pass the TOTP step in this session |
 | "Apply now" does not show | No `IAssignmentsChangedNotifier`, no `experiments.edit`, or the experiment is stopped | Register a notifier |
 | The "Experiments" tab does not show on a user | The admin does not have `experiments.read`, or the user type is not `UserType` | Check the permission and the option |
-| The tab shows another variant than the app | The tab has no attributes, or another subject ID | Set `ResolveSubjectAsync` (it gets the request-scope `IServiceProvider` for your own services) |
+| The tab shows another variant than the app | The tab has no attributes, or another subject ID | Set `ResolveSubjectAsync` (it gets the `IServiceProvider` of the Blazor circuit scope for your own services) |
 | An update removed the forced variants | The definition did not copy `ForcedVariants` | Build it with `ExperimentDefinition.From(current)` |
 | The pages have no style, or the admin does not start | `RequiresAspNetWebAssets` is not set | Set it, then restore |
 

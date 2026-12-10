@@ -1,4 +1,5 @@
 using AdminKit;
+using ExperimentKit.AdminKit.Internal;
 using ExperimentKit.AdminKit.Pages;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -250,6 +251,6 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         OpenTab();
 
         Assert.NotNull(received);
-        Assert.NotNull(received.GetService(typeof(IExperimentManager)));
+        Assert.Same(Services.GetRequiredService<ExperimentReadService>(), received.GetRequiredService<ExperimentReadService>());
     }
 }

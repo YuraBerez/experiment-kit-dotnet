@@ -459,7 +459,7 @@ its own events and calculates the metrics.
   table reloads (R-44).
 - R-61c. **Subject of the user.** The module builds the `ExperimentSubject` of a user with the
   callback `ExperimentKitAdminOptions.ResolveSubjectAsync(AdminUserRef, IServiceProvider, CancellationToken)`.
-  The `IServiceProvider` is the provider of the current request scope (the Blazor circuit scope), so
+  The `IServiceProvider` is the provider of the Blazor circuit scope (it lives as long as the browser circuit), so
   the callback can use scoped services of the host. The
   default gives a subject whose ID is `UserId` and that has no attributes. A host sets the callback
   when its subject ID is not the AdminKit user ID, or when targeting needs attributes (for

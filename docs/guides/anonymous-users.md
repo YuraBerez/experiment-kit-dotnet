@@ -98,22 +98,20 @@ public sealed class DeviceSubjectResolver(
             return null;    // a token that this API did not issue
         }
 
-        return new ExperimentSubject("device-" + installId)
-        {
-            Platform = Header(context, options.Value.PlatformHeader),
-            AppVersion = Header(context, options.Value.AppVersionHeader),
-        };
-    }
-
-    private static string? Header(HttpContext context, string name)
-    {
-        var value = context.Request.Headers[name].ToString();
-        return value.Length == 0 ? null : value;
+        // The same attributes as for a user: the platform, app version and country headers, and
+        // EnrichSubject. Do not build the subject by hand, or a guest misses the experiments
+        // that target the country or a custom attribute.
+        return await claims.BuildSubjectAsync(context, "device-" + installId, ct);
     }
 }
 ```
 
 The prefix `device-` keeps a device ID apart from a user ID.
+
+`ClaimsSubjectResolver.BuildSubjectAsync` reads the platform, app version and trusted country
+headers and then runs `EnrichSubject`, the same path as for a signed-in user. A guest so gets the
+same attributes. `EnrichSubject` runs for the guest too, so check there that the request is
+anonymous before you read a user record.
 
 ### Register it
 

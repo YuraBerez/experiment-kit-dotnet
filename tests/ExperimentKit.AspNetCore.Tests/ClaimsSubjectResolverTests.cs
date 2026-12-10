@@ -98,6 +98,39 @@ public sealed class ClaimsSubjectResolverTests
     }
 
     [Fact]
+    public async Task Build_subject_gives_an_anonymous_id_the_headers_and_the_enrich_callback()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Client-Platform"] = "ios";
+        context.Request.Headers["X-Geo-Country"] = "UA";
+        var options = new ExperimentKitEndpointOptions
+        {
+            TrustedCountryHeader = "X-Geo-Country",
+            EnrichSubject = (_, b, _) =>
+            {
+                b.SetAttribute("plan", "free");
+                return ValueTask.CompletedTask;
+            },
+        };
+
+        var subject = await new ClaimsSubjectResolver(Options.Create(options)).BuildSubjectAsync(context, "device-1", CancellationToken.None);
+
+        Assert.Equal("device-1", subject.Id);
+        Assert.Equal("ios", subject.Platform);
+        Assert.Equal("UA", subject.Country);
+        Assert.Equal("free", subject.Attributes["plan"]);
+    }
+
+    [Fact]
+    public async Task Build_subject_rejects_a_null_context_and_a_null_id()
+    {
+        var resolver = new ClaimsSubjectResolver(Options.Create(new ExperimentKitEndpointOptions()));
+
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await resolver.BuildSubjectAsync(null!, "a", CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentNullException>(async () => await resolver.BuildSubjectAsync(new DefaultHttpContext(), null!, CancellationToken.None));
+    }
+
+    [Fact]
     public void Builder_rejects_a_null_id_and_an_empty_attribute_name()
     {
         Assert.Throws<ArgumentNullException>(() => new ExperimentSubjectBuilder(null!));

@@ -137,7 +137,7 @@ experiments of that user, and lets an operator set or remove a forced variant.
 | Option | Default | Meaning |
 |---|---|---|
 | `UserType` | `null`: all user types | The AdminKit user type that gets the tab, for example `customer` |
-| `ResolveSubjectAsync` | `null`: the subject ID is the AdminKit user ID, with no attributes | Builds the `ExperimentSubject` of a user. It gets the user, the `IServiceProvider` of the current request scope and a cancellation token |
+| `ResolveSubjectAsync` | `null`: the subject ID is the AdminKit user ID, with no attributes | Builds the `ExperimentSubject` of a user. It gets the user, the `IServiceProvider` of the Blazor circuit scope and a cancellation token |
 
 Set `ResolveSubjectAsync` when the subject ID of your app is not the AdminKit user ID, or when
 your targeting needs attributes (for example `country` or `plan`). Without it, the tab shows a
@@ -145,8 +145,14 @@ note for an experiment with targeting rules, because the result can be different
 A forced variant ignores targeting, so a `Forced` row is correct in both cases.
 
 The callback gets the user (`AdminUserRef` with `UserType` and `UserId`), the `IServiceProvider`
-of the current request scope (the Blazor circuit scope) and a cancellation token. Use the
-provider to read your own services, scoped ones too. Do not dispose the provider.
+and a cancellation token. The provider is the scope of the Blazor circuit of the admin. This
+scope lives as long as the browser circuit, not as one HTTP request. So:
+
+- Do not dispose the provider.
+- Do not read a scoped `DbContext` from it. It is long-lived and not thread safe. Register
+  `IDbContextFactory<T>` and make a context for each call, as in the sample.
+- Keep no state in a scoped service that the callback reads. The state can be old after some
+  minutes.
 
 ```csharp
 builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString))
@@ -155,8 +161,9 @@ builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString)
         options.UserType = "customer";
         options.ResolveSubjectAsync = async (user, services, ct) =>
         {
-            var profiles = services.GetRequiredService<ICustomerProfiles>();
-            var profile = await profiles.GetAsync(user.UserId, ct);
+            var factory = services.GetRequiredService<IDbContextFactory<AppDbContext>>();
+            await using var db = await factory.CreateDbContextAsync(ct);
+            var profile = await db.Profiles.AsNoTracking().SingleAsync(p => p.UserId == user.UserId, ct);
             return new ExperimentSubject(user.UserId)
             {
                 Country = profile.Country,
@@ -166,7 +173,7 @@ builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString)
     });
 ```
 
-`ICustomerProfiles` is a service of your app. The client-reported attributes (`platform`,
+`AppDbContext` and its `Profiles` set are part of your app. The client-reported attributes (`platform`,
 `appVersion`) come from the request of the app, so the tab does not know them. A rule on them
 can give another result in the tab than in the app.
 

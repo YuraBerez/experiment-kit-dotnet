@@ -77,10 +77,18 @@
 
       @if (_pending is { } pending)
       {
-        <ReasonPanel Title="@L["ExperimentsAction" + pending]" ConfirmText="@L["ExperimentsAction" + pending]" Required="@(pending is DetailsAction.Stop or DetailsAction.Reshuffle or DetailsAction.ApplyNow)"
-                     Description="@(pending == DetailsAction.ApplyNow ? L["ExperimentsApplyNowNote", Options.Value.ChangeCheckInterval.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture)] : L["ExperimentsConfirm" + pending].Value)"
-                     ConfirmColor="@(pending is DetailsAction.Stop or DetailsAction.Delete ? Color.Error : Color.Primary)"
-                     Busy="_busy" OnConfirm="RunAsync" OnCancel="Cancel" />
+        @* ReasonPanel is internal, so the Razor compiler cannot see it as a tag. *@
+        <DynamicComponent Type="typeof(ReasonPanel)" Parameters="@(new Dictionary<string, object?>
+        {
+            [nameof(ReasonPanel.Title)] = L["ExperimentsAction" + pending].Value,
+            [nameof(ReasonPanel.ConfirmText)] = L["ExperimentsAction" + pending].Value,
+            [nameof(ReasonPanel.Required)] = pending is DetailsAction.Stop or DetailsAction.Reshuffle or DetailsAction.ApplyNow,
+            [nameof(ReasonPanel.Description)] = pending == DetailsAction.ApplyNow ? L["ExperimentsApplyNowNote", Options.Value.ChangeCheckInterval.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture)].Value : L["ExperimentsConfirm" + pending].Value,
+            [nameof(ReasonPanel.ConfirmColor)] = pending is DetailsAction.Stop or DetailsAction.Delete ? Color.Error : Color.Primary,
+            [nameof(ReasonPanel.Busy)] = _busy,
+            [nameof(ReasonPanel.OnConfirm)] = EventCallback.Factory.Create<string?>(this, RunAsync),
+            [nameof(ReasonPanel.OnCancel)] = EventCallback.Factory.Create(this, Cancel),
+        })" />
       }
 
       <MudText Typo="Typo.h6" Class="mb-1">@L["ExperimentsColVariants"]</MudText>

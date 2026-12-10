@@ -248,7 +248,7 @@ anonymous call gets `400`.
   host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
 - Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
   to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
-  (spec R-61c; the callback gets the `IServiceProvider` of the request scope).
+  (spec R-61c; the callback gets the `IServiceProvider` of the Blazor circuit scope).
 - Permissions: `experiments.read` (Admin and Manager), `experiments.edit` (Admin), `experiments.forced`
   (sensitive, no role) and `experiments.lifecycle` (sensitive, no role). Every routable page has
   `[AdminPermission]`.

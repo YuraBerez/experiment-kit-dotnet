@@ -6,6 +6,7 @@ ExperimentKit.AspNetCore.ExperimentKitEndpointExtensions
 ExperimentKit.AspNetCore.ExperimentKitEndpointOptions
 ExperimentKit.AspNetCore.ExperimentKitEndpointOptions.AppVersionHeader.get -> string!
 ExperimentKit.AspNetCore.ExperimentKitEndpointOptions.AppVersionHeader.set -> void
+ExperimentKit.AspNetCore.ClaimsSubjectResolver.BuildSubjectAsync(Microsoft.AspNetCore.Http.HttpContext! context, string! id, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<ExperimentKit.ExperimentSubject!>
 ExperimentKit.AspNetCore.ExperimentKitEndpointOptions.EnrichSubject.get -> System.Func<Microsoft.AspNetCore.Http.HttpContext!, ExperimentKit.AspNetCore.ExperimentSubjectBuilder!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>?
 ExperimentKit.AspNetCore.ExperimentKitEndpointOptions.EnrichSubject.set -> void
 ExperimentKit.AspNetCore.ExperimentKitEndpointOptions.ExperimentKitEndpointOptions() -> void

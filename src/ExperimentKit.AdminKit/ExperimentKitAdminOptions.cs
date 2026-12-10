@@ -18,8 +18,11 @@ public sealed class ExperimentKitAdminOptions
     /// <see langword="null"/>, the subject ID is <see cref="AdminUserRef.UserId"/> and the subject has no
     /// attributes. Set it when the subject ID of the application is not the AdminKit user ID, or when
     /// targeting needs attributes such as <c>country</c>. The <see cref="IServiceProvider"/> argument
-    /// is the provider of the current request scope (the Blazor circuit scope), so the callback can
-    /// read scoped services of the host.
+    /// is the provider of the Blazor circuit scope of the admin. This scope lives as long as the
+    /// browser circuit, not as one HTTP request. Do not dispose the provider. Do not read a
+    /// scoped <c>DbContext</c> from it: it is long-lived and not thread safe. Use
+    /// <c>IDbContextFactory&lt;T&gt;</c> and make a context for each call. Keep no state in a scoped
+    /// service that the callback reads.
     /// </summary>
     public Func<AdminUserRef, IServiceProvider, CancellationToken, Task<ExperimentSubject>>? ResolveSubjectAsync { get; set; }
 }
