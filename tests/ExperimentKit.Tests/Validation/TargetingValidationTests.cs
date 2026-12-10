@@ -62,7 +62,7 @@ public class TargetingValidationTests
         Assert.Contains(Errors(WithCondition(new("a", TargetingOperator.In, [null!]))), e => e.Field == "Targeting[0].Conditions[0].Values");
         Assert.Contains(Errors(WithRules(new TargetingRule([null!]))), e => e.Field == "Targeting[0].Conditions[0]");
         Assert.Contains(Errors(WithRules(new TargetingRule(null!))), e => e.Field == "Targeting[0].Conditions");
-        Assert.Contains(Errors(WithRules((TargetingRule)null!)), e => e.Field == "Targeting[0]");
+        Assert.Contains(Errors(WithRules([null!])), e => e.Field == "Targeting[0]");
     }
 
     // S-TGT-11: 50 and 51 rules.
