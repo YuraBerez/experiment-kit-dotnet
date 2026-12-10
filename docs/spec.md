@@ -154,15 +154,17 @@ its own events and calculates the metrics.
   culture.
 - R-27. When the subject does not have the attribute, or the value cannot be parsed for the
   operator, the condition does not match. This includes `NotIn`. Only `NotExists` matches a
-  missing attribute.
+  missing attribute. An empty value is a missing attribute.
 - R-28. The validation of a definition rejects an unknown operator, a wrong number of values, and
-  a version or number value that cannot be parsed. An experiment has 50 rules or fewer, and a
-  rule has 20 conditions or fewer. A condition has 500 values or fewer (R-24).
+  a version or number value that cannot be parsed. It also rejects a condition with an empty
+  attribute name. An experiment has 50 rules or fewer, and a rule has 20 conditions or fewer. A
+  condition has 500 values or fewer (R-24).
 
 ### 4.5 Forced variants
 
 - R-29. `ForcedVariants` maps a subject ID to a variant key of the experiment. An experiment has
-  1000 forced variants or fewer.
+  1000 forced variants or fewer. A subject ID in `ForcedVariants` has 1 to 256 characters, as in
+  R-35.
 - R-30. A forced variant applies in `Draft`, `Running` and `Paused`. It ignores the targeting and
   the traffic. It does not apply in `Stopped`.
 - R-31. The reason of a forced assignment is `Forced`. Its exposure has the reason `Forced`, so
@@ -232,7 +234,8 @@ its own events and calculates the metrics.
   `StopAsync`, `DeleteDraftAsync`, `SetForcedVariantAsync`, `RemoveForcedVariantAsync`,
   `ReshuffleAsync` (new salt), `PreviewAsync` and `EstimateReassignment`.
 - R-44. Errors are exceptions that derive from `ExperimentKitException`:
-  `ExperimentValidationException` (with the list of errors), `ExperimentNotFoundException`,
+  `ExperimentValidationException` (with the list of errors; each error has the path of the field,
+  for example `Variants[1].Key`, and a message), `ExperimentNotFoundException`,
   `ExperimentConcurrencyException`, `InvalidExperimentStateException`,
   `DuplicateExperimentKeyException`.
 - R-45. Every management write that succeeds invalidates the cache of the process.

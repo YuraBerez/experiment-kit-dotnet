@@ -34,6 +34,7 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `AssignmentReason` | enum | `NotFound`, `Forced`, `NotRunning`, `NotTargeted`, `NotInTraffic`, `Assigned`, `Unavailable`. |
 | `ExposureEvent` | sealed record | Spec R-38. |
 | `ExperimentDefinition` | sealed record | The input of create and update (no state fields). |
+| `ExperimentValidationError` | sealed record | `Field` (path, for example `Variants[1].Key`) and `Message` of one validation error. |
 
 ## Core services
 
@@ -42,9 +43,10 @@ ExperimentKit.AspNetCore ──────────► ExperimentKit ◄─�
 | `BucketHasher` | static | `GetBucket(salt, key, purpose, subjectId)` (ADR-0003). Public, so a host can check a bucket. |
 | `ReassignmentEstimator` | static | `Estimate(before, after)`: moved, leaving and entering shares (spec R-46a). Public, because the AdminKit module uses it. |
 | `MurmurHash3` | static, internal | `Hash32(ReadOnlySpan<byte>, uint seed)`: own MurmurHash3 x86 32-bit (ADR-0003). |
-| `ExperimentAssigner` | static | `Assign(Experiment, ExperimentSubject)`: the pure steps 2 to 6 of spec R-32. No I/O. |
+| `ExperimentAssigner` | static | `Assign(Experiment, ExperimentSubject)`: the pure steps of spec R-32 for a known experiment: the `Stopped` part of step 1 (`NotFound`, also for a forced subject), then steps 2 to 6. No I/O. The caller handles only a missing key. |
 | `TargetingEvaluator` | internal | Matches rules and conditions (spec R-21 to R-27). |
-| `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-14, R-28, R-29. Gives all errors. |
+| `ExperimentValidator` | internal | All checks of spec R-2 to R-9, R-13, R-28, R-29. Gives all errors. The status rule of R-14 (reshuffle only in `Draft` and `Paused`) is a state check of the manager (`InvalidExperimentStateException`). |
+| `AppVersion` | internal | Parses and compares a version of 1 to 4 numeric parts (spec R-25). |
 | `IExperimentEvaluator` | singleton | `EvaluateAsync`, `EvaluateAllAsync`, `TrackExposureAsync`. Uses the snapshot cache. |
 | `IExperimentManager` | scoped | Management operations (spec R-43). Validates, writes through the store, invalidates the cache. |
 | `ExperimentSnapshotCache` | singleton, internal | The snapshot and the change-token check (ADR-0007). |
@@ -97,9 +99,9 @@ EvaluateAsync(key, subject)
   ├─ validate the arguments (ArgumentException)
   ├─ snapshot = cache.GetAsync()          first call: load; later: start a check if old, do not wait
   │     └─ no snapshot and the load fails → Unavailable
-  ├─ experiment = snapshot[key]           missing or Stopped → NotFound
+  ├─ experiment = snapshot[key]           missing → NotFound (the assigner handles Stopped)
   ├─ ExperimentAssigner.Assign(experiment, subject)
-  │     forced → Forced; not Running → NotRunning; targeting → NotTargeted;
+  │     Stopped → NotFound; forced → Forced; not Running → NotRunning; targeting → NotTargeted;
   │     allocation bucket ≥ traffic → NotInTraffic; else variant bucket → Assigned
   ├─ count the evaluation (meter)
   └─ if InExperiment and TrackExposure → sink.OnExposureAsync (exceptions logged, not thrown;
