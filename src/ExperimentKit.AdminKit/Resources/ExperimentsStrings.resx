@@ -208,6 +208,9 @@
   <data name="ExperimentsNotSet" xml:space="preserve">
     <value>(not set)</value>
   </data>
+  <data name="ExperimentsSelectValue" xml:space="preserve">
+    <value>Select a value</value>
+  </data>
   <data name="ExperimentsOperator" xml:space="preserve">
     <value>Operator</value>
   </data>

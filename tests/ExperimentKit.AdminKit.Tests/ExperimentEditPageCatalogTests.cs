@@ -177,4 +177,23 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         Assert.Equal(["Custom..."], Options(page, ".exp-cond-attribute-select-0-0"));
         Assert.Single(page.FindAll(".exp-cond-attribute-0-0 input"));
     }
+
+    [Fact]
+    public void S_ADM_18_A_single_choice_list_starts_on_a_placeholder_and_a_save_without_a_choice_shows_the_validation_error()
+    {
+        var page = Open();
+        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-cond-attribute-select-0-0").Change("tier");
+
+        Assert.Equal(["Select a value", "a", "b"], Options(page, ".exp-cond-choices-0-0"));
+        Assert.True(page.Find(".exp-cond-choices-0-0 option").HasAttribute("selected"));
+        page.Find(".exp-save").Click();
+
+        page.WaitForAssertion(() => Assert.Contains("needs 1 to 500 values", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
+        Assert.Empty(Stored()!.Targeting);
+
+        page.Find(".exp-cond-choices-0-0").Change("b");
+        page.Find(".exp-save").Click();
+        page.WaitForAssertion(() => Assert.Equal("b", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values[0]));
+    }
 }

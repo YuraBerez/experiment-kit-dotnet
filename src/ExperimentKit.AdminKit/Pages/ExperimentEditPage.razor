@@ -104,6 +104,10 @@
                     var multiple = definition!.MultiValue || selected.Count > 1;
                     <select style="@ExperimentText.SelectStyle" multiple="@multiple" class="@("exp-select exp-cond-choices exp-cond-choices-" + suffix)" aria-label="@L["ExperimentsValues"]"
                             @onchange="e => SetChoicesAsync(condition, e.Value)">
+                      @if (!multiple)
+                      {
+                        <option value="" selected="@(selected.Count == 0)">@L["ExperimentsSelectValue"]</option>
+                      }
                       @foreach (var choice in choices)
                       {
                         <option value="@choice.Value" selected="@selected.Contains(choice.Value, StringComparer.OrdinalIgnoreCase)">@(choice.Label ?? choice.Value)</option>
