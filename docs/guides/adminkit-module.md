@@ -102,6 +102,71 @@ The edit page of a `Running` or `Paused` experiment shows the reassignment estim
 save: the moved share, the leaving or entering share, and a note when the targeting changed
 ([Experiments](experiments.md#change-a-running-experiment)).
 
+## Targeting attributes
+
+The rule editor of the create and edit pages and the preview page read a catalog of targeting
+attributes. Without a catalog, an operator must know the exact names and values that your app
+sets, and a typo makes a rule that never matches. The catalog is
+`ExperimentKitAdminOptions.Attributes`. It starts with the built-in attributes:
+
+| Attribute | Kind | Allowed values |
+|---|---|---|
+| `country` | `String` | None: the operator types the ISO code |
+| `platform` | `String` | `ios`, `android`, `web` |
+| `appVersion` | `Version` | None: the operator types the version |
+
+Add the attributes that your app sets in `ExperimentSubject.Attributes`, change a built-in entry,
+or remove it:
+
+```csharp
+.AddExperimentKitAdmin(options =>
+{
+    options.Attributes.Add(new TargetingAttributeDefinition("plan")
+    {
+        Label = "Plan",
+        Description = "The plan of the account.",
+        Values = { new TargetingAttributeValue("free", "Free"), new TargetingAttributeValue("pro", "Pro") },
+    });
+    options.Attributes.Add(new TargetingAttributeDefinition("seats", TargetingAttributeKind.Number));
+    options.Attributes.Add(new TargetingAttributeDefinition("beta", TargetingAttributeKind.Boolean));
+    options.Attributes.Add(new TargetingAttributeDefinition("tier") { MultiValue = false, Values = { new("a"), new("b") } });
+})
+```
+
+| Property of `TargetingAttributeDefinition` | Meaning |
+|---|---|
+| `Name` | The name in `ExperimentSubject.Attributes` (or a built-in name). 1 to 64 characters, unique |
+| `Kind` | `String`, `Number`, `Version` or `Boolean`. It sets the operators |
+| `Label` | The text in the lists. The default is `Name` |
+| `Description` | A hint for the operator |
+| `Values` | The allowed values (value and label). Only a `String` attribute can have them. A value has no comma |
+| `MultiValue` | `true` (default): a rule can list several values. `false`: the editor takes one value |
+
+What the editor does:
+
+- **Attribute.** A drop-down list of the catalog, and the entry "Custom...", which keeps the
+  free text. An existing rule with a name that is not in the catalog loads as "Custom..." with
+  its text and values, and shows a warning (not an error). It saves as before.
+- **Operator.** Only the operators that are valid for the kind: `In`, `NotIn`, `Exists` and
+  `NotExists` for `String` and `Boolean`; `VersionAtLeast`, `VersionBelow`, `Exists` and
+  `NotExists` for `Version`; `NumberAtLeast`, `NumberBelow`, `Exists` and `NotExists` for
+  `Number`. A custom attribute has all operators. The operator of a stored rule always stays in
+  the list.
+- **Values.** For `In` and `NotIn`, a list of the allowed values (`true` and `false` for a
+  `Boolean`). A stored value that is not in the list stays selected. Other operators and
+  attributes show a text field. `Exists` and `NotExists` show no value.
+- **Preview.** The preview page shows a list for each attribute that has allowed values, and a
+  text field for the other attributes of the catalog. The field "Other attributes" stays for
+  names that are not in the catalog.
+
+`AddExperimentKitAdmin` checks the catalog and throws `InvalidOperationException` for an empty or
+duplicate name, a name of more than 64 characters, allowed values on a `Number`, `Version` or
+`Boolean` attribute, an empty or duplicate value, or a value with a comma.
+
+The catalog only helps the operator. It does not change how the evaluator matches a rule, the
+stored definition or the client contract, so a rule on an attribute that is not in the catalog
+still works.
+
 ## Permissions
 
 | Permission | For | Built-in role | Sensitive |

@@ -471,6 +471,32 @@ its own events and calculates the metrics.
   (R-52a) with a reason. The page text says that the action calls the host hook, and that other
   processes without a broadcast update in about `ChangeCheckInterval` (R-52b, "about": the real
   bound has two more gaps). With no notifier the action does not show.
+- R-61e. **Attribute catalog.** The host can declare its targeting attributes in
+  `ExperimentKitAdminOptions.Attributes`. A `TargetingAttributeDefinition` has a name, a kind (`String`,
+  `Number`, `Version` or `Boolean`), an optional label, an optional description, an optional list of
+  allowed values (a value and an optional label) and a `MultiValue` flag. The catalog has the
+  built-in attributes by default: `country` (`String`, free entry), `platform` (`String`, the
+  values `ios`, `android` and `web`) and `appVersion` (`Version`). The module checks the catalog
+  when the host registers it, and throws `InvalidOperationException` for an empty or duplicate
+  name (ordinal comparison), a name of more than 64 characters, allowed values on a kind other
+  than `String`, an empty or duplicate allowed value, and an allowed value with a comma. The
+  catalog changes only the editor. It does not change the evaluator (R-23 to R-27), the stored
+  definition or the client contract.
+- R-61f. **Rule editor.** On the create and edit pages, a condition has a drop-down list of the
+  catalog attributes and the entry "Custom...", which keeps the free text of the attribute name.
+  The operator list has only the operators that are valid for the kind: `In`, `NotIn`, `Exists`
+  and `NotExists` for `String` and `Boolean`; `VersionAtLeast`, `VersionBelow`, `Exists` and
+  `NotExists` for `Version`; `NumberAtLeast`, `NumberBelow`, `Exists` and `NotExists` for
+  `Number`. A custom attribute has all operators. An operator that a stored rule already uses
+  always stays in the list. For `In` and `NotIn`, an attribute with allowed values (and a
+  `Boolean` attribute, with `true` and `false`) shows a list of choices, and one choice only when
+  `MultiValue` is `false`. A stored value that is not in the list stays selected. Other
+  attributes and operators show a text field. `Exists` and `NotExists` show no value. A rule that
+  names an attribute that is not in the catalog loads and saves as before, and the editor shows a
+  warning (not an error) for it.
+- R-61g. **Preview.** The preview page shows a drop-down list for the attributes of the catalog
+  that have allowed values (and for `Boolean` attributes), and a text field for the other
+  attributes of the catalog. The field "Other attributes" stays for undeclared attributes.
 - R-62. Permissions: `experiments.read`, `experiments.edit`, `experiments.forced` (set or remove a
   forced variant, on the user tab and on the forced-variants page; sensitive) and
   `experiments.lifecycle` (start, pause, resume, stop, reshuffle, delete draft; sensitive).
@@ -949,6 +975,34 @@ traffic 10000, no targeting, status `Running`.
   and writes no audit entry. A variant key that the experiment does not have and the 1001st
   forced variant show the validation error (R-29), and the audit log has a failed entry.
 
+- **S-ADM-17 (catalog).** Given the default options, when the module starts, then the catalog has
+  `country`, `platform` (`ios`, `android`, `web`) and `appVersion`. Given a host that adds
+  `plan` (`String`, values `free` and `pro`) and `beta` (`Boolean`), then the catalog has both.
+  Given two attributes with the same name, a name of 65 characters, an empty name, values on a
+  `Number`, `Version` or `Boolean` attribute, a duplicate or empty value, or a value with a
+  comma, when the host registers the module, then it throws `InvalidOperationException` that
+  names the attribute.
+- **S-ADM-18 (editor).** Given the catalog of S-ADM-17, when an admin adds a condition, then the
+  attribute drop-down lists the catalog attributes and "Custom...". When the admin picks `plan`,
+  the operators are `In`, `NotIn`, `Exists` and `NotExists`, and the values are a list of `free`
+  and `pro`. When the admin picks `appVersion`, the operators are `VersionAtLeast`,
+  `VersionBelow`, `Exists` and `NotExists`, and the value is a text field. After the admin
+  picks `plan`, `In`, `pro` and saves, the stored rule is `plan In [pro]`. With `MultiValue`
+  `false`, the list takes one choice. With `Exists`, no value shows.
+- **S-ADM-19 (existing rules).** Given an experiment with the rule `legacy-flag In [x, y]` (not in
+  the catalog) and `platform In [ios, tv]` (`tv` not allowed), when the admin opens the edit
+  page, then the drop-down shows "Custom..." with the text `legacy-flag` and the values `x, y`,
+  a warning shows for `legacy-flag`, the platform list shows `ios` and `tv` selected, and a save
+  without a change keeps both rules as they were. A rule with an operator that is not valid for
+  its kind keeps that operator in the list.
+- **S-ADM-20 (preview).** Given the catalog of S-ADM-17 and an experiment with the targeting
+  `plan In [pro]`, when the admin picks `pro` in the list of `plan` and runs the preview for
+  `user-42`, then the subject has the attribute `plan=pro` and the reason is not `NotTargeted`.
+  The platform field is a list of `ios`, `android` and `web`.
+- **S-ADM-21 (browser).** Given the packed module in an AdminKit host with a catalog, when the
+  admin opens the edit page, then the stylesheet loads, the selects have a border or a
+  background, and the page has no horizontal scroll at 360 and 1280 pixels.
+
 ## 6. Requirement to scenario map
 
 Each requirement has one or more scenarios. A pull request that adds a requirement adds a row.
@@ -1028,6 +1082,9 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-61b | S-ADM-8, S-ADM-9, S-ADM-12, S-ADM-15 |
 | R-61c | S-ADM-14 |
 | R-61d | S-ADM-13 |
+| R-61e | S-ADM-17 |
+| R-61f | S-ADM-18, S-ADM-19, S-ADM-21 |
+| R-61g | S-ADM-20 |
 | R-62 | S-ADM-1, S-ADM-5, S-ADM-11, S-ADM-16 |
 | R-63 | S-ADM-2, S-ADM-6, S-ADM-8, S-ADM-10, S-ADM-13, S-ADM-15, S-ADM-16 |
 | R-64 | S-ADM-3 |

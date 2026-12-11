@@ -199,6 +199,15 @@
   <data name="ExperimentsAttribute" xml:space="preserve">
     <value>Attribute</value>
   </data>
+  <data name="ExperimentsAttributeCustom" xml:space="preserve">
+    <value>Custom...</value>
+  </data>
+  <data name="ExperimentsAttributeUnknown" xml:space="preserve">
+    <value>The attribute "{0}" is not in the catalog. Check the spelling: a rule on a name that the app never sets does not match.</value>
+  </data>
+  <data name="ExperimentsNotSet" xml:space="preserve">
+    <value>(not set)</value>
+  </data>
   <data name="ExperimentsOperator" xml:space="preserve">
     <value>Operator</value>
   </data>

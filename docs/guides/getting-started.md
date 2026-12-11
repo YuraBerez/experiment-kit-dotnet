@@ -235,6 +235,7 @@ authorization policy). See [Client integration](client-integration.md) for the c
 | `MapExperimentKit(prefix)` | `/experiments` | The path prefix of the endpoints |
 | `ExperimentKitAdminOptions.UserType` | `null` (all user types) | The AdminKit user type that gets the "Experiments" tab |
 | `ExperimentKitAdminOptions.ResolveSubjectAsync` | `null` (subject ID = AdminKit user ID, no attributes) | Builds the subject of an AdminKit user |
+| `ExperimentKitAdminOptions.Attributes` | `country`, `platform`, `appVersion` | The targeting attributes that the rule editor and the preview page offer |
 
 You can bind `ExperimentKitOptions` from the configuration, because `AddExperimentKit` uses the
 options pattern:

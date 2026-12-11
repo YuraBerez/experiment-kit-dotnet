@@ -1,4 +1,5 @@
 using AdminKit;
+using ExperimentKit.AdminKit.Internal;
 
 namespace ExperimentKit.AdminKit;
 
@@ -25,4 +26,14 @@ public sealed class ExperimentKitAdminOptions
     /// service that the callback reads.
     /// </summary>
     public Func<AdminUserRef, IServiceProvider, CancellationToken, Task<ExperimentSubject>>? ResolveSubjectAsync { get; set; }
+
+    /// <summary>
+    /// The targeting attributes that the rule editor and the preview page offer (spec R-61e). The list starts
+    /// with the built-in attributes <c>country</c>, <c>platform</c> and <c>appVersion</c>. Add the attributes
+    /// that your application sets in <c>ExperimentSubject.Attributes</c>, change a built-in entry, or remove it.
+    /// The catalog only helps the operator. A rule can still name an attribute that is not in the list, and
+    /// the evaluator does not read the catalog. <c>AddExperimentKitAdmin</c> throws
+    /// <see cref="InvalidOperationException"/> for a catalog with a duplicate or empty name or with wrong values.
+    /// </summary>
+    public IList<TargetingAttributeDefinition> Attributes { get; } = AttributeCatalog.CreateBuiltIns();
 }

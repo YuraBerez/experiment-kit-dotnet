@@ -135,6 +135,8 @@ visible mismatch.
 | "Apply now" does not show | No `IAssignmentsChangedNotifier`, no `experiments.edit`, or the experiment is stopped | Register a notifier |
 | The "Experiments" tab does not show on a user | The admin does not have `experiments.read`, or the user type is not `UserType` | Check the permission and the option |
 | The tab shows another variant than the app | The tab has no attributes, or another subject ID | Set `ResolveSubjectAsync` (it gets the `IServiceProvider` of the Blazor circuit scope for your own services) |
+| A rule never matches, and the editor shows a warning for the attribute | The attribute name is not in the catalog, and the app never sets that name (often a typo) | Pick the attribute from the list, or add it to `ExperimentKitAdminOptions.Attributes` ([attribute catalog](adminkit-module.md#targeting-attributes)) |
+| `AddExperimentKitAdmin` throws `InvalidOperationException` about an attribute | The catalog has a duplicate or empty name, a name of more than 64 characters, or wrong allowed values | Fix the entry that the message names |
 | An update removed the forced variants | The definition did not copy `ForcedVariants` | Build it with `ExperimentDefinition.From(current)` |
 | The pages have no style, or the admin does not start | `RequiresAspNetWebAssets` is not set | Set it, then restore |
 

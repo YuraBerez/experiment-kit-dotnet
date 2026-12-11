@@ -150,6 +150,28 @@ When the user sees the green button, the client sends one exposure event to your
 with the `deduplicationKey` as the idempotency key. An experiment that is not in the list means
 "show the default experience".
 
+### 5. Declare the targeting attributes in the AdminKit editor (optional)
+
+With the AdminKit module, an operator picks the attribute and the values of a targeting rule from
+drop-down lists, so a typo cannot make a rule that never matches. Declare the attributes that your
+app sets in `ExperimentSubject.Attributes`:
+
+```csharp
+builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString))
+    .AddExperimentKitAdmin(options =>
+    {
+        options.Attributes.Add(new TargetingAttributeDefinition("plan")
+        {
+            Label = "Plan",
+            Values = { new TargetingAttributeValue("free", "Free"), new TargetingAttributeValue("pro", "Pro") },
+        });
+        options.Attributes.Add(new TargetingAttributeDefinition("seats", TargetingAttributeKind.Number));
+    });
+```
+
+`country`, `platform` and `appVersion` are in the catalog by default. A rule can still name an
+attribute that is not in the catalog ("Custom...").
+
 ## Guides
 
 | Guide | Read it to |

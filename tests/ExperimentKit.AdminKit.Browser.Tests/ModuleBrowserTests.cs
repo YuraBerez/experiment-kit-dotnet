@@ -6,7 +6,7 @@ namespace ExperimentKit.AdminKit.Browser.Tests;
 
 /// <summary>
 /// The module in a real AdminKit host that uses the packed packages (not project references), driven
-/// with Chromium (spec S-ADM-5, S-ADM-7, S-ADM-8, S-ADM-15): every page renders, the tab and the two
+/// with Chromium (spec S-ADM-5, S-ADM-7, S-ADM-8, S-ADM-15, S-ADM-21): every page renders, the tab and the two
 /// forced-variant dialogs write through the service with a reason, and each page is styled at 360 and
 /// 1280 pixels (the stylesheets load, the controls have a border or a background, no horizontal scroll).
 /// </summary>
@@ -66,6 +66,18 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
             await page.Locator(".exp-estimate-moved").WaitForAsync();
             found.AddRange(await StyleProblemsAsync(page, "edit with the estimate"));
 
+            // The rule editor with the attribute catalog (S-ADM-18, S-ADM-21): lists, then a custom name with the warning.
+            await page.ClickAsync(".exp-rule-add");
+            await page.SelectOptionAsync(".exp-cond-attribute-select-0-0", "plan");
+            await page.Locator(".exp-cond-choices-0-0").WaitForAsync();
+            await page.SelectOptionAsync(".exp-cond-choices-0-0", ["pro"]);
+            Assert.Equal(4, await page.Locator(".exp-cond-operator-0-0 option").CountAsync());
+            found.AddRange(await StyleProblemsAsync(page, "edit with a list condition"));
+            await page.SelectOptionAsync(".exp-cond-attribute-select-0-0", string.Empty);
+            await page.FillAsync(".exp-cond-attribute-0-0 input", "loyalty");
+            await page.Locator(".exp-cond-unknown").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "edit with the unknown attribute warning"));
+
             // The create page.
             await OpenAsync(page, origin + "/admin/experiments/new", ".exp-form");
             found.AddRange(await StyleProblemsAsync(page, "create"));
@@ -83,7 +95,8 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
 
             // The preview page.
             await OpenAsync(page, origin + "/admin/experiments/preview", ".exp-preview-form");
-            Assert.Equal(1, await page.Locator(".adminkit-page select").CountAsync());
+            Assert.Equal(4, await page.Locator(".adminkit-page select").CountAsync());
+            await page.SelectOptionAsync(".exp-preview-extra-0", "pro");
             await page.FillAsync(".exp-preview-subject input", "user-42");
             await page.ClickAsync(".exp-preview-run");
             await page.Locator(".exp-preview-result").WaitForAsync();

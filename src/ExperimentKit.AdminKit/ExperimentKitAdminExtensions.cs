@@ -16,11 +16,13 @@ public static class ExperimentKitAdminExtensions
     /// <param name="configure">An optional action that sets the options.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="builder"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The attribute catalog of the options is not valid (spec R-61e).</exception>
     public static AdminKitBuilder AddExperimentKitAdmin(this AdminKitBuilder builder, Action<ExperimentKitAdminOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(builder);
         var options = new ExperimentKitAdminOptions();
         configure?.Invoke(options);
+        AttributeCatalog.Validate(options.Attributes);
         return builder.AddModule(new ExperimentsModule(options));
     }
 }

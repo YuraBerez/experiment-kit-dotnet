@@ -63,4 +63,62 @@ public sealed class PreviewPageTests : ModuleContext
         Assert.NotEmpty(page.FindAll(".exp-error"));
         Assert.Empty(page.FindAll(".exp-preview-result"));
     }
+
+    private static void Catalog(ExperimentKitAdminOptions options)
+    {
+        var plan = new TargetingAttributeDefinition("plan") { Label = "Plan" };
+        plan.Values.Add(new TargetingAttributeValue("free"));
+        plan.Values.Add(new TargetingAttributeValue("pro", "Pro"));
+        options.Attributes.Add(plan);
+        options.Attributes.Add(new TargetingAttributeDefinition("seats", TargetingAttributeKind.Number) { Label = "Seats" });
+    }
+
+    [Fact]
+    public void S_ADM_20_A_declared_attribute_with_values_is_a_list_and_the_chosen_value_reaches_the_subject()
+    {
+        var running = Seeds.Make(targeting: [new TargetingRule([new TargetingCondition("plan", TargetingOperator.In, ["pro"])])]);
+        Start(["experiments.read"], [running], configure: Catalog);
+        var page = Render<PreviewPage>();
+        page.Find(".exp-preview-subject input").Input("user-42");
+
+        page.Find(".exp-preview-run").Click();
+        Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+
+        Assert.Equal(["(not set)", "free", "Pro"], page.FindAll(".exp-preview-extra-0 option").Select(o => o.TextContent));
+        page.Find(".exp-preview-extra-0").Change("pro");
+        page.Find(".exp-preview-run").Click();
+
+        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S_ADM_20_A_declared_attribute_without_values_is_a_text_field_and_the_platform_is_a_list()
+    {
+        var running = Seeds.Make(targeting: [new TargetingRule([new TargetingCondition("seats", TargetingOperator.NumberAtLeast, ["5"])])]);
+        Start(["experiments.read"], [running], configure: Catalog);
+        var page = Render<PreviewPage>();
+
+        Assert.Equal(["(not set)", "iOS", "Android", "Web"], page.FindAll("select.exp-preview-platform option").Select(o => o.TextContent));
+        Assert.Single(page.FindAll(".exp-preview-country input"));
+        page.Find(".exp-preview-subject input").Input("user-42");
+        page.Find(".exp-preview-extra-1 input").Input("8");
+        page.Find(".exp-preview-run").Click();
+
+        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S_ADM_20_The_free_lines_win_over_a_declared_field_of_the_same_name()
+    {
+        var running = Seeds.Make(targeting: [new TargetingRule([new TargetingCondition("plan", TargetingOperator.In, ["pro"])])]);
+        Start(["experiments.read"], [running], configure: Catalog);
+        var page = Render<PreviewPage>();
+        page.Find(".exp-preview-subject input").Input("user-42");
+        page.Find(".exp-preview-extra-0").Change("free");
+        page.Find(".exp-preview-attributes textarea").Input("plan=pro");
+
+        page.Find(".exp-preview-run").Click();
+
+        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+    }
 }

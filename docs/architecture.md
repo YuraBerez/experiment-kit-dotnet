@@ -248,7 +248,11 @@ anonymous call gets `400`.
   host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
 - Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
   to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
-  (spec R-61c; the callback gets the `IServiceProvider` of the Blazor circuit scope).
+  (spec R-61c; the callback gets the `IServiceProvider` of the Blazor circuit scope) and `Attributes` (the
+  catalog of targeting attributes for the rule editor and the preview page, spec R-61e to R-61g). The catalog
+  types are `TargetingAttributeDefinition`, `TargetingAttributeValue` and `TargetingAttributeKind`. The catalog
+  changes only the pages: the evaluator, the stored definition and the client contract do not read it.
+  `AddExperimentKitAdmin` checks it and throws `InvalidOperationException` for a wrong entry.
 - Permissions: `experiments.read` (Admin and Manager), `experiments.edit` (Admin), `experiments.forced`
   (sensitive, no role) and `experiments.lifecycle` (sensitive, no role). Every routable page has
   `[AdminPermission]`.

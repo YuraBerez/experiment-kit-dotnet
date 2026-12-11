@@ -36,7 +36,15 @@ builder.Services.AddAdminKit(o =>
         o.AllowUnpersistedDataProtectionKeys = true;
     })
     .AddUserStore<CustomerStore>("customer", t => t.DisplayName = "Customers")
-    .AddExperimentKitAdmin(o => o.UserType = "customer");
+    .AddExperimentKitAdmin(o =>
+    {
+        o.UserType = "customer";
+        var plan = new TargetingAttributeDefinition("plan") { Label = "Plan", Description = "The plan of the account." };
+        plan.Values.Add(new TargetingAttributeValue("free", "Free"));
+        plan.Values.Add(new TargetingAttributeValue("pro", "Pro"));
+        o.Attributes.Add(plan);
+        o.Attributes.Add(new TargetingAttributeDefinition("beta", TargetingAttributeKind.Boolean) { Label = "Beta program" });
+    });
 
 var app = builder.Build();
 if (await app.RunAdminKitCommandsAsync(args))
