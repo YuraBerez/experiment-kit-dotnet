@@ -84,6 +84,9 @@ internal sealed class ExperimentForm
         /// <summary>The values as one text, separated by commas.</summary>
         public string ValuesText { get; set; } = string.Empty;
 
+        /// <summary>True when the editor shows the free text of the attribute name ("Custom...", spec R-61f).</summary>
+        public bool Custom { get; set; }
+
         public IReadOnlyList<string> Values() =>
             [.. ValuesText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
     }

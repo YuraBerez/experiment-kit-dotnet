@@ -6,6 +6,19 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ExperimentKitAdminOptions.Attributes`: a catalog of targeting attributes for the AdminKit
+  module (`TargetingAttributeDefinition`, `TargetingAttributeValue`, `TargetingAttributeKind`).
+  The rule editor offers the catalog as a drop-down list with a "Custom..." entry, only the
+  operators that are valid for the kind, and a list of the allowed values. A rule that names an
+  attribute that is not in the catalog shows a warning. The preview page offers the same
+  catalog. The catalog has `country`, `platform` and `appVersion` by default. Existing rules load
+  and save as before. The evaluator, the stored definition and the client contract do not change
+  (spec R-61e to R-61g).
+- `AddExperimentKitAdmin` throws `InvalidOperationException` for a catalog with a duplicate or
+  empty name, wrong allowed values or a value with a comma.
+
 ## [0.1.0] - 2026-12-10
 
 First release.

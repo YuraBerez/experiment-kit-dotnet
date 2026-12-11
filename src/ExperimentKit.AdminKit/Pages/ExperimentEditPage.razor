@@ -13,6 +13,7 @@
 @attribute [AdminPermission(ExperimentsPermissions.Edit)]
 @inject ExperimentReadService Read
 @inject ExperimentAdminService Admin
+@inject ExperimentKitAdminOptions Options
 @inject NavigationManager Navigation
 @inject IStringLocalizer<ExperimentsStrings> L
 @* The create and edit page (spec R-61). For a Running or Paused experiment it shows the estimate of the
@@ -71,15 +72,61 @@
               var condition = rule.Conditions[c];
               var conditionIndex = c;
               <div class="d-flex flex-wrap align-center mb-1" style="gap: 8px">
-                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + ruleIndex + "-" + conditionIndex)" />
-                <select style="@ExperimentText.SelectStyle" class="@("exp-select exp-cond-operator exp-cond-operator-" + ruleIndex + "-" + conditionIndex)" aria-label="@L["ExperimentsOperator"]"
+                @{
+                  var definition = AttributeCatalog.Find(Options.Attributes, condition.Attribute);
+                  var suffix = ruleIndex + "-" + conditionIndex;
+                }
+                <select style="@ExperimentText.SelectStyle" class="@("exp-select exp-cond-attribute-select exp-cond-attribute-select-" + suffix)" aria-label="@L["ExperimentsAttribute"]"
+                        value="@(condition.Custom ? string.Empty : condition.Attribute)" @onchange="e => SetAttributeAsync(condition, e.Value?.ToString())">
+                  @foreach (var item in Options.Attributes)
+                  {
+                    <option value="@item.Name" selected="@(!condition.Custom && item.Name == condition.Attribute)">@item.DisplayLabel</option>
+                  }
+                  <option value="" selected="@condition.Custom">@L["ExperimentsAttributeCustom"]</option>
+                </select>
+                @if (condition.Custom)
+                {
+                  <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" MaxLength="AttributeCatalog.MaxNameLength" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + suffix)" />
+                }
+                <select style="@ExperimentText.SelectStyle" class="@("exp-select exp-cond-operator exp-cond-operator-" + suffix)" aria-label="@L["ExperimentsOperator"]"
                         value="@condition.Operator" @onchange="e => SetOperatorAsync(condition, e.Value?.ToString())">
-                  @foreach (var op in Enum.GetValues<TargetingOperator>())
+                  @foreach (var op in AttributeCatalog.OperatorsFor(definition, condition.Operator))
                   {
                     <option value="@op" selected="@(op == condition.Operator)">@op</option>
                   }
                 </select>
-                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + ruleIndex + "-" + conditionIndex)" />
+                @if (!AttributeCatalog.IsPresence(condition.Operator))
+                {
+                  IReadOnlyList<TargetingAttributeValue> choices = AttributeCatalog.IsSet(condition.Operator) ? AttributeCatalog.Choices(definition) : [];
+                  if (choices.Count > 0)
+                  {
+                    var selected = condition.Values();
+                    var multiple = definition!.MultiValue || selected.Count > 1;
+                    <select style="@ExperimentText.SelectStyle" multiple="@multiple" class="@("exp-select exp-cond-choices exp-cond-choices-" + suffix)" aria-label="@L["ExperimentsValues"]"
+                            @onchange="e => SetChoicesAsync(condition, e.Value)">
+                      @if (!multiple)
+                      {
+                        <option value="" selected="@(selected.Count == 0)">@L["ExperimentsSelectValue"]</option>
+                      }
+                      @foreach (var choice in choices)
+                      {
+                        <option value="@choice.Value" selected="@selected.Contains(choice.Value, StringComparer.OrdinalIgnoreCase)">@(choice.Label ?? choice.Value)</option>
+                      }
+                      @foreach (var extra in selected.Where(v => !choices.Any(c => string.Equals(c.Value, v, StringComparison.OrdinalIgnoreCase))))
+                      {
+                        <option value="@extra" selected="true">@extra</option>
+                      }
+                    </select>
+                  }
+                  else
+                  {
+                    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
+                  }
+                }
+                @if (condition.Custom && !string.IsNullOrWhiteSpace(condition.Attribute) && definition is null)
+                {
+                  <MudAlert Severity="Severity.Warning" Dense="true" Class="exp-cond-unknown" role="status">@L["ExperimentsAttributeUnknown", condition.Attribute]</MudAlert>
+                }
                 <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveConditionAsync(rule, condition)" Class="exp-cond-remove">@L["ExperimentsRemove"]</MudButton>
               </div>
             }
@@ -169,6 +216,7 @@
         }
 
         _form = ExperimentForm.From(_current);
+        MarkUnknownAttributes(_form);
         _estimate = null;
     }
 
@@ -187,7 +235,7 @@
     private async Task AddRuleAsync()
     {
         var rule = new ExperimentForm.RuleRow();
-        rule.Conditions.Add(new ExperimentForm.ConditionRow());
+        rule.Conditions.Add(NewCondition());
         _form!.Rules.Add(rule);
         await RecomputeAsync();
     }
@@ -200,7 +248,57 @@
 
     private async Task AddConditionAsync(ExperimentForm.RuleRow rule)
     {
-        rule.Conditions.Add(new ExperimentForm.ConditionRow());
+        rule.Conditions.Add(NewCondition());
+        await RecomputeAsync();
+    }
+
+    // A new condition starts on the first catalog attribute with an operator that is valid for it. With an
+    // empty catalog it starts as a custom attribute.
+    private ExperimentForm.ConditionRow NewCondition()
+    {
+        if (Options.Attributes.Count == 0)
+        {
+            return new ExperimentForm.ConditionRow { Custom = true };
+        }
+
+        var first = Options.Attributes[0];
+        return new ExperimentForm.ConditionRow { Attribute = first.Name, Operator = AttributeCatalog.DefaultOperator(first) };
+    }
+
+    // A stored rule keeps its attribute name when the catalog does not have it: the editor shows it as custom text.
+    private void MarkUnknownAttributes(ExperimentForm form)
+    {
+        foreach (var condition in form.Rules.SelectMany(rule => rule.Conditions))
+        {
+            condition.Custom = AttributeCatalog.Find(Options.Attributes, condition.Attribute) is null;
+        }
+    }
+
+    private async Task SetAttributeAsync(ExperimentForm.ConditionRow condition, string? name)
+    {
+        var previous = condition.Attribute;
+        condition.Custom = string.IsNullOrEmpty(name);
+        condition.Attribute = name ?? string.Empty;
+        if (!string.Equals(previous, condition.Attribute, StringComparison.Ordinal))
+        {
+            var definition = AttributeCatalog.Find(Options.Attributes, condition.Attribute);
+            condition.ValuesText = string.Empty;
+            condition.Operator = definition is null ? condition.Operator : AttributeCatalog.DefaultOperator(definition);
+        }
+
+        await RecomputeAsync();
+    }
+
+    private async Task SetChoicesAsync(ExperimentForm.ConditionRow condition, object? value)
+    {
+        // A multiple select sends the chosen values as an array, a single select sends one string.
+        IEnumerable<string> chosen = value switch
+        {
+            string one => [one],
+            IEnumerable<object?> many => many.Select(v => v?.ToString() ?? string.Empty),
+            _ => [],
+        };
+        condition.ValuesText = string.Join(", ", chosen);
         await RecomputeAsync();
     }
 
@@ -215,6 +313,10 @@
         if (Enum.TryParse<TargetingOperator>(value, out var parsed))
         {
             condition.Operator = parsed;
+            if (AttributeCatalog.IsPresence(parsed))
+            {
+                condition.ValuesText = string.Empty;
+            }
         }
 
         await RecomputeAsync();

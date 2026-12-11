@@ -11,6 +11,7 @@
 @attribute [EditorBrowsable(EditorBrowsableState.Never)]
 @attribute [AdminPermission(ExperimentsPermissions.Read)]
 @inject ExperimentReadService Read
+@inject ExperimentKitAdminOptions Options
 @inject IStringLocalizer<ExperimentsStrings> L
 @* The preview tool (spec R-46, R-61): the assignment that a subject would get, with both buckets.
    It reads the store and sends no exposure. *@
@@ -24,9 +25,25 @@
       }
     </select>
     <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_subjectId" Label="@L["ExperimentsSubjectId"]" MaxLength="ExperimentSubject.MaxIdLength" Immediate="true" Class="exp-preview-subject mb-2" />
-    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_country" Label="@L["ExperimentsCountry"]" Immediate="true" Class="exp-preview-country mb-2" />
-    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_platform" Label="@L["ExperimentsPlatform"]" Immediate="true" Class="exp-preview-platform mb-2" />
-    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_appVersion" Label="@L["ExperimentsAppVersion"]" Immediate="true" Class="exp-preview-version mb-2" />
+    @foreach (var field in Fields())
+    {
+      if (field.Choices.Count > 0)
+      {
+        <label class="mud-input-label" for="@field.Id">@field.Label</label>
+        <select id="@field.Id" style="@ExperimentText.SelectStyle" class="@("exp-select " + field.Class + " mb-2")"
+                value="@Value(field.Name)" @onchange="e => _values[field.Name] = e.Value?.ToString()">
+          <option value="" selected="@string.IsNullOrEmpty(Value(field.Name))">@L["ExperimentsNotSet"]</option>
+          @foreach (var choice in field.Choices)
+          {
+            <option value="@choice.Value" selected="@(choice.Value == Value(field.Name))">@(choice.Label ?? choice.Value)</option>
+          }
+        </select>
+      }
+      else
+      {
+        <MudTextField Variant="Variant.Outlined" T="string" Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" Immediate="true" Class="@(field.Class + " mb-2")" />
+      }
+    }
     <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes mb-2" />
     <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PreviewAsync" Disabled="_busy" Class="exp-preview-run">@L["ExperimentsPreviewRun"]</MudButton>
   </MudPaper>
@@ -53,9 +70,7 @@
     private ExperimentPreview? _result;
     private string? _key;
     private string? _subjectId;
-    private string? _country;
-    private string? _platform;
-    private string? _appVersion;
+    private readonly Dictionary<string, string?> _values = new(StringComparer.Ordinal);
     private string? _attributes;
     private string? _error;
     private bool _busy;
@@ -95,10 +110,10 @@
 
             var subject = new ExperimentSubject(_subjectId?.Trim() ?? string.Empty)
             {
-                Country = Blank(_country),
-                Platform = Blank(_platform),
-                AppVersion = Blank(_appVersion),
-                Attributes = ParseAttributes(_attributes),
+                Country = Blank(Value("country")),
+                Platform = Blank(Value("platform")),
+                AppVersion = Blank(Value("appVersion")),
+                Attributes = DeclaredAttributes(),
             };
             _result = await Read.PreviewAsync(_key, subject, default);
         }
@@ -110,6 +125,50 @@
         {
             _busy = false;
         }
+    }
+
+    private string? Value(string name) => _values.GetValueOrDefault(name);
+
+    private sealed record Field(string Name, string Label, string Class, string Id, IReadOnlyList<TargetingAttributeValue> Choices);
+
+    // The three built-in subject fields, then one field for each other attribute of the catalog (spec R-61g).
+    private List<Field> Fields()
+    {
+        var fields = new List<Field>();
+        AddBuiltIn(fields, "country", L["ExperimentsCountry"], "exp-preview-country");
+        AddBuiltIn(fields, "platform", L["ExperimentsPlatform"], "exp-preview-platform");
+        AddBuiltIn(fields, "appVersion", L["ExperimentsAppVersion"], "exp-preview-version");
+        var index = 0;
+        foreach (var attribute in Options.Attributes.Where(a => !AttributeCatalog.IsBuiltIn(a.Name)))
+        {
+            fields.Add(new Field(attribute.Name, attribute.DisplayLabel, "exp-preview-extra exp-preview-extra-" + index, "exp-preview-extra-" + index, AttributeCatalog.Choices(attribute)));
+            index++;
+        }
+
+        return fields;
+    }
+
+    private void AddBuiltIn(List<Field> fields, string name, string label, string cssClass) =>
+        fields.Add(new Field(name, label, cssClass, cssClass + "-select", AttributeCatalog.Choices(AttributeCatalog.Find(Options.Attributes, name))));
+
+    // The fields of the catalog first, then the free lines of "Other attributes", which win on the same name.
+    private Dictionary<string, string> DeclaredAttributes()
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var attribute in Options.Attributes.Where(a => !AttributeCatalog.IsBuiltIn(a.Name)))
+        {
+            if (Blank(Value(attribute.Name)) is { } value)
+            {
+                result[attribute.Name] = value;
+            }
+        }
+
+        foreach (var pair in ParseAttributes(_attributes))
+        {
+            result[pair.Key] = pair.Value;
+        }
+
+        return result;
     }
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

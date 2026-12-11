@@ -1,1 +1,23 @@
 #nullable enable
+ExperimentKit.AdminKit.ExperimentKitAdminOptions.Attributes.get -> System.Collections.Generic.IList<ExperimentKit.AdminKit.TargetingAttributeDefinition!>!
+ExperimentKit.AdminKit.TargetingAttributeDefinition
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Description.get -> string?
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Description.set -> void
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Kind.get -> ExperimentKit.AdminKit.TargetingAttributeKind
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Kind.set -> void
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Label.get -> string?
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Label.set -> void
+ExperimentKit.AdminKit.TargetingAttributeDefinition.MultiValue.get -> bool
+ExperimentKit.AdminKit.TargetingAttributeDefinition.MultiValue.set -> void
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Name.get -> string!
+ExperimentKit.AdminKit.TargetingAttributeDefinition.TargetingAttributeDefinition(string! name, ExperimentKit.AdminKit.TargetingAttributeKind kind = ExperimentKit.AdminKit.TargetingAttributeKind.String) -> void
+ExperimentKit.AdminKit.TargetingAttributeDefinition.Values.get -> System.Collections.Generic.IList<ExperimentKit.AdminKit.TargetingAttributeValue!>!
+ExperimentKit.AdminKit.TargetingAttributeKind
+ExperimentKit.AdminKit.TargetingAttributeKind.Boolean = 3 -> ExperimentKit.AdminKit.TargetingAttributeKind
+ExperimentKit.AdminKit.TargetingAttributeKind.Number = 1 -> ExperimentKit.AdminKit.TargetingAttributeKind
+ExperimentKit.AdminKit.TargetingAttributeKind.String = 0 -> ExperimentKit.AdminKit.TargetingAttributeKind
+ExperimentKit.AdminKit.TargetingAttributeKind.Version = 2 -> ExperimentKit.AdminKit.TargetingAttributeKind
+ExperimentKit.AdminKit.TargetingAttributeValue
+ExperimentKit.AdminKit.TargetingAttributeValue.Label.get -> string?
+ExperimentKit.AdminKit.TargetingAttributeValue.TargetingAttributeValue(string! value, string? label = null) -> void
+ExperimentKit.AdminKit.TargetingAttributeValue.Value.get -> string!

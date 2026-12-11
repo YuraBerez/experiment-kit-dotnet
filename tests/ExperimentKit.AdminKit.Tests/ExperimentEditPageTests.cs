@@ -43,7 +43,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
         var running = Render<ExperimentEditPage>(p => p.Add(x => x.Key, "running-one"));
 
         running.Find(".exp-rule-add").Click();
-        running.Find(".exp-cond-attribute-0-0 input").Input("country");
+        running.Find(".exp-cond-attribute-select-0-0").Change("country");
         running.Find(".exp-cond-values-0-0 input").Input("UA");
 
         Assert.Contains("targeting changed", running.Find(".exp-estimate-targeting").TextContent, StringComparison.Ordinal);
