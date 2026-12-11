@@ -6,6 +6,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
 ### Added
 
 - `ExperimentKitAdminOptions.Attributes`: a catalog of targeting attributes for the AdminKit
