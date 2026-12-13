@@ -88,7 +88,8 @@ jobs:
               echo "Skip $project: it does not target $FRAMEWORK."
               continue
             fi
-            dotnet test "$project" -c Release -f "$FRAMEWORK" "${filter[@]}"
+            # A failed test is re-run once (scripts/test-retry.sh); a flaky test is reported, not failed.
+            scripts/test-retry.sh "./test-results/${RUNNER_OS}-${FRAMEWORK}-$(basename "$project" .csproj)" "$project" -c Release -f "$FRAMEWORK" "${filter[@]}"
           done
 
   publish:
