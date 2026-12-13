@@ -73,6 +73,7 @@ docs/plans/                   work split into pull requests
 docs/guides/                  host guides (usage and setup), one file for each topic
 scripts/check-content.sh      forbidden-content check used by CI
 scripts/check-commits.sh      commit identity check used by CI
+scripts/test-retry.sh         runs dotnet test, re-runs failed tests once (flaky-test policy)
 ```
 
 Add each new package to this layout when it is created.
@@ -85,6 +86,8 @@ Add each new package to this layout when it is created.
 packages). `codeql.yml` runs CodeQL for C# and for the workflows. A `v*` tag runs
 `release.yml`: it tests on Linux, Windows and macOS on both target frameworks and then publishes
 to NuGet. Only a maintainer tags.
+
+Tests run through `scripts/test-retry.sh`: a failed test is re-run once, and a test that passes on the re-run is reported as flaky (job summary), not failed ([CONTRIBUTING](CONTRIBUTING.md#flaky-tests)).
 
 Tests that need Docker (Testcontainers) have the trait `Category=Docker`. Only the Linux runner
 runs them.
