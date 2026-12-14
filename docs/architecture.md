@@ -244,7 +244,7 @@ anonymous call gets `400`.
 ## AdminKit module
 
 - Module ID `experiments`. The package `ExperimentKit.AdminKit` is a Razor class library for `net10.0`. It
-  depends on `AdminKit` 0.4 or 0.5 (`[0.4.0, 0.6.0)`; ADR-0001) and on `ExperimentKit` at the same exact version. The
+  depends on `AdminKit` 0.4, 0.5 or 0.6 (`[0.4.0, 0.7.0)`; ADR-0001) and on `ExperimentKit` at the same exact version. The
   host calls `AddExperimentKitAdmin(o => ...)` on the AdminKit builder, after `AddExperimentKit` and a store.
 - Options (`ExperimentKitAdminOptions`): `UserType` (the user type that gets the tab; the module passes it
   to `AddUserTab`, so AdminKit hides the tab for another type, spec R-61a) and `ResolveSubjectAsync`
