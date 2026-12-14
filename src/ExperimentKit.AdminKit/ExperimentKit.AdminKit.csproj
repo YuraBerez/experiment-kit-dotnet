@@ -15,10 +15,12 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
-  <!-- ADR-0001: AdminKit is the only added package. The range covers 0.4 and 0.5: the module API that this
-       package uses (IAdminModule, AddUserTab, IAdminAuditLog, IAdminAuthorization) is the same in both. -->
+  <!-- ADR-0001: AdminKit is the only added package. The range covers 0.4, 0.5 and 0.6: the module API that this
+       package uses (IAdminModule, AddUserTab, IAdminAuditLog, IAdminAuthorization) is the same in all three.
+       CI sets -p:AdminKitVersion=<x.y.z> to build and test against one exact version of the range. -->
   <ItemGroup>
-    <PackageReference Include="AdminKit" Version="[0.4.0, 0.6.0)" />
+    <PackageReference Include="AdminKit" Version="[0.4.0, 0.7.0)" Condition="'$(AdminKitVersion)' == ''" />
+    <PackageReference Include="AdminKit" Version="$(AdminKitVersion)" Condition="'$(AdminKitVersion)' != ''" />
   </ItemGroup>
 
   <ItemGroup>

@@ -8,7 +8,7 @@ and writes an audit entry.
 ## Requirements
 
 - .NET 10. The package targets `net10.0` only.
-- AdminKit 0.4 or 0.5. The package depends on `AdminKit` `[0.4.0, 0.6.0)`. The tests use 0.4.0.
+- AdminKit 0.4, 0.5 or 0.6. The package depends on `AdminKit` `[0.4.0, 0.7.0)`. CI tests 0.4.0, 0.5.2 and 0.6.0.
 - `ExperimentKit` at the same version as `ExperimentKit.AdminKit`, and a store.
 
 AdminKit 0.5 moves `UseNpgsql` to the package `AdminKit.PostgreSql`. With AdminKit 0.5, add that

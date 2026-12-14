@@ -142,17 +142,16 @@ visible mismatch.
 
 ## `NU1608` and other version warnings
 
-`ExperimentKit.AdminKit` 0.1.0 depends on `AdminKit` `[0.4.0, 0.6.0)`. If your host references
-AdminKit 0.6.0 or later, restore gives:
+`ExperimentKit.AdminKit` 0.2.0 and earlier depend on `AdminKit` `[0.4.0, 0.6.0)`. If your host
+references AdminKit 0.6.0 or later, restore gives:
 
 ```text
 warning NU1608: Detected package version outside of dependency constraint:
-ExperimentKit.AdminKit 0.1.0 requires AdminKit (>= 0.4.0 && < 0.6.0) but version AdminKit 0.6.0 was resolved.
+ExperimentKit.AdminKit 0.2.0 requires AdminKit (>= 0.4.0 && < 0.6.0) but version AdminKit 0.6.0 was resolved.
 ```
 
 With `TreatWarningsAsErrors`, it is an error. Do not suppress it: the module API of AdminKit can
-change in a minor version, and the module can then fail at run time. Use AdminKit 0.4 or 0.5, or
-update to an `ExperimentKit.AdminKit` version that supports your AdminKit version.
+change in a minor version, and the module can then fail at run time. Update to `ExperimentKit.AdminKit` 0.2.1 or later for AdminKit 0.6, or use AdminKit 0.4 or 0.5.
 
 The other ExperimentKit packages depend on the core packages at the exact version (`[0.1.0]`).
 If restore gives `NU1608` or `NU1605` for an `ExperimentKit` package, install all ExperimentKit

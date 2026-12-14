@@ -146,4 +146,10 @@ internal sealed class RecordingModuleBuilder : IAdminModuleBuilder
 
     public IAdminModuleBuilder AddAction<TTarget>(AdminActionDefinition<TTarget> action)
         where TTarget : notnull => this;
+
+#if ADMINKIT_0_6
+    // AdminKit 0.6 added this member to the interface. The module does not call it.
+    public IAdminModuleBuilder AddKeyedDashboardWidget<TComponent>(string key, string title, string permission, int order = 0, AdminWidgetWidth width = default)
+        where TComponent : Microsoft.AspNetCore.Components.IComponent => this;
+#endif
 }

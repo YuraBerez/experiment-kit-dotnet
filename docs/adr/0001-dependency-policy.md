@@ -28,7 +28,7 @@ The assignment code must work in every host without extra packages.
   because AdminKit targets `net10.0` only.
 - **Version range of AdminKit.** AdminKit is before 1.0, so a minor version can break the API. The
   package references a range that spans the minor versions whose module API we checked: now
-  `[0.4.0, 0.6.0)` (0.4 and 0.5). The module uses only `IAdminModule`, `AddUserTab`,
+  `[0.4.0, 0.7.0)` (0.4, 0.5 and 0.6). The module uses only `IAdminModule`, `AddUserTab`,
   `IAdminAuditLog`, `IAdminAuthorization` and the shell components, and these are the same in both. When
   a new AdminKit minor version appears, the maintainer runs the packed-host browser test against it
   (set `EXPERIMENTKIT_TEST_ADMINKIT_VERSION`, and `EXPERIMENTKIT_TEST_ADMINKIT_FEED` for a local pack) and

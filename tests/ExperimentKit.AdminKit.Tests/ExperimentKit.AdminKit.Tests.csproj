@@ -4,6 +4,11 @@
     <TargetFrameworks>net10.0</TargetFrameworks>
   </PropertyGroup>
 
+  <!-- AdminKit 0.6 added a member to IAdminModuleBuilder; the test fake implements it only for 0.6 and later. -->
+  <PropertyGroup Condition="$(AdminKitVersion.StartsWith('0.6.'))">
+    <DefineConstants>$(DefineConstants);ADMINKIT_0_6</DefineConstants>
+  </PropertyGroup>
+
   <!-- The shared framework prunes its own packages from restore. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

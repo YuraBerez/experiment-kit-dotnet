@@ -73,6 +73,27 @@ jobs:
           path: coverage/
           retention-days: 7
 
+  # ExperimentKit.AdminKit supports a range of AdminKit versions (ADR-0001). Each leg builds and tests
+  # the module against one exact version: the service tests and the packed-host browser test (Docker).
+  adminkit-compat:
+    name: adminkit ${{ matrix.adminkit }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        adminkit: ['0.4.0', '0.5.2', '0.6.0']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Service tests
+        run: dotnet test tests/ExperimentKit.AdminKit.Tests -c Release "-p:AdminKitVersion=${{ matrix.adminkit }}"
+      - name: Packed-host browser test
+        env:
+          EXPERIMENTKIT_TEST_ADMINKIT_VERSION: ${{ matrix.adminkit }}
+        run: dotnet test tests/ExperimentKit.AdminKit.Browser.Tests -c Release
+
   content:
     name: content-check
     runs-on: ubuntu-latest
