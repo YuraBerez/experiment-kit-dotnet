@@ -12,6 +12,19 @@ All notable changes are listed here. The format follows
   the re-run is reported as flaky in the job summary and does not fail the job; a test that fails
   again fails the job. Only the failed tests are re-run. Test artifacts are kept for 7 days.
 
+## [0.2.1] - 2026-12-14
+
+### Fixed
+
+- `ExperimentKit.AdminKit` works with AdminKit 0.6.0. The package now depends on `AdminKit`
+  `[0.4.0, 0.7.0)` (0.2.0: `[0.4.0, 0.6.0)`), so a host on AdminKit 0.6.0 restores without `NU1608`.
+  The module registers and its pages work on 0.6.0 (service tests and the packed-host browser test).
+  The public API does not change.
+
+### Changed
+
+- CI: the AdminKit module is tested against AdminKit 0.4.0, 0.5.2 and 0.6.0 (`adminkit-compat` job).
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
