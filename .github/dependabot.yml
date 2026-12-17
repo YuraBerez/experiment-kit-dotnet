@@ -11,6 +11,19 @@ updates:
       # still fails on a vulnerable version.
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # The core package references these at 8.0.x (net8.0) and 10.0.x (net10.0). Dependabot sees
+      # one version for both targets, so the semver-major rule above does not stop an update of the
+      # net8.0 references to 10.x. Change these versions by hand.
+      - dependency-name: "Microsoft.Extensions.*.Abstractions"
+      - dependency-name: "Microsoft.Extensions.Options"
+      # A direct reference only raises the bundled SQLite (ADR-0008). EF Core is built against
+      # SQLitePCLRaw 2.x, so a new major must wait for EF Core.
+      - dependency-name: "SQLitePCLRaw.*"
+        update-types: ["version-update:semver-major"]
+      # These pins only replace vulnerable transitive versions. Keep them on the .NET major of the
+      # EF Core packages that bring them.
+      - dependency-name: "System.Security.Cryptography.*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.AspNetCore.*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.EntityFrameworkCore*"
