@@ -19,7 +19,7 @@
        package uses (IAdminModule, AddUserTab, IAdminAuditLog, IAdminAuthorization) is the same in all three.
        CI sets -p:AdminKitVersion=<x.y.z> to build and test against one exact version of the range. -->
   <ItemGroup>
-    <PackageReference Include="AdminKit" Version="[0.4.0, 0.7.0)" Condition="'$(AdminKitVersion)' == ''" />
+    <PackageReference Include="AdminKit" Version="[0.6.0, 0.7.0)" Condition="'$(AdminKitVersion)' == ''" />
     <PackageReference Include="AdminKit" Version="$(AdminKitVersion)" Condition="'$(AdminKitVersion)' != ''" />
   </ItemGroup>
 
