@@ -20,6 +20,9 @@ updates:
       # Npgsql must stay on the major that the EF Core provider supports.
       - dependency-name: "Npgsql"
         update-types: ["version-update:semver-major"]
+      # ExperimentKit.AdminKit declares a range of AdminKit versions (ADR-0001), and CI tests each
+      # version of the range. Change the range and the CI matrix by hand, together.
+      - dependency-name: "AdminKit"
     groups:
       test-tools:
         patterns: ["coverlet.*", "xunit*", "Microsoft.NET.Test.Sdk", "Testcontainers*", "bunit*", "Microsoft.Playwright*"]
