@@ -50,7 +50,7 @@ for the full list of the items that are not in v1.
 | `ExperimentKit.EntityFrameworkCore.PostgreSql` | You keep the experiments in PostgreSQL. |
 | `ExperimentKit.EntityFrameworkCore.SqlServer` | You keep the experiments in SQL Server 2019 or later, or Azure SQL Database. |
 | `ExperimentKit.EntityFrameworkCore` | Comes with a provider package. You do not install it yourself. |
-| `ExperimentKit.AdminKit` | Operators manage experiments in an AdminKit admin panel (`net10.0`, AdminKit 0.4, 0.5 or 0.6). |
+| `ExperimentKit.AdminKit` | Operators manage experiments in an AdminKit admin panel (`net10.0`, AdminKit 0.4 to 0.6, or 1.x). |
 
 The packages target `net8.0` and `net10.0`. `ExperimentKit.AdminKit` targets `net10.0` only.
 Install all ExperimentKit packages at the same version: the add-on packages require the exact

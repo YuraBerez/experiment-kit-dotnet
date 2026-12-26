@@ -151,7 +151,7 @@ ExperimentKit.AdminKit 0.2.0 requires AdminKit (>= 0.4.0 && < 0.6.0) but version
 ```
 
 With `TreatWarningsAsErrors`, it is an error. Do not suppress it: the module API of AdminKit can
-change in a minor version, and the module can then fail at run time. Update to `ExperimentKit.AdminKit` 0.2.1 or later for AdminKit 0.6, or use AdminKit 0.4 or 0.5.
+change in a minor version, and the module can then fail at run time. Update to `ExperimentKit.AdminKit` 0.2.1 or later for AdminKit 0.6, or 0.2.2 or later for AdminKit 1.x, or use AdminKit 0.4 or 0.5.
 
 The other ExperimentKit packages depend on the core packages at the exact version (`[0.1.0]`).
 If restore gives `NU1608` or `NU1605` for an `ExperimentKit` package, install all ExperimentKit
