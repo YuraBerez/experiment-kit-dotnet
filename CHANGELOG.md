@@ -6,8 +6,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-26
+
+### Fixed
+
+- `ExperimentKit.AdminKit` works with AdminKit 1.x. The package now depends on `AdminKit`
+  `[0.4.0, 2.0.0)` (0.2.1: `[0.4.0, 0.7.0)`), so a host on AdminKit 1.0 or 1.1 restores without
+  `NU1608`. The module registers and its pages work on 1.0.0 and 1.1.0 (service tests and the
+  packed-host browser test). The module code and the public API do not change.
+
 ### Changed
 
+- CI: the AdminKit module is also tested against AdminKit 1.0.0 and 1.1.0 (`adminkit-compat` job).
 - CI: a failed test is re-run once (`scripts/test-retry.sh`, xUnit on VSTest). A test that passes on
   the re-run is reported as flaky in the job summary and does not fail the job; a test that fails
   again fails the job. Only the failed tests are re-run. Test artifacts are kept for 7 days.

@@ -5,7 +5,7 @@
   </PropertyGroup>
 
   <!-- AdminKit 0.6 added a member to IAdminModuleBuilder; the test fake implements it only for 0.6 and later. -->
-  <PropertyGroup Condition="$(AdminKitVersion.StartsWith('0.6.'))">
+  <PropertyGroup Condition="$(AdminKitVersion.StartsWith('0.6.')) Or $(AdminKitVersion.StartsWith('1.'))">
     <DefineConstants>$(DefineConstants);ADMINKIT_0_6</DefineConstants>
   </PropertyGroup>
 
