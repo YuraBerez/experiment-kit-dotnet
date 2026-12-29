@@ -39,6 +39,8 @@ scripts/test-retry.sh ./test-results ExperimentKit.slnx -c Release
   members to the `PublicAPI.Unshipped.txt` file of that project. Use the code fix "Add to the
   public API" in your IDE, or copy the symbol from the error message. A release moves the lines
   to `PublicAPI.Shipped.txt`.
+- A change to the public API, the wire or storage contracts or a dependency range follows the
+  [1.x compatibility policy](docs/adr/0010-1x-compatibility-policy.md). Name the rule in the pull request.
 - Do not change the assignment hash or its test vectors (ADR-0003).
 - Samples use neutral placeholders such as `com.example.app`, `checkout-button-color` and
   `user-42`.

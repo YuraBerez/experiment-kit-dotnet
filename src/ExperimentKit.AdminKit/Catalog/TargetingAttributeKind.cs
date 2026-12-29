@@ -2,7 +2,7 @@ namespace ExperimentKit.AdminKit;
 
 /// <summary>
 /// The kind of a targeting attribute. The editor of the module uses it to offer the operators that
-/// are valid for the attribute (spec R-61f).
+/// are valid for the attribute (spec R-61f). More values can be added in a minor release.
 /// </summary>
 public enum TargetingAttributeKind
 {

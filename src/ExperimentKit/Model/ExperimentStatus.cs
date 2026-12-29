@@ -1,6 +1,6 @@
 namespace ExperimentKit;
 
-/// <summary>The lifecycle status of an experiment.</summary>
+/// <summary>The lifecycle status of an experiment. More values can be added in a minor release.</summary>
 public enum ExperimentStatus
 {
     /// <summary>The experiment is not started. Only forced variants apply.</summary>

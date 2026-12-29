@@ -192,15 +192,27 @@ public sealed class EndpointTests
     }
 
     [Fact]
-    public async Task S_API_7_single_body_of_an_assigned_subject_has_the_list_fields_and_in_experiment()
+    public async Task S_API_7_golden_single_body_for_a_subject_that_is_in_the_experiment()
     {
         await using var host = await EndpointHost.StartAsync(seed: SharedExample.Running());
 
         using var response = await host.Client.SendAsync(EndpointHost.Get($"/experiments/assignments/{Key}?track=false"));
 
-        Assert.Equal(
-            """{"experiment":"checkout-button-color","variant":"control","payload":{"color":"blue"},"reason":"assigned","inExperiment":true,"deduplicationKey":"checkout-button-color:1:control:user-42"}""",
-            await response.Content.ReadAsStringAsync());
+        Assert.Equal(Golden.Read("assignment-in-experiment.json"), await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task S_API_7_golden_single_body_for_a_forced_subject()
+    {
+        var experiment = SharedExample.Running() with
+        {
+            ForcedVariants = new Dictionary<string, string> { ["user-42"] = "green" },
+        };
+        await using var host = await EndpointHost.StartAsync(seed: experiment);
+
+        using var response = await host.Client.SendAsync(EndpointHost.Get($"/experiments/assignments/{Key}?track=false"));
+
+        Assert.Equal(Golden.Read("assignment-forced.json"), await response.Content.ReadAsStringAsync());
     }
 
     [Theory]

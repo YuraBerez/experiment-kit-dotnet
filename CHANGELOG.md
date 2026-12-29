@@ -14,6 +14,8 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- Docs: ADR-0010 states the compatibility policy of 1.x (public API, wire and storage contracts,
+  dependency ranges, deprecation and CHANGELOG markers).
 - `ExperimentKit.AdminKit`: the experiment editor is rebuilt on the AdminKit form components. The page has
   the sections General, Traffic, Variants, Targeting and Change note (`AdminFormSection`). Traffic and
   variant weights are typed in percent (two decimals) and stored as basis points; the page shows the

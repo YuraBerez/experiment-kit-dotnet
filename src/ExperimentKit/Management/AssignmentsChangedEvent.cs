@@ -1,6 +1,6 @@
 namespace ExperimentKit;
 
-/// <summary>The kind of a management write (spec R-52d).</summary>
+/// <summary>The kind of a management write (spec R-52d). More values can be added in a minor release.</summary>
 public enum AssignmentsChangeKind
 {
     /// <summary>An experiment was created.</summary>

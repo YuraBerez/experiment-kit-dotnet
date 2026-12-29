@@ -1,6 +1,6 @@
 namespace ExperimentKit;
 
-/// <summary>The operator of a targeting condition.</summary>
+/// <summary>The operator of a targeting condition. More values can be added in a minor release.</summary>
 public enum TargetingOperator
 {
     /// <summary>The attribute value is equal to one of the values (1 to 500 values, ordinal, without case).</summary>

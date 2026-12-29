@@ -186,8 +186,9 @@ attribute that is not in the catalog ("Custom...").
 | [Troubleshooting](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/troubleshooting.md) | Fix common problems |
 
 The design is in [docs/spec.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/spec.md),
-[docs/architecture.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/architecture.md)
-and the [ADRs](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/adr/README.md).
+[docs/architecture.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/architecture.md),
+the [ADRs](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/adr/README.md) and the
+[1.x compatibility policy](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/adr/0010-1x-compatibility-policy.md).
 
 ## Contributing
 

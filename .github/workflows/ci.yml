@@ -81,6 +81,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Fixed list (ADR-0010): the floor and the newest released AdminKit minor version. Add a new
+        # minor version here in the first release after it ships.
         adminkit: ['1.0.0', '1.1.0']
     steps:
       - uses: actions/checkout@v7
