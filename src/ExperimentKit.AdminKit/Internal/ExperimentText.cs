@@ -8,8 +8,8 @@ namespace ExperimentKit.AdminKit.Internal;
 internal static class ExperimentText
 {
     /// <summary>
-    /// The style of a native select. The module ships no stylesheet (the shell loads only the AdminKit
-    /// one), so the border and the colours come from the MudBlazor theme variables.
+    /// The style of a native select on the pages that still use one. The module ships no stylesheet (the shell
+    /// loads only the AdminKit one), so the border and the colours come from the MudBlazor theme variables.
     /// </summary>
     public const string SelectStyle = "border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; padding: 8px 12px; min-height: 40px; max-width: 100%; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); font: inherit";
 
@@ -42,6 +42,10 @@ internal static class ExperimentText
 
     /// <summary>True when the exception means that the experiment changed since the page read it.</summary>
     public static bool IsConflict(Exception exception) => exception is ExperimentConcurrencyException or ExperimentNotFoundException;
+
+    /// <summary>The operator name as the localized text, for example <c>In</c> as "is one of".</summary>
+    public static string Operator(TargetingOperator op, IStringLocalizer localizer) =>
+        localizer["ExperimentsOperator" + op];
 
     /// <summary>The status name as the localized label.</summary>
     public static string Status(ExperimentStatus status, IStringLocalizer localizer) =>

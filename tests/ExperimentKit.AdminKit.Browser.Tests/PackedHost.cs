@@ -22,11 +22,11 @@ public sealed class PackedHost : IAsyncLifetime
 
     private readonly string work = Path.Combine(Path.GetTempPath(), "experimentkit-package-test-" + Guid.NewGuid().ToString("N"));
 
-    // The AdminKit version of the host. Default 0.4.0 from nuget.org. Set EXPERIMENTKIT_TEST_ADMINKIT_VERSION to
+    // The AdminKit version of the host. Default 1.1.0 from nuget.org. Set EXPERIMENTKIT_TEST_ADMINKIT_VERSION to
     // test another version of the supported range; set EXPERIMENTKIT_TEST_ADMINKIT_FEED to a folder with
     // locally packed AdminKit packages when that version is not on nuget.org yet. From 0.5 the database
     // provider is its own package, so the host also references AdminKit.PostgreSql.
-    private static readonly string AdminKitVersion = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_VERSION") is { Length: > 0 } v ? v : "0.4.0";
+    private static readonly string AdminKitVersion = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_VERSION") is { Length: > 0 } v ? v : "1.1.0";
 
     private static readonly string? AdminKitFeed = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_FEED") is { Length: > 0 } f ? f : null;
 

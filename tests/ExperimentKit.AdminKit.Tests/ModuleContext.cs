@@ -33,10 +33,46 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddMudServices();
         Services.AddSupplyValueFromQueryProvider();
+        // The real host registers the confirm dialog with AddAdminKit; its constructor is not public.
+        Services.AddScoped(sp => (global::AdminKit.Components.AdminConfirmDialog)Activator.CreateInstance(
+            typeof(global::AdminKit.Components.AdminConfirmDialog),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
+            null,
+            [sp.GetRequiredService<MudBlazor.IDialogService>(), sp.GetRequiredService(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>).MakeGenericType(typeof(global::AdminKit.Components.AdminConfirmDialog).Assembly.GetType("AdminKit.AdminKitStrings")!))],
+            null)!);
         Services.AddLocalization();
         Services.AddOptions<AdminKitOptions>();
         Services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
     }
+
+    /// <summary>The dialog host of MudBlazor.</summary>
+    internal IRenderedComponent<MudBlazor.MudDialogProvider> Dialogs { get; private set; } = null!;
+
+    /// <summary>The popover host of MudBlazor: the open list of a select renders here, not inside the page.</summary>
+    internal IRenderedComponent<MudBlazor.MudPopoverProvider> Popover { get; private set; } = null!;
+
+    /// <summary>Picks the item with this text in the select that the selector finds (opens the list, then clicks the item).</summary>
+    internal void Pick<T>(IRenderedComponent<T> page, string selector, string text)
+        where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        page.Find(selector).MouseDown();
+        Popover.WaitForAssertion(() => Assert.NotEmpty(Popover.FindAll(".mud-list-item")));
+        Popover.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == text).Click();
+    }
+
+    /// <summary>The texts of the items of the select that the selector finds (opens the list and reads it; the list stays open).</summary>
+    internal string[] Items<T>(IRenderedComponent<T> page, string selector)
+        where T : Microsoft.AspNetCore.Components.IComponent
+    {
+        page.Find(selector).MouseDown();
+        Popover.WaitForAssertion(() => Assert.NotEmpty(Popover.FindAll(".mud-list-item")));
+        var items = Popover.FindAll(".mud-list-item").Select(i => i.TextContent.Trim()).ToArray();
+        return items;
+    }
+
+    /// <summary>Clicks the primary button of the save bar.</summary>
+    internal static void Save<T>(IRenderedComponent<T> page)
+        where T : Microsoft.AspNetCore.Components.IComponent => page.Find(".exp-save-bar button").Click();
 
     internal void Start(string[] permissions, IEnumerable<Experiment>? seed = null, bool notifier = false, Action<ExperimentKitAdminOptions>? configure = null)
     {
@@ -56,6 +92,8 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
         Services.AddScoped<ExperimentReadService>();
         Services.AddScoped<ExperimentAdminService>();
         Services.AddScoped<ForcedVariantService>();
+        Popover = Render<MudBlazor.MudPopoverProvider>();
+        Dialogs = Render<MudBlazor.MudDialogProvider>();
     }
 
     /// <summary>Reads an experiment from the store (a helper, so a test does not block on a task).</summary>

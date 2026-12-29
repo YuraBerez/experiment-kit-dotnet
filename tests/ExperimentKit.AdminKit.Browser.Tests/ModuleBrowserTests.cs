@@ -61,22 +61,43 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
             await OpenAsync(page, origin + "/admin/experiments/edit/checkout-button-color", ".exp-form");
             Assert.True(await page.Locator(".adminkit-page .mud-input-outlined").CountAsync() > 0, "The style check must see text fields.");
             found.AddRange(await StyleProblemsAsync(page, "edit"));
-            await page.FillAsync(".exp-variant-weight-0 input", "2000");
-            await page.FillAsync(".exp-variant-weight-1 input", "8000");
+            found.AddRange(await EditLayoutProblemsAsync(page, "edit"));
+            await page.FillAsync(".exp-variant-weight-0 input", "20");
+            await page.FillAsync(".exp-variant-weight-1 input", "80");
             await page.Locator(".exp-estimate-moved").WaitForAsync();
             found.AddRange(await StyleProblemsAsync(page, "edit with the estimate"));
 
+            // A weight sum below 100 % shows the message and a disabled Save with its reason (S-ADM-22).
+            await page.FillAsync(".exp-variant-weight-1 input", "70");
+            await page.Locator(".exp-weights-error").WaitForAsync();
+            Assert.True(await page.Locator(".exp-save-bar button").First.IsDisabledAsync(), "Save must be disabled while the weights do not add up to 100 %.");
+            Assert.Contains("add up to 90 %", await page.Locator(".exp-save-bar").InnerTextAsync(), StringComparison.Ordinal);
+            found.AddRange(await StyleProblemsAsync(page, "edit with the weight message"));
+            await page.FillAsync(".exp-variant-weight-1 input", "80");
+
             // The rule editor with the attribute catalog (S-ADM-18, S-ADM-21): lists, then a custom name with the warning.
-            await page.ClickAsync(".exp-rule-add");
-            await page.SelectOptionAsync(".exp-cond-attribute-select-0-0", "plan");
+            await page.ClickAsync(".exp-rule-add button");
+            await PickAsync(page, ".exp-cond-attribute-select-0-0", "Plan");
             await page.Locator(".exp-cond-choices-0-0").WaitForAsync();
-            await page.SelectOptionAsync(".exp-cond-choices-0-0", ["pro"]);
-            Assert.Equal(4, await page.Locator(".exp-cond-operator-0-0 option").CountAsync());
+            await PickAsync(page, ".exp-cond-choices-0-0", "Pro");
+            await page.Keyboard.PressAsync("Escape");
+            await page.Locator(".exp-cond-operator-0-0 .mud-input").First.ClickAsync();
+            await page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = "is not set" }).WaitForAsync();
+            Assert.Equal(4, await page.Locator(".mud-popover-open .mud-list:has(.mud-list-item:has-text('is not set')) .mud-list-item").CountAsync());
+            await page.Keyboard.PressAsync("Escape");
             found.AddRange(await StyleProblemsAsync(page, "edit with a list condition"));
-            await page.SelectOptionAsync(".exp-cond-attribute-select-0-0", string.Empty);
+            await PickAsync(page, ".exp-cond-attribute-select-0-0", "Custom...");
             await page.FillAsync(".exp-cond-attribute-0-0 input", "loyalty");
             await page.Locator(".exp-cond-unknown").WaitForAsync();
             found.AddRange(await StyleProblemsAsync(page, "edit with the unknown attribute warning"));
+            found.AddRange(await EditLayoutProblemsAsync(page, "edit with a rule"));
+
+            // Leaving a changed form asks first (S-ADM-22).
+            await page.Locator(".exp-back a, .exp-back button").First.ClickAsync();
+            await page.Locator(".mud-dialog").WaitForAsync();
+            await page.Locator(".mud-dialog button", new PageLocatorOptions { HasText = "Stay" }).ClickAsync();
+            await page.Locator(".mud-dialog").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
+            Assert.Contains("/experiments/edit/", page.Url, StringComparison.Ordinal);
 
             // The create page.
             await OpenAsync(page, origin + "/admin/experiments/new", ".exp-form");
@@ -121,6 +142,13 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
         Assert.Contains("experiments.forced.set:attempted", audit, StringComparison.Ordinal);
         Assert.Contains("release check", audit, StringComparison.Ordinal);
         Assert.Contains("support case 17", audit, StringComparison.Ordinal);
+    }
+
+    // Opens the MudSelect that the selector finds and clicks the item with this text.
+    private static async Task PickAsync(IPage page, string selector, string text)
+    {
+        await page.Locator(selector + " .mud-input").First.ClickAsync();
+        await page.Locator(".mud-popover-open .mud-list-item", new PageLocatorOptions { HasText = text }).First.ClickAsync();
     }
 
     private static async Task OpenAsync(IPage page, string url, string ready)
@@ -190,6 +218,46 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
 
         return found;
     }
+
+    private static async Task<List<string>> EditLayoutProblemsAsync(IPage page, string state)
+    {
+        var found = new List<string>();
+        foreach (var width in new[] { 360, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, 800);
+            await page.WaitForTimeoutAsync(400);
+            found.AddRange((await page.EvaluateAsync<string[]>(EditLayoutProblems)).Select(p => $"{state} {width}px: {p}"));
+        }
+
+        return found;
+    }
+
+    // The layout rules of the editor: the section title does not overlap the first field label, a remove button
+    // is as tall as the field beside it (wide screens), and the save button text has 4.5:1 contrast.
+    private const string EditLayoutProblems = """
+        () => {
+          const problems = [];
+          const rect = el => el.getBoundingClientRect();
+          const firstLabel = document.querySelector('.exp-variant-key-0 label');
+          const title = [...document.querySelectorAll('.exp-form .adminkit-form-section-title')].find(t => t.textContent.trim() === 'Variants');
+          if (title && firstLabel && rect(title).bottom > rect(firstLabel).top + 1) problems.push('the Variants title overlaps the first label');
+          const remove = document.querySelector('.exp-variant-remove-0');
+          const field = document.querySelector('.exp-variant-key-0 .mud-input-control-input-container');
+          if (remove && field && window.innerWidth >= 960 && Math.abs(rect(remove).height - rect(field).height) > 8) problems.push('the remove button and the field differ in height');
+          const save = document.querySelector('.exp-save-bar button');
+          if (save && !save.disabled) {
+            const parse = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+            const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+            const s = getComputedStyle(save);
+            const a = lum(parse(s.color)), b = lum(parse(s.backgroundColor));
+            const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+            if (ratio < 4.5) problems.push('the save button contrast is ' + ratio.toFixed(2));
+          }
+          const add = document.querySelector('.exp-rule-add');
+          if (add && add.closest('.exp-rule-edit')) problems.push('Add rule sits inside a rule card');
+          return problems;
+        }
+        """;
 
     // Returns the style problems of the page; an empty list is a pass.
     private const string StyleProblems = """

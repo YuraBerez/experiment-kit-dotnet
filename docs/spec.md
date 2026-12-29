@@ -437,6 +437,12 @@ its own events and calculates the metrics.
 - R-61. `ExperimentKit.AdminKit` registers one AdminKit module with these pages: list (filter by
   status), create, edit, details with status actions, forced variants, and a preview tool
   (R-46). The details page also has the Apply now action when a notifier is registered (R-61d).
+- R-61h. **Editor layout.** The create and edit page has the sections General, Traffic, Variants,
+  Targeting and Change note. The traffic and the variant weights are typed in percent (two
+  decimals) and stored as basis points. The page shows the total of the weights and says so when
+  it is not 100 %. A rule is a card with a title, and the cards are joined by "or". Save is
+  disabled with a text that gives the reason while the form cannot save. A form with unsaved
+  changes asks before the admin leaves it.
 - R-61a. **User tab.** The module adds a tab "Experiments" to the user detail page of AdminKit
   with `AddUserTab<TComponent>` (AdminKit 0.4.0, `docs/modules.md` rule 9; the component gets
   `AdminUserRef User`). The tab shows when the admin has `experiments.read` and, if the option
@@ -1002,6 +1008,13 @@ traffic 10000, no targeting, status `Running`.
 - **S-ADM-21 (browser).** Given the packed module in an AdminKit host with a catalog, when the
   admin opens the edit page, then the stylesheet loads, the selects have a border or a
   background, and the page has no horizontal scroll at 360 and 1280 pixels.
+- **S-ADM-22 (editor layout).** Given a draft experiment, when the admin opens the edit page,
+  then the sections show, the weights show in percent, and the total chip reads "Total 100 %".
+  When the admin types weights that add up to 90 %, then the total reads "Total 90 %", a message
+  says the weights do not add up to 100 %, and Save is disabled with that reason. When the admin
+  picks "Split evenly", the weights add up to 100 % again. When the admin changes a field and
+  follows a link, a confirm dialog asks to stay or leave. A new rule shows as a card "Rule 1" and
+  the second rule has an "or" divider before it.
 
 ## 6. Requirement to scenario map
 
@@ -1078,6 +1091,7 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-59 | S-API-1, S-API-6, S-API-8 |
 | R-60 | S-API-7 |
 | R-61 | S-ADM-5, S-ADM-15 |
+| R-61h | S-ADM-22 |
 | R-61a | S-ADM-7 |
 | R-61b | S-ADM-8, S-ADM-9, S-ADM-12, S-ADM-15 |
 | R-61c | S-ADM-14 |

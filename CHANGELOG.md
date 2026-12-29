@@ -6,6 +6,26 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Breaking
+
+- `ExperimentKit.AdminKit` depends on `AdminKit` `[1.0.0, 2.0.0)` (was `[0.4.0, 2.0.0)`), because the editor
+  uses the form components of AdminKit 1.0. A host on AdminKit 0.4 to 0.6 stays on `ExperimentKit.AdminKit`
+  0.2.2. The public API does not change. The next release is 0.3.0, not a patch release.
+
+### Changed
+
+- `ExperimentKit.AdminKit`: the experiment editor is rebuilt on the AdminKit form components. The page has
+  the sections General, Traffic, Variants, Targeting and Change note (`AdminFormSection`). Traffic and
+  variant weights are typed in percent (two decimals) and stored as basis points; the page shows the
+  total of the weights, a message when it is not 100 %, and a "Split evenly" button. Variant rows are
+  aligned, with an icon button to remove a variant. A targeting rule is a card with a title, cards are
+  joined by "or", and "Add rule" has its own line. The attribute, operator and value controls are
+  `MudSelect` lists, and the operators show as text ("is one of"). The save bar (`AdminFormActions`) is
+  sticky, gives the reason while Save is disabled, and shows a save error right above it. A form with
+  unsaved changes asks before the admin leaves it. The details page shows a weight as "20 %" only.
+- CI: the `adminkit-compat` job tests AdminKit 1.0.0 and 1.1.0; the packed-host browser test checks the
+  editor layout, the weight message and the unsaved-changes dialog at 360 and 1280 pixels.
+
 ## [0.2.2] - 2026-12-26
 
 ### Fixed

@@ -8,18 +8,15 @@ and writes an audit entry.
 ## Requirements
 
 - .NET 10. The package targets `net10.0` only.
-- AdminKit 0.4 to 0.6, or 1.x. The package depends on `AdminKit` `[0.4.0, 2.0.0)`. CI tests 0.4.0, 0.5.2, 0.6.0, 1.0.0 and 1.1.0.
+- AdminKit 1.x. The package depends on `AdminKit` `[1.0.0, 2.0.0)`. CI tests 1.0.0 and 1.1.0.
 - `ExperimentKit` at the same version as `ExperimentKit.AdminKit`, and a store.
-
-AdminKit 0.5 moves `UseNpgsql` to the package `AdminKit.PostgreSql`. With AdminKit 0.5, add that
-package too (see the AdminKit changelog).
 
 ## 1. Install
 
 ```bash
 dotnet add package ExperimentKit.AdminKit --version 0.1.0
 dotnet add package ExperimentKit.EntityFrameworkCore.PostgreSql --version 0.1.0
-dotnet add package AdminKit --version 0.4.0
+dotnet add package AdminKit --version 1.1.0
 ```
 
 ## 2. Set `RequiresAspNetWebAssets`

@@ -23,36 +23,41 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         return Render<ExperimentEditPage>(p => p.Add(x => x.Key, "checkout-button-color"));
     }
 
-    private static string[] Options(IRenderedComponent<ExperimentEditPage> page, string selector) =>
-        [.. page.FindAll(selector + " option").Select(o => o.TextContent)];
+    private string[] Options(IRenderedComponent<ExperimentEditPage> page, string selector) => Items(page, selector);
 
-    private static string[] OperatorValues(IRenderedComponent<ExperimentEditPage> page) =>
-        [.. page.FindAll(".exp-cond-operator-0-0 option").Select(o => o.GetAttribute("value")!)];
+    private string[] OperatorTexts(IRenderedComponent<ExperimentEditPage> page) => Items(page, ".exp-cond-operator-0-0");
 
     [Fact]
     public void S_ADM_18_A_new_condition_starts_on_the_first_catalog_attribute_and_lists_the_catalog_and_custom()
     {
         var page = Open();
 
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
         Assert.Equal(["Country", "Platform", "App version", "Plan", "beta", "tier", "Custom..."], Options(page, ".exp-cond-attribute-select-0-0"));
-        Assert.Equal(["In", "NotIn", "Exists", "NotExists"], OperatorValues(page));
         Assert.Empty(page.FindAll(".exp-cond-unknown"));
+    }
+
+    [Fact]
+    public void S_ADM_18_The_operators_show_as_localized_text_not_the_enum_name()
+    {
+        var page = Open();
+        page.Find(".exp-rule-add button").Click();
+
+        Assert.Equal(["is one of", "is not one of", "is set", "is not set"], OperatorTexts(page));
     }
 
     [Fact]
     public void S_ADM_18_A_list_attribute_shows_its_values_and_saves_the_chosen_value()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
-        page.Find(".exp-cond-attribute-select-0-0").Change("plan");
+        Pick(page, ".exp-cond-attribute-select-0-0", "Plan");
 
-        Assert.Equal(["free", "Pro"], Options(page, ".exp-cond-choices-0-0"));
         Assert.Empty(page.FindAll(".exp-cond-values-0-0"));
-        page.Find(".exp-cond-choices-0-0").Change(Pro);
-        page.Find(".exp-save").Click();
+        Pick(page, ".exp-cond-choices-0-0", "Pro");
+        Save(page);
 
         page.WaitForAssertion(() =>
         {
@@ -65,14 +70,24 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
     }
 
     [Fact]
+    public void S_ADM_18_A_list_attribute_offers_its_values()
+    {
+        var page = Open();
+        page.Find(".exp-rule-add button").Click();
+        Pick(page, ".exp-cond-attribute-select-0-0", "Plan");
+
+        Assert.Equal(["free", "Pro"], Options(page, ".exp-cond-choices-0-0"));
+    }
+
+    [Fact]
     public void S_ADM_18_A_version_attribute_has_the_version_operators_and_a_text_value()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
-        page.Find(".exp-cond-attribute-select-0-0").Change("appVersion");
+        Pick(page, ".exp-cond-attribute-select-0-0", "App version");
 
-        Assert.Equal(["VersionAtLeast", "VersionBelow", "Exists", "NotExists"], OperatorValues(page));
+        Assert.Equal(["version is at least", "version is below", "is set", "is not set"], OperatorTexts(page));
         Assert.Single(page.FindAll(".exp-cond-values-0-0 input"));
         Assert.Empty(page.FindAll(".exp-cond-choices-0-0"));
     }
@@ -81,9 +96,9 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
     public void S_ADM_18_A_boolean_attribute_offers_true_and_false()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
-        page.Find(".exp-cond-attribute-select-0-0").Change("beta");
+        Pick(page, ".exp-cond-attribute-select-0-0", "beta");
 
         Assert.Equal(["true", "false"], Options(page, ".exp-cond-choices-0-0"));
     }
@@ -92,15 +107,16 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
     public void S_ADM_18_A_single_value_attribute_shows_a_single_choice_and_a_free_attribute_shows_text()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
-        page.Find(".exp-cond-attribute-select-0-0").Change("tier");
-        Assert.False(page.Find(".exp-cond-choices-0-0").HasAttribute("multiple"));
+        Pick(page, ".exp-cond-attribute-select-0-0", "tier");
+        Assert.Equal(["Select a value", "a", "b"], Options(page, ".exp-cond-choices-0-0"));
+        Assert.Empty(page.FindAll(".exp-cond-choices-0-0 .mud-checkbox"));
 
-        page.Find(".exp-cond-attribute-select-0-0").Change("plan");
-        Assert.True(page.Find(".exp-cond-choices-0-0").HasAttribute("multiple"));
+        Pick(page, ".exp-cond-attribute-select-0-0", "Plan");
+        Assert.NotEmpty(page.FindAll(".exp-cond-choices-0-0.mud-select"));
 
-        page.Find(".exp-cond-attribute-select-0-0").Change("country");
+        Pick(page, ".exp-cond-attribute-select-0-0", "Country");
         Assert.Single(page.FindAll(".exp-cond-values-0-0 input"));
     }
 
@@ -108,14 +124,14 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
     public void S_ADM_18_Exists_shows_no_value_and_clears_it()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
-        page.Find(".exp-cond-attribute-select-0-0").Change("country");
+        page.Find(".exp-rule-add button").Click();
+        Pick(page, ".exp-cond-attribute-select-0-0", "Country");
         page.Find(".exp-cond-values-0-0 input").Input("UA");
 
-        page.Find(".exp-cond-operator-0-0").Change("Exists");
+        Pick(page, ".exp-cond-operator-0-0", "is set");
 
         Assert.Empty(page.FindAll(".exp-cond-values-0-0"));
-        page.Find(".exp-save").Click();
+        Save(page);
         page.WaitForAssertion(() => Assert.Empty(Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values));
     }
 
@@ -123,15 +139,15 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
     public void S_ADM_18_Custom_keeps_the_free_text_and_an_unknown_name_shows_a_warning_that_does_not_block_the_save()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
-        page.Find(".exp-cond-attribute-select-0-0").Change(string.Empty);
-        Assert.Equal(8, page.FindAll(".exp-cond-operator-0-0 option").Count);
+        Pick(page, ".exp-cond-attribute-select-0-0", "Custom...");
+        Assert.Equal(8, OperatorTexts(page).Length);
         page.Find(".exp-cond-attribute-0-0 input").Input("loyalty");
         page.Find(".exp-cond-values-0-0 input").Input("gold");
 
         Assert.Contains("loyalty", page.Find(".exp-cond-unknown").TextContent, StringComparison.Ordinal);
-        page.Find(".exp-save").Click();
+        Save(page);
         page.WaitForAssertion(() => Assert.Equal("loyalty", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Attribute));
 
         page.Find(".exp-cond-attribute-0-0 input").Input("plan");
@@ -153,11 +169,11 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         Assert.Contains("legacy-flag", page.Find(".exp-cond-unknown").TextContent, StringComparison.Ordinal);
         Assert.Single(page.FindAll(".exp-cond-unknown"));
         Assert.Equal(["iOS", "Android", "Web", "tv"], Options(page, ".exp-cond-choices-0-1"));
-        Assert.Equal(["ios", "tv"], [.. page.FindAll(".exp-cond-choices-0-1 option").Where(o => o.HasAttribute("selected")).Select(o => o.GetAttribute("value")!)]);
-        Assert.Contains("In", page.FindAll(".exp-cond-operator-0-2 option").Select(o => o.GetAttribute("value")));
-        Assert.Contains("VersionAtLeast", page.FindAll(".exp-cond-operator-0-2 option").Select(o => o.GetAttribute("value")));
+        Assert.Contains("is one of", OperatorTexts(page));
+        Assert.Contains("is one of", Items(page, ".exp-cond-operator-0-2"));
+        Assert.Contains("version is at least", Items(page, ".exp-cond-operator-0-2"));
 
-        page.Find(".exp-save").Click();
+        Save(page);
 
         page.WaitForAssertion(() => Assert.Equal(4, Stored()!.Version));
         var saved = Assert.Single(Stored()!.Targeting).Conditions;
@@ -172,7 +188,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         Start(["experiments.read", "experiments.edit"], [Seeds.Make()], configure: o => o.Attributes.Clear());
         var page = Render<ExperimentEditPage>(p => p.Add(x => x.Key, "checkout-button-color"));
 
-        page.Find(".exp-rule-add").Click();
+        page.Find(".exp-rule-add button").Click();
 
         Assert.Equal(["Custom..."], Options(page, ".exp-cond-attribute-select-0-0"));
         Assert.Single(page.FindAll(".exp-cond-attribute-0-0 input"));
@@ -182,18 +198,16 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
     public void S_ADM_18_A_single_choice_list_starts_on_a_placeholder_and_a_save_without_a_choice_shows_the_validation_error()
     {
         var page = Open();
-        page.Find(".exp-rule-add").Click();
-        page.Find(".exp-cond-attribute-select-0-0").Change("tier");
+        page.Find(".exp-rule-add button").Click();
+        Pick(page, ".exp-cond-attribute-select-0-0", "tier");
 
-        Assert.Equal(["Select a value", "a", "b"], Options(page, ".exp-cond-choices-0-0"));
-        Assert.True(page.Find(".exp-cond-choices-0-0 option").HasAttribute("selected"));
-        page.Find(".exp-save").Click();
+        Save(page);
 
         page.WaitForAssertion(() => Assert.Contains("needs 1 to 500 values", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
         Assert.Empty(Stored()!.Targeting);
 
-        page.Find(".exp-cond-choices-0-0").Change("b");
-        page.Find(".exp-save").Click();
+        Pick(page, ".exp-cond-choices-0-0", "b");
+        Save(page);
         page.WaitForAssertion(() => Assert.Equal("b", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values[0]));
     }
 }

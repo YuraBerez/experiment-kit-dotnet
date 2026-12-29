@@ -5,7 +5,9 @@
 @using global::AdminKit.Components
 @using ExperimentKit.AdminKit.Internal
 @using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
 @using Microsoft.Extensions.Localization
 @using MudBlazor
 @namespace ExperimentKit.AdminKit.Pages
@@ -15,131 +17,203 @@
 @inject ExperimentAdminService Admin
 @inject ExperimentKitAdminOptions Options
 @inject NavigationManager Navigation
+@inject AdminConfirmDialog Confirm
 @inject IStringLocalizer<ExperimentsStrings> L
 @* The create and edit page (spec R-61). For a Running or Paused experiment it shows the estimate of the
    change before the save (spec R-46a, R-64). Forced variants have their own page. *@
 <AdminPage Title="@(_creating ? L["ExperimentsCreate"] : L["ExperimentsEdit"])">
   <Actions>
-    <MudButton Href="@(_creating ? "experiments" : "experiments/view/" + Uri.EscapeDataString(Key ?? string.Empty))" Variant="Variant.Outlined" Class="exp-back">@L["ExperimentsBack"]</MudButton>
+    <span class="exp-back"><AdminButton Href="@BackHref">@L["ExperimentsBack"]</AdminButton></span>
   </Actions>
   <ChildContent>
-    @if (_error is not null)
+    @if (_form is null && _error is not null)
     {
       <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
     }
 
     @if (_form is { } form)
     {
-      <MudPaper Outlined="true" Class="pa-3 mb-3 exp-form">
-        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Key" Label="@L["ExperimentsColKey"]" MaxLength="64" Disabled="@(!_creating)" Immediate="true" Class="exp-field-key mb-2" />
-        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Name" Label="@L["ExperimentsColName"]" MaxLength="200" Immediate="true" Class="exp-field-name mb-2" />
-        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Description" Label="@L["ExperimentsDescription"]" Lines="2" MaxLength="2000" Immediate="true" Class="exp-field-description mb-2" />
-        <MudTextField Variant="Variant.Outlined" T="int" @bind-Value="form.TrafficBasisPoints" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsTrafficLabel"]" Immediate="true"
-                      HelperText="@ExperimentText.BasisPoints(form.TrafficBasisPoints)" Class="exp-field-traffic mb-2" />
+      <NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" ConfirmExternalNavigation="IsDirty" />
+      <MudPaper Outlined="true" Class="pa-4 mb-3 exp-form">
+        <AdminFormSection Title="@L["ExperimentsSectionGeneral"]">
+          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Key" Label="@L["ExperimentsColKey"]" MaxLength="64" Disabled="@(!_creating)" Required="true" Immediate="true"
+                        HelperText="@L["ExperimentsKeyHelp"]" Class="exp-field-key mb-3" />
+          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Name" Label="@L["ExperimentsColName"]" MaxLength="200" Required="true" Immediate="true" Class="exp-field-name mb-3" />
+          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Description" Label="@L["ExperimentsDescription"]" Lines="2" MaxLength="2000" Immediate="true" Class="exp-field-description" />
+        </AdminFormSection>
+        <MudDivider Class="mb-5" />
 
-        <MudText Typo="Typo.subtitle1">@L["ExperimentsColVariants"]</MudText>
-        @for (var i = 0; i < form.Variants.Count; i++)
-        {
-          var index = i;
-          var row = form.Variants[index];
-          <div class="exp-variant-edit mb-2">
-            <div class="d-flex flex-wrap" style="gap: 8px">
-              <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
-              <MudTextField Variant="Variant.Outlined" T="int" @bind-Value="row.WeightBasisPoints" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsWeight"]" Immediate="true"
-                            HelperText="@ExperimentText.BasisPoints(row.WeightBasisPoints)" Class="@("exp-variant-weight exp-variant-weight-" + index)" />
-              <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
+        <AdminFormSection Title="@L["ExperimentsSectionTraffic"]" Help="@L["ExperimentsTrafficHelp"]">
+          <MudNumericField Variant="Variant.Outlined" T="decimal" @bind-Value="form.TrafficPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsTrafficLabel"]"
+                           Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" Adornment="Adornment.End" AdornmentText="%" Class="exp-field-traffic" />
+        </AdminFormSection>
+        <MudDivider Class="mb-5" />
+
+        <AdminFormSection Title="@L["ExperimentsSectionVariants"]" Help="@L["ExperimentsVariantsHelp"]">
+          @if (!_isDraft)
+          {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="exp-variants-locked mb-3" role="status">@L["ExperimentsVariantsLocked"]</MudAlert>
+          }
+          @for (var i = 0; i < form.Variants.Count; i++)
+          {
+            var index = i;
+            var row = form.Variants[index];
+            <MudGrid Spacing="2" Class="exp-variant-edit align-center mb-1">
+              <MudItem xs="12" sm="6" md="3">
+                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
+              </MudItem>
+              <MudItem xs="12" sm="6" md="3">
+                <MudNumericField Variant="Variant.Outlined" T="decimal" @bind-Value="row.WeightPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsWeight"]"
+                                 Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" Adornment="Adornment.End" AdornmentText="%" Class="@("exp-variant-weight exp-variant-weight-" + index)" />
+              </MudItem>
+              <MudItem xs="12" sm="@(_isDraft ? 10 : 12)" md="@(_isDraft ? 5 : 6)">
+                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
+              </MudItem>
               @if (_isDraft)
               {
-                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveVariantAsync(index)" Class="@("exp-variant-remove exp-variant-remove-" + index)">@L["ExperimentsRemove"]</MudButton>
+                <MudItem xs="12" sm="2" md="1" Class="d-flex justify-end">
+                  <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" OnClick="() => RemoveVariantAsync(index)" aria-label="@L["ExperimentsRemoveVariantLabel", row.Key]"
+                                 Class="@("exp-variant-remove exp-variant-remove-" + index)" />
+                </MudItem>
               }
-            </div>
-          </div>
-        }
-        @if (_isDraft)
-        {
-          <MudButton Variant="Variant.Outlined" OnClick="AddVariantAsync" Class="exp-variant-add mb-3">@L["ExperimentsAddVariant"]</MudButton>
-        }
-
-        <MudText Typo="Typo.subtitle1">@L["ExperimentsTargeting"]</MudText>
-        <MudText Typo="Typo.caption" Class="mb-1">@L["ExperimentsTargetingHelp"]</MudText>
-        @for (var r = 0; r < form.Rules.Count; r++)
-        {
-          var ruleIndex = r;
-          var rule = form.Rules[ruleIndex];
-          <MudPaper Outlined="true" Class="pa-2 mb-2 exp-rule-edit">
-            @for (var c = 0; c < rule.Conditions.Count; c++)
+            </MudGrid>
+          }
+          <div class="d-flex flex-wrap align-center mt-2" style="gap: 8px">
+            @if (_isDraft)
             {
-              var condition = rule.Conditions[c];
-              var conditionIndex = c;
-              <div class="d-flex flex-wrap align-center mb-1" style="gap: 8px">
-                @{
-                  var definition = AttributeCatalog.Find(Options.Attributes, condition.Attribute);
-                  var suffix = ruleIndex + "-" + conditionIndex;
-                }
-                <select style="@ExperimentText.SelectStyle" class="@("exp-select exp-cond-attribute-select exp-cond-attribute-select-" + suffix)" aria-label="@L["ExperimentsAttribute"]"
-                        value="@(condition.Custom ? string.Empty : condition.Attribute)" @onchange="e => SetAttributeAsync(condition, e.Value?.ToString())">
-                  @foreach (var item in Options.Attributes)
-                  {
-                    <option value="@item.Name" selected="@(!condition.Custom && item.Name == condition.Attribute)">@item.DisplayLabel</option>
-                  }
-                  <option value="" selected="@condition.Custom">@L["ExperimentsAttributeCustom"]</option>
-                </select>
-                @if (condition.Custom)
-                {
-                  <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" MaxLength="AttributeCatalog.MaxNameLength" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + suffix)" />
-                }
-                <select style="@ExperimentText.SelectStyle" class="@("exp-select exp-cond-operator exp-cond-operator-" + suffix)" aria-label="@L["ExperimentsOperator"]"
-                        value="@condition.Operator" @onchange="e => SetOperatorAsync(condition, e.Value?.ToString())">
-                  @foreach (var op in AttributeCatalog.OperatorsFor(definition, condition.Operator))
-                  {
-                    <option value="@op" selected="@(op == condition.Operator)">@op</option>
-                  }
-                </select>
-                @if (!AttributeCatalog.IsPresence(condition.Operator))
-                {
-                  IReadOnlyList<TargetingAttributeValue> choices = AttributeCatalog.IsSet(condition.Operator) ? AttributeCatalog.Choices(definition) : [];
-                  if (choices.Count > 0)
-                  {
-                    var selected = condition.Values();
-                    var multiple = definition!.MultiValue || selected.Count > 1;
-                    <select style="@ExperimentText.SelectStyle" multiple="@multiple" class="@("exp-select exp-cond-choices exp-cond-choices-" + suffix)" aria-label="@L["ExperimentsValues"]"
-                            @onchange="e => SetChoicesAsync(condition, e.Value)">
-                      @if (!multiple)
-                      {
-                        <option value="" selected="@(selected.Count == 0)">@L["ExperimentsSelectValue"]</option>
-                      }
-                      @foreach (var choice in choices)
-                      {
-                        <option value="@choice.Value" selected="@selected.Contains(choice.Value, StringComparer.OrdinalIgnoreCase)">@(choice.Label ?? choice.Value)</option>
-                      }
-                      @foreach (var extra in selected.Where(v => !choices.Any(c => string.Equals(c.Value, v, StringComparison.OrdinalIgnoreCase))))
-                      {
-                        <option value="@extra" selected="true">@extra</option>
-                      }
-                    </select>
-                  }
-                  else
-                  {
-                    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
-                  }
-                }
-                @if (condition.Custom && !string.IsNullOrWhiteSpace(condition.Attribute) && definition is null)
-                {
-                  <MudAlert Severity="Severity.Warning" Dense="true" Class="exp-cond-unknown" role="status">@L["ExperimentsAttributeUnknown", condition.Attribute]</MudAlert>
-                }
-                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveConditionAsync(rule, condition)" Class="exp-cond-remove">@L["ExperimentsRemove"]</MudButton>
-              </div>
+              <div class="exp-variant-add"><AdminButton Kind="AdminButtonKind.Quiet" OnClick="AddVariantAsync">@L["ExperimentsAddVariant"]</AdminButton></div>
             }
-            <div class="d-flex" style="gap: 8px">
-              <MudButton Variant="Variant.Outlined" OnClick="() => AddConditionAsync(rule)" Class="exp-cond-add">@L["ExperimentsAddCondition"]</MudButton>
-              <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => RemoveRuleAsync(rule)" Class="exp-rule-remove">@L["ExperimentsRemoveRule"]</MudButton>
-            </div>
-          </MudPaper>
-        }
-        <MudButton Variant="Variant.Outlined" OnClick="AddRuleAsync" Class="exp-rule-add mb-3">@L["ExperimentsAddRule"]</MudButton>
+            <div class="exp-split-even"><AdminButton OnClick="SplitEvenlyAsync">@L["ExperimentsSplitEvenly"]</AdminButton></div>
+            <span class="exp-weights-total"><AdminStatusChip Tone="@(WeightsOk ? AdminStatusTone.Success : AdminStatusTone.Error)" Text="@L["ExperimentsWeightsTotal", ExperimentText.BasisPoints(form.WeightTotalBasisPoints)]" /></span>
+          </div>
+          @if (!WeightsOk)
+          {
+            <MudText Typo="Typo.body2" Color="Color.Error" Class="exp-weights-error mt-2" role="alert">@L["ExperimentsWeightsMismatch", ExperimentText.BasisPoints(form.WeightTotalBasisPoints)]</MudText>
+          }
+        </AdminFormSection>
+        <MudDivider Class="mb-5" />
 
-        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_reason" Label="@L["ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="1000" Immediate="true"
-                      HelperText="@L["ExperimentsReasonHelp", 1000]" Class="exp-field-reason mb-3" />
+        <AdminFormSection Title="@L["ExperimentsTargeting"]" Help="@L["ExperimentsTargetingHelp"]">
+          @if (form.Rules.Count == 0)
+          {
+            <MudText Typo="Typo.body2" Class="exp-rules-none mb-2">@L["ExperimentsTargetingNone"]</MudText>
+          }
+          @for (var r = 0; r < form.Rules.Count; r++)
+          {
+            var ruleIndex = r;
+            var rule = form.Rules[ruleIndex];
+            @if (ruleIndex > 0)
+            {
+              <MudDivider Class="exp-rule-or my-2"><MudText Typo="Typo.caption" Class="px-2">@L["ExperimentsRuleOr"]</MudText></MudDivider>
+            }
+            <MudPaper Outlined="true" Class="pa-3 exp-rule-edit">
+              <div class="d-flex align-center justify-space-between mb-2">
+                <div>
+                  <MudText Typo="Typo.subtitle1" Class="exp-rule-title">@L["ExperimentsRuleTitle", ruleIndex + 1]</MudText>
+                  <MudText Typo="Typo.caption">@L["ExperimentsRuleHelp"]</MudText>
+                </div>
+                <div class="exp-rule-remove"><AdminButton Kind="AdminButtonKind.Danger" OnClick="() => RemoveRuleAsync(rule)">@L["ExperimentsRemoveRule"]</AdminButton></div>
+              </div>
+              @for (var c = 0; c < rule.Conditions.Count; c++)
+              {
+                var condition = rule.Conditions[c];
+                var conditionIndex = c;
+                var definition = AttributeCatalog.Find(Options.Attributes, condition.Attribute);
+                var suffix = ruleIndex + "-" + conditionIndex;
+                <MudGrid Spacing="2" Class="exp-condition align-center mb-1">
+                  <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="string" Variant="Variant.Outlined" Dense="true" Label="@L["ExperimentsAttribute"]" Value="@(condition.Custom ? CustomAttribute : condition.Attribute)"
+                               ValueChanged="name => SetAttributeAsync(condition, name)" Class="@("exp-cond-attribute-select exp-cond-attribute-select-" + suffix)">
+                      @foreach (var item in Options.Attributes)
+                      {
+                        <MudSelectItem T="string" Value="@item.Name">@item.DisplayLabel</MudSelectItem>
+                      }
+                      <MudSelectItem T="string" Value="@CustomAttribute">@L["ExperimentsAttributeCustom"]</MudSelectItem>
+                    </MudSelect>
+                  </MudItem>
+                  @if (condition.Custom)
+                  {
+                    <MudItem xs="12" sm="6" md="3">
+                      <MudTextField Variant="Variant.Outlined" Margin="Margin.Dense" T="string" @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" MaxLength="AttributeCatalog.MaxNameLength" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + suffix)" />
+                    </MudItem>
+                  }
+                  <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="TargetingOperator" Variant="Variant.Outlined" Dense="true" Label="@L["ExperimentsOperator"]" Value="condition.Operator"
+                               ValueChanged="op => SetOperatorAsync(condition, op)" Class="@("exp-cond-operator exp-cond-operator-" + suffix)">
+                      @foreach (var op in AttributeCatalog.OperatorsFor(definition, condition.Operator))
+                      {
+                        <MudSelectItem T="TargetingOperator" Value="@op">@ExperimentText.Operator(op, L)</MudSelectItem>
+                      }
+                    </MudSelect>
+                  </MudItem>
+                  @if (!AttributeCatalog.IsPresence(condition.Operator))
+                  {
+                    IReadOnlyList<TargetingAttributeValue> choices = AttributeCatalog.IsSet(condition.Operator) ? AttributeCatalog.Choices(definition) : [];
+                    <MudItem xs="12" sm="6" md="@(condition.Custom ? 3 : 5)">
+                      @if (choices.Count > 0)
+                      {
+                        var selected = condition.Values();
+                        var multiple = definition!.MultiValue || selected.Count > 1;
+                        var extras = selected.Where(v => !choices.Any(ch => string.Equals(ch.Value, v, StringComparison.OrdinalIgnoreCase))).ToList();
+                        @if (multiple)
+                        {
+                          <MudSelect T="string" Variant="Variant.Outlined" Dense="true" MultiSelection="true" Label="@L["ExperimentsValues"]" SelectedValues="selected"
+                                     SelectedValuesChanged="chosen => SetChoicesAsync(condition, chosen)" Class="@("exp-cond-choices exp-cond-choices-" + suffix)">
+                            @foreach (var choice in choices)
+                            {
+                              <MudSelectItem T="string" Value="@choice.Value">@(choice.Label ?? choice.Value)</MudSelectItem>
+                            }
+                            @foreach (var extra in extras)
+                            {
+                              <MudSelectItem T="string" Value="@extra">@extra</MudSelectItem>
+                            }
+                          </MudSelect>
+                        }
+                        else
+                        {
+                          <MudSelect T="string" Variant="Variant.Outlined" Dense="true" Label="@L["ExperimentsValues"]" Value="@(selected.Count > 0 ? selected[0] : string.Empty)"
+                                     ValueChanged="one => SetChoicesAsync(condition, string.IsNullOrEmpty(one) ? [] : [one])" Class="@("exp-cond-choices exp-cond-choices-" + suffix)">
+                            <MudSelectItem T="string" Value="@string.Empty">@L["ExperimentsSelectValue"]</MudSelectItem>
+                            @foreach (var choice in choices)
+                            {
+                              <MudSelectItem T="string" Value="@choice.Value">@(choice.Label ?? choice.Value)</MudSelectItem>
+                            }
+                            @foreach (var extra in extras)
+                            {
+                              <MudSelectItem T="string" Value="@extra">@extra</MudSelectItem>
+                            }
+                          </MudSelect>
+                        }
+                      }
+                      else
+                      {
+                        <MudTextField Variant="Variant.Outlined" Margin="Margin.Dense" T="string" @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
+                      }
+                    </MudItem>
+                  }
+                  <MudItem xs="12" sm="6" md="1" Class="d-flex justify-end">
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="() => RemoveConditionAsync(rule, condition)"
+                                   aria-label="@L["ExperimentsRemoveConditionLabel", conditionIndex + 1]" Class="@("exp-cond-remove exp-cond-remove-" + suffix)" />
+                  </MudItem>
+                  @if (condition.Custom && !string.IsNullOrWhiteSpace(condition.Attribute) && definition is null)
+                  {
+                    <MudItem xs="12">
+                      <MudAlert Severity="Severity.Warning" Dense="true" Class="exp-cond-unknown" role="status">@L["ExperimentsAttributeUnknown", condition.Attribute]</MudAlert>
+                    </MudItem>
+                  }
+                </MudGrid>
+              }
+              <div class="exp-cond-add mt-1"><AdminButton Kind="AdminButtonKind.Quiet" Icon="@Icons.Material.Filled.Add" OnClick="() => AddConditionAsync(rule)">@L["ExperimentsAddCondition"]</AdminButton></div>
+            </MudPaper>
+          }
+          <div class="exp-rule-add mt-3"><AdminButton Icon="@Icons.Material.Filled.Add" OnClick="AddRuleAsync">@L["ExperimentsAddRule"]</AdminButton></div>
+        </AdminFormSection>
+        <MudDivider Class="mb-5" />
+
+        <AdminFormSection Title="@L["ExperimentsSectionReason"]">
+          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_reason" Label="@L["ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="1000" Immediate="true"
+                        HelperText="@L["ExperimentsReasonHelp", 1000]" Class="exp-field-reason" />
+        </AdminFormSection>
 
         @if (_estimate is { } estimate)
         {
@@ -155,8 +229,16 @@
           </MudAlert>
         }
 
-        <div class="d-flex" style="gap: 8px">
-          <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync" Disabled="_busy" Class="exp-save">@L["ExperimentsSave"]</MudButton>
+        @* A save error shows right above the save bar, where the admin looks after the click. *@
+        <div @ref="_errorRegion" tabindex="-1" class="exp-error-region">
+          @if (_error is not null)
+          {
+            <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+          }
+        </div>
+
+        <div class="exp-save-bar">
+          <AdminFormActions PrimaryText="@L["ExperimentsSave"]" OnPrimary="SaveAsync" Busy="_busy" DisabledReason="@DisabledReason" CancelText="@L["ExperimentsCancel"]" CancelHref="@BackHref" Sticky="true" />
         </div>
       </MudPaper>
     }
@@ -175,10 +257,30 @@
     private string? _reason;
     private bool _busy;
     private bool _creating;
+    private string _baseline = string.Empty;
+    private bool _saved;
+    private ElementReference _errorRegion;
+
+    // The value of the attribute drop-down for "Custom...". It is not a valid attribute name (no catalog name or typed name starts with a control character).
+    private const string CustomAttribute = "\u0001custom";
 
     /// <summary>The experiment key; empty when the page creates one.</summary>
     [Parameter]
     public string? Key { get; set; }
+
+    private string BackHref => _creating ? "experiments" : "experiments/view/" + Uri.EscapeDataString(Key ?? string.Empty);
+
+    private bool IsDirty => _form is not null && !_saved && (_form.Snapshot() != _baseline || !string.IsNullOrEmpty(_reason));
+
+    private bool WeightsOk => _form is null || _form.WeightTotalBasisPoints == 10000;
+
+    // Why Save is off, as a text under the bar. Null when the form can save.
+    private string? DisabledReason => _form?.BlockingReasonKey(_creating) switch
+    {
+        null => null,
+        "ExperimentsWeightsMismatch" => L["ExperimentsWeightsMismatch", ExperimentText.BasisPoints(_form!.WeightTotalBasisPoints)].Value,
+        var key => L[key].Value,
+    };
 
     private bool _isDraft => _current is null || _current.Status == ExperimentStatus.Draft;
 
@@ -190,6 +292,7 @@
         {
             _current = null;
             _form = ExperimentForm.CreateNew();
+            _baseline = _form.Snapshot();
             return;
         }
 
@@ -217,12 +320,37 @@
 
         _form = ExperimentForm.From(_current);
         MarkUnknownAttributes(_form);
+        _baseline = _form.Snapshot();
         _estimate = null;
+    }
+
+    // The guard of unsaved changes: an in-app navigation (Back, the menu, a link) asks first. A tab close or an
+    // outside link gets the browser prompt (NavigationLock.ConfirmExternalNavigation).
+    private async Task ConfirmLeaveAsync(LocationChangingContext context)
+    {
+        if (!IsDirty)
+        {
+            return;
+        }
+
+        var leave = await Confirm.ConfirmAsync(L["ExperimentsLeaveTitle"], L["ExperimentsLeaveMessage"], L["ExperimentsLeaveConfirm"], destructive: true, cancelText: L["ExperimentsLeaveStay"]);
+        if (!leave)
+        {
+            context.PreventNavigation();
+        }
     }
 
     private async Task AddVariantAsync()
     {
-        _form!.Variants.Add(new ExperimentForm.VariantRow());
+        // A new variant takes the weight that is still free, so the total stays at 100 % when it can.
+        var free = Math.Max(0, 10000 - _form!.WeightTotalBasisPoints);
+        _form.Variants.Add(new ExperimentForm.VariantRow { WeightBasisPoints = free });
+        await RecomputeAsync();
+    }
+
+    private async Task SplitEvenlyAsync()
+    {
+        _form!.SplitEvenly();
         await RecomputeAsync();
     }
 
@@ -274,8 +402,9 @@
         }
     }
 
-    private async Task SetAttributeAsync(ExperimentForm.ConditionRow condition, string? name)
+    private async Task SetAttributeAsync(ExperimentForm.ConditionRow condition, string? picked)
     {
+        var name = picked == CustomAttribute ? null : picked;
         var previous = condition.Attribute;
         condition.Custom = string.IsNullOrEmpty(name);
         condition.Attribute = name ?? string.Empty;
@@ -289,15 +418,8 @@
         await RecomputeAsync();
     }
 
-    private async Task SetChoicesAsync(ExperimentForm.ConditionRow condition, object? value)
+    private async Task SetChoicesAsync(ExperimentForm.ConditionRow condition, IEnumerable<string> chosen)
     {
-        // A multiple select sends the chosen values as an array, a single select sends one string.
-        IEnumerable<string> chosen = value switch
-        {
-            string one => [one],
-            IEnumerable<object?> many => many.Select(v => v?.ToString() ?? string.Empty),
-            _ => [],
-        };
         condition.ValuesText = string.Join(", ", chosen);
         await RecomputeAsync();
     }
@@ -308,15 +430,12 @@
         await RecomputeAsync();
     }
 
-    private async Task SetOperatorAsync(ExperimentForm.ConditionRow condition, string? value)
+    private async Task SetOperatorAsync(ExperimentForm.ConditionRow condition, TargetingOperator value)
     {
-        if (Enum.TryParse<TargetingOperator>(value, out var parsed))
+        condition.Operator = value;
+        if (AttributeCatalog.IsPresence(value))
         {
-            condition.Operator = parsed;
-            if (AttributeCatalog.IsPresence(parsed))
-            {
-                condition.ValuesText = string.Empty;
-            }
+            condition.ValuesText = string.Empty;
         }
 
         await RecomputeAsync();
@@ -345,7 +464,7 @@
 
     private async Task SaveAsync()
     {
-        if (_form is null)
+        if (_form is null || DisabledReason is not null)
         {
             return;
         }
@@ -357,6 +476,7 @@
             var saved = _creating
                 ? await Admin.CreateAsync(_form.ToDefinition(), _reason, default)
                 : await Admin.UpdateAsync(_form.ToDefinition(_current!.ForcedVariants), _current.Version, _reason, default);
+            _saved = true;
             Navigation.NavigateTo("experiments/view/" + Uri.EscapeDataString(saved.Key));
         }
         catch (ExperimentConcurrencyException) when (!_creating)
@@ -370,6 +490,27 @@
         finally
         {
             _busy = false;
+        }
+
+        await FocusErrorAsync();
+    }
+
+    // After a failed save the error region gets the focus, so the admin sees the message (and a screen reader reads it).
+    private async Task FocusErrorAsync()
+    {
+        if (_error is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(StateHasChanged);
+            await _errorRegion.FocusAsync();
+        }
+        catch (Exception e) when (e is InvalidOperationException or JSException)
+        {
+            // The page was left before the focus call: nothing to focus.
         }
     }
 
