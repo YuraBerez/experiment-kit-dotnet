@@ -190,6 +190,50 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
     }
 
     [Fact]
+    public void S_ADM_23_A_second_click_on_confirm_while_the_write_runs_starts_no_second_write()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
+        var page = Open();
+        var release = new TaskCompletionSource();
+        Audit.Gate = () => release.Task;
+        OpenAction(page, "pause");
+
+        Confirm();
+        Confirm();
+        release.SetResult();
+
+        page.WaitForAssertion(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
+        Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+        Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
+    }
+
+    [Fact]
+    public void S_ADM_23_While_a_write_runs_the_dialog_has_no_close_button_and_a_later_failure_still_shows_in_it()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
+        var page = Open();
+        var release = new TaskCompletionSource();
+        var failure = new InvalidExperimentStateException("checkout-button-color", ExperimentStatus.Running, "pause");
+        Audit.Gate = async () =>
+        {
+            await release.Task;
+            throw failure;
+        };
+        OpenAction(page, "pause");
+        Assert.Single(Dialogs.FindAll(".mud-button-close"));
+
+        Confirm();
+
+        Assert.Empty(Dialogs.FindAll(".mud-button-close"));
+        release.SetResult();
+        PollUntil(() => Dialogs.FindAll(".exp-run-error").Count > 0, "The failure shows in the dialog.");
+        Assert.Equal(failure.Message, Dialogs.Find(".exp-run-error").TextContent.Trim());
+        Assert.Single(Dialogs.FindAll(".exp-reason-dialog"));
+        Assert.Single(Dialogs.FindAll(".mud-button-close"));
+        Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
+    }
+
+    [Fact]
     public void S_ADM_23_Pause_takes_an_optional_reason_and_runs_without_one()
     {
         Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);

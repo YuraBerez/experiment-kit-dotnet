@@ -25,6 +25,9 @@ internal sealed class RecordingAudit : IAdminAuditLog
 {
     public List<AuditRecord> Entries { get; } = [];
 
+    /// <summary>Runs before the operation of each write, after the attempt is recorded. A test holds a write here.</summary>
+    public Func<Task>? Gate { get; set; }
+
     public Task WriteAsync(AdminAuditEntry entry, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<T> WriteAroundAsync<T>(AdminAuditEntry entry, Func<CancellationToken, Task<T>> operation, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -35,6 +38,11 @@ internal sealed class RecordingAudit : IAdminAuditLog
         T value;
         try
         {
+            if (Gate is not null)
+            {
+                await Gate();
+            }
+
             value = await operation(cancellationToken);
         }
         catch (Exception e)

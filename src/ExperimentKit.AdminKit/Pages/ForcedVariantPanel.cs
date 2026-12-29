@@ -55,7 +55,7 @@ internal sealed class ForcedVariantPanel : ComponentBase
             { x => x.OnDone, onDone },
             { x => x.OnConflict, onConflict },
         };
-        return dialogs.ShowAsync<ForcedVariantPanel>(null, parameters, ReasonDialog.Options);
+        return dialogs.ShowAsync<ForcedVariantPanel>(null, parameters, ReasonDialog.OptionsFor(true));
     }
 
     protected override void OnParametersSet() => variant ??= Experiment.Variants.Count > 0 ? Experiment.Variants[0].Key : null;

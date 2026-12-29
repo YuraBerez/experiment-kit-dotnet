@@ -144,7 +144,7 @@ internal sealed class ReasonDialogContent : ComponentBase
     {
         builder.OpenElement(0, "span");
         builder.AddAttribute(1, "class", "exp-reason-cancel");
-        builder.AddContent(2, (RenderFragment)(b => AddButton(b, AdminButtonKind.Quiet, L["ExperimentsCancel"].Value, EventCallback.Factory.Create<MouseEventArgs>(this, () => Dialog?.Cancel()))));
+        builder.AddContent(2, (RenderFragment)(b => AddButton(b, AdminButtonKind.Quiet, L["ExperimentsCancel"].Value, EventCallback.Factory.Create<MouseEventArgs>(this, CancelAsync))));
         builder.CloseElement();
         builder.OpenElement(3, "span");
         builder.AddAttribute(4, "class", "exp-reason-confirm");
@@ -162,8 +162,25 @@ internal sealed class ReasonDialogContent : ComponentBase
         builder.CloseComponent();
     }
 
+    private Task CancelAsync()
+    {
+        // A write that runs keeps the dialog open: Cancel does nothing while busy.
+        if (!busy)
+        {
+            Dialog?.Cancel();
+        }
+
+        return Task.CompletedTask;
+    }
+
     private async Task ConfirmAsync()
     {
+        // A second click while the write runs does not start a second write.
+        if (busy)
+        {
+            return;
+        }
+
         string? value;
         try
         {
@@ -179,21 +196,38 @@ internal sealed class ReasonDialogContent : ComponentBase
 
         busy = true;
         runError = null;
+        // Esc, the close button and the backdrop do nothing while the write runs, so the dialog outlives the write
+        // and can show its failure.
+        await SetClosableAsync(false);
         StateHasChanged();
         ReasonRunResult result;
         try
         {
             result = await Run(value);
         }
-        finally
+        catch
         {
             busy = false;
+            await SetClosableAsync(true);
+            throw;
         }
 
+        busy = false;
         runError = result.Error;
         if (result.Close || result.Error is null)
         {
             Dialog?.Close(DialogResult.Ok(true));
+            return;
+        }
+
+        await SetClosableAsync(true);
+    }
+
+    private async Task SetClosableAsync(bool closable)
+    {
+        if (Dialog is not null)
+        {
+            await Dialog.SetOptionsAsync(ReasonDialog.OptionsFor(closable));
         }
     }
 }
@@ -201,11 +235,14 @@ internal sealed class ReasonDialogContent : ComponentBase
 /// <summary>Opens a <see cref="ReasonDialogContent"/>.</summary>
 internal static class ReasonDialog
 {
-    /// <summary>The options of the dialogs of this module: Esc and the close button cancel, the backdrop does not.</summary>
-    public static DialogOptions Options { get; } = new()
+    /// <summary>
+    /// The options of the dialogs of this module: Esc and the close button cancel, the backdrop does not. While a write
+    /// runs, the dialog is not closable (<paramref name="closable"/> is false), so Esc and the close button do nothing.
+    /// </summary>
+    public static DialogOptions OptionsFor(bool closable) => new()
     {
-        CloseButton = true,
-        CloseOnEscapeKey = true,
+        CloseButton = closable,
+        CloseOnEscapeKey = closable,
         BackdropClick = false,
         MaxWidth = MaxWidth.Small,
         FullWidth = true,
@@ -225,7 +262,7 @@ internal static class ReasonDialog
             { x => x.Required, request.Required },
             { x => x.Run, request.Run },
         };
-        return dialogs.ShowAsync<ReasonDialogContent>(null, parameters, Options);
+        return dialogs.ShowAsync<ReasonDialogContent>(null, parameters, OptionsFor(true));
     }
 }
 

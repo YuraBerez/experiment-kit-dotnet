@@ -1029,7 +1029,7 @@ traffic 10000, no targeting, status `Running`.
   shows as a chip with an icon and the text "Running". Given a filter with no match, then the page
   says "No experiments with this status." Given an admin who may edit and an empty store, then the
   empty state links to the create page. Given the details page, when the admin picks Stop, then a
-  confirm dialog with a required reason opens, and Cancel changes nothing; Pause takes no reason.
+  confirm dialog with a required reason opens, and Cancel changes nothing; Pause takes an optional reason.
   Given a forced variant row, then its remove button is labelled "Remove forced variant for
   {subject}". Given the preview page with no subject, then Preview is disabled and the text
   "Enter a subject ID to preview." shows. The packed-host browser test checks every page and
