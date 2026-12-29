@@ -28,8 +28,9 @@ public class SchemaSnapshotTests
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
-            File.WriteAllText(Path.Combine(FindRoot(), "tests", "ExperimentKit.EntityFrameworkCore.Contract.Tests", "Schema", $"{provider}.schema.txt"), actual, new UTF8Encoding(false));
-            return;
+            var source = Path.Combine(FindRoot(), "tests", "ExperimentKit.EntityFrameworkCore.Contract.Tests", "Schema", $"{provider}.schema.txt");
+            File.WriteAllText(source, actual, new UTF8Encoding(false));
+            Assert.Fail($"Written {source}. Review the diff and update CHANGELOG.md (ADR-0010).");
         }
 
         var expected = File.ReadAllText(path);

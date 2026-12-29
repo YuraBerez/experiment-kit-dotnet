@@ -37,6 +37,21 @@ public class HostInterfaceDoubleTests
         Assert.Equal(DefaultMembersWithTests.Keys.Order(StringComparer.Ordinal), defaults);
     }
 
+    [Fact]
+    public void Every_default_member_names_an_existing_test_method()
+    {
+        var testAssembly = typeof(HostInterfaceDoubleTests).Assembly;
+        var methods = testAssembly.GetTypes()
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static))
+            .Select(m => $"{m.DeclaringType!.Name}.{m.Name}")
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var (member, test) in DefaultMembersWithTests)
+        {
+            Assert.True(methods.Contains(test), $"{member} names the test {test}, which is not a test method of the test assembly.");
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Doubles))]
     public void The_test_double_of_a_host_interface_implements_each_member_itself(Type contract, Type testDouble)
