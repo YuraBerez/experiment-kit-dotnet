@@ -34,8 +34,8 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         page.Find(".exp-rule-add button").Click();
 
-        Assert.Equal(["Country", "Platform", "App version", "Plan", "beta", "tier", "Custom..."], Options(page, ".exp-cond-attribute-select-0-0"));
-        Assert.Empty(page.FindAll(".exp-cond-unknown"));
+        PollAssert(() => Assert.Equal(["Country", "Platform", "App version", "Plan", "beta", "tier", "Custom..."], Options(page, ".exp-cond-attribute-select-0-0")));
+        PollAssert(() => Assert.Empty(page.FindAll(".exp-cond-unknown")));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         var page = Open();
         page.Find(".exp-rule-add button").Click();
 
-        Assert.Equal(["is one of", "is not one of", "is set", "is not set"], OperatorTexts(page));
+        PollAssert(() => Assert.Equal(["is one of", "is not one of", "is set", "is not set"], OperatorTexts(page)));
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         page.Find(".exp-rule-add button").Click();
         Pick(page, ".exp-cond-attribute-select-0-0", "Plan");
 
-        Assert.Equal(["free", "Pro"], Options(page, ".exp-cond-choices-0-0"));
+        PollAssert(() => Assert.Equal(["free", "Pro"], Options(page, ".exp-cond-choices-0-0")));
     }
 
     [Fact]
@@ -87,9 +87,12 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Pick(page, ".exp-cond-attribute-select-0-0", "App version");
 
-        Assert.Equal(["version is at least", "version is below", "is set", "is not set"], OperatorTexts(page));
-        Assert.Single(page.FindAll(".exp-cond-values-0-0 input"));
-        Assert.Empty(page.FindAll(".exp-cond-choices-0-0"));
+        PollAssert(() =>
+        {
+            Assert.Equal(["version is at least", "version is below", "is set", "is not set"], OperatorTexts(page));
+            Assert.Single(page.FindAll(".exp-cond-values-0-0 input"));
+            Assert.Empty(page.FindAll(".exp-cond-choices-0-0"));
+        });
     }
 
     [Fact]
@@ -100,7 +103,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Pick(page, ".exp-cond-attribute-select-0-0", "beta");
 
-        Assert.Equal(["true", "false"], Options(page, ".exp-cond-choices-0-0"));
+        PollAssert(() => Assert.Equal(["true", "false"], Options(page, ".exp-cond-choices-0-0")));
     }
 
     [Fact]
@@ -110,14 +113,14 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         page.Find(".exp-rule-add button").Click();
 
         Pick(page, ".exp-cond-attribute-select-0-0", "tier");
-        Assert.Equal(["Select a value", "a", "b"], Options(page, ".exp-cond-choices-0-0"));
-        Assert.Empty(page.FindAll(".exp-cond-choices-0-0 .mud-checkbox"));
+        PollAssert(() => Assert.Equal(["Select a value", "a", "b"], Options(page, ".exp-cond-choices-0-0")));
+        PollAssert(() => Assert.Empty(page.FindAll(".exp-cond-choices-0-0 .mud-checkbox")));
 
         Pick(page, ".exp-cond-attribute-select-0-0", "Plan");
-        Assert.NotEmpty(page.FindAll(".exp-cond-choices-0-0.mud-select"));
+        PollAssert(() => Assert.NotEmpty(page.FindAll(".exp-cond-choices-0-0.mud-select")));
 
         Pick(page, ".exp-cond-attribute-select-0-0", "Country");
-        Assert.Single(page.FindAll(".exp-cond-values-0-0 input"));
+        PollAssert(() => Assert.Single(page.FindAll(".exp-cond-values-0-0 input")));
     }
 
     [Fact]
@@ -126,11 +129,12 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         var page = Open();
         page.Find(".exp-rule-add button").Click();
         Pick(page, ".exp-cond-attribute-select-0-0", "Country");
+        PollUntil(() => page.FindAll(".exp-cond-values-0-0 input").Count > 0, "The value field renders.");
         page.Find(".exp-cond-values-0-0 input").Input("UA");
 
         Pick(page, ".exp-cond-operator-0-0", "is set");
 
-        Assert.Empty(page.FindAll(".exp-cond-values-0-0"));
+        PollAssert(() => Assert.Empty(page.FindAll(".exp-cond-values-0-0")));
         Save(page);
         PollAssert(() => Assert.Empty(Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values));
     }
@@ -142,16 +146,18 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         page.Find(".exp-rule-add button").Click();
 
         Pick(page, ".exp-cond-attribute-select-0-0", "Custom...");
-        Assert.Equal(8, OperatorTexts(page).Length);
+        PollAssert(() => Assert.Equal(8, OperatorTexts(page).Length));
+        PollUntil(() => page.FindAll(".exp-cond-attribute-0-0 input").Count > 0, "The attribute name field renders.");
         page.Find(".exp-cond-attribute-0-0 input").Input("loyalty");
+        PollUntil(() => page.FindAll(".exp-cond-values-0-0 input").Count > 0, "The value field renders.");
         page.Find(".exp-cond-values-0-0 input").Input("gold");
 
-        Assert.Contains("loyalty", page.Find(".exp-cond-unknown").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("loyalty", page.Find(".exp-cond-unknown").TextContent, StringComparison.Ordinal));
         Save(page);
         PollAssert(() => Assert.Equal("loyalty", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Attribute));
 
         page.Find(".exp-cond-attribute-0-0 input").Input("plan");
-        Assert.Empty(page.FindAll(".exp-cond-unknown"));
+        PollAssert(() => Assert.Empty(page.FindAll(".exp-cond-unknown")));
     }
 
     [Fact]
@@ -168,10 +174,10 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         Assert.Equal("x, y", page.Find(".exp-cond-values-0-0 input").GetAttribute("value"));
         Assert.Contains("legacy-flag", page.Find(".exp-cond-unknown").TextContent, StringComparison.Ordinal);
         Assert.Single(page.FindAll(".exp-cond-unknown"));
-        Assert.Equal(["iOS", "Android", "Web", "tv"], Options(page, ".exp-cond-choices-0-1"));
-        Assert.Contains("is one of", OperatorTexts(page));
-        Assert.Contains("is one of", Items(page, ".exp-cond-operator-0-2"));
-        Assert.Contains("version is at least", Items(page, ".exp-cond-operator-0-2"));
+        PollAssert(() => Assert.Equal(["iOS", "Android", "Web", "tv"], Options(page, ".exp-cond-choices-0-1")));
+        PollAssert(() => Assert.Contains("is one of", OperatorTexts(page)));
+        PollAssert(() => Assert.Contains("is one of", Items(page, ".exp-cond-operator-0-2")));
+        PollAssert(() => Assert.Contains("version is at least", Items(page, ".exp-cond-operator-0-2")));
 
         Save(page);
 
@@ -193,8 +199,8 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         page.Find(".exp-rule-add button").Click();
 
-        Assert.Equal(["Custom..."], Options(page, ".exp-cond-attribute-select-0-0"));
-        Assert.Single(page.FindAll(".exp-cond-attribute-0-0 input"));
+        PollAssert(() => Assert.Equal(["Custom..."], Options(page, ".exp-cond-attribute-select-0-0")));
+        PollAssert(() => Assert.Single(page.FindAll(".exp-cond-attribute-0-0 input")));
     }
 
     [Fact]
@@ -206,8 +212,11 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Save(page);
 
-        PollAssert(() => Assert.Contains("needs 1 to 500 values", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
-        Assert.Empty(Stored()!.Targeting);
+        PollAssert(() =>
+        {
+            Assert.Contains("needs 1 to 500 values", page.Find(".exp-error").TextContent, StringComparison.Ordinal);
+            Assert.Empty(Stored()!.Targeting);
+        });
 
         Pick(page, ".exp-cond-choices-0-0", "b");
         Save(page);
