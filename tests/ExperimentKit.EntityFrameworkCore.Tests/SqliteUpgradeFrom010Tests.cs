@@ -10,7 +10,7 @@ public sealed class SqliteUpgradeFrom010Tests : UpgradeFrom010Tests
 
     internal override Task<ProviderDatabase> CreateEmptyDatabaseAsync(Action<IServiceCollection> configure)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"experimentkit-upgrade-{Guid.NewGuid():N}.db");
+        var path = Path.Join(Path.GetTempPath(), $"experimentkit-upgrade-{Guid.NewGuid():N}.db");
         var connectionString = $"Data Source={path};Default Timeout=30";
         var services = new ServiceCollection();
         services.AddLogging();
