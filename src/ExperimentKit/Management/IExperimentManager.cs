@@ -120,6 +120,30 @@ public interface IExperimentManager
     /// <exception cref="ExperimentConcurrencyException">The version is not the expected version.</exception>
     Task<Experiment> RemoveForcedVariantAsync(string key, string subjectId, int? expectedVersion = null, CancellationToken ct = default);
 
+    /// <summary>
+    /// Erases one subject: removes its forced variant from every experiment, in every status
+    /// (the right to erasure). The assignment itself is a hash of the subject ID and stores
+    /// nothing, so nothing else of the subject is in the store. Each changed experiment gets the
+    /// next version, and the snapshot of this process refreshes before the call returns. The
+    /// audit entries of AdminKit, exposure events, logs and analytics are not changed; the host
+    /// owns them (see the privacy guide).
+    /// </summary>
+    /// <remarks>
+    /// The built-in stores change all experiments in one transaction or under one lock. The call
+    /// takes no expected version: an erasure must not fail because an operator saved the
+    /// experiment a moment before. The call is idempotent: a second call finds nothing and returns
+    /// an empty list. A stopped experiment is changed too, which the other forced-variant methods do not allow.
+    /// The <see cref="IAssignmentsChangedNotifier"/> gets one
+    /// <see cref="AssignmentsChangeKind.ForcedVariantChanged"/> event for each changed experiment.
+    /// </remarks>
+    /// <param name="subjectId">The subject ID. It is compared byte for byte, as in the assignment hash.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The keys of the changed experiments in the order of creation. The list is empty when no experiment had a forced variant for the subject.</returns>
+    /// <exception cref="ArgumentException"><paramref name="subjectId"/> is empty.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="subjectId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="SubjectRemovalIncompleteException">A store that is not atomic failed after it changed some experiments. The manager has already done the log, the snapshot refresh and the hook for the experiments in <see cref="SubjectRemovalIncompleteException.ChangedKeys"/>. Call again to finish.</exception>
+    Task<IReadOnlyList<string>> RemoveSubjectAsync(string subjectId, CancellationToken ct = default);
+
     /// <summary>Gives the experiment a new salt and increments <see cref="Experiment.Epoch"/> (spec R-14). All subjects get new buckets.</summary>
     /// <param name="key">The experiment key.</param>
     /// <param name="expectedVersion">The version that the caller read.</param>

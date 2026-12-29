@@ -55,7 +55,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Pick(page, ".exp-cond-attribute-select-0-0", "Plan");
 
-        Assert.Empty(page.FindAll(".exp-cond-values-0-0"));
+        PollAssert(() => Assert.Empty(page.FindAll(".exp-cond-values-0-0")));
         Pick(page, ".exp-cond-choices-0-0", "Pro");
         Save(page);
 

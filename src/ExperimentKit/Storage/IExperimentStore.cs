@@ -49,4 +49,74 @@ public interface IExperimentStore
     /// <exception cref="ExperimentNotFoundException">The experiment does not exist.</exception>
     /// <exception cref="ExperimentConcurrencyException">The stored version is not the expected version. Nothing changes.</exception>
     Task DeleteAsync(string key, int expectedVersion, CancellationToken ct);
+
+    /// <summary>
+    /// Removes a subject ID from the forced variants of every experiment, whatever its status, and
+    /// gives each changed experiment the next version and the update time <paramref name="now"/>
+    /// (the right to erasure; see the privacy guide). Experiments that do not have the subject do
+    /// not change.
+    /// </summary>
+    /// <remarks>
+    /// The built-in stores do this in one transaction (EF Core) or under one lock (in memory): every
+    /// experiment changes or none does. The default implementation of this member, for a custom
+    /// store, changes one experiment at a time with <see cref="UpdateAsync"/> and retries a version
+    /// conflict up to five times. It is not atomic across experiments. Override it when the storage
+    /// can do better. When it fails after it changed some experiments, it throws a
+    /// <see cref="SubjectRemovalIncompleteException"/> that lists them.
+    /// </remarks>
+    /// <param name="subjectId">The subject ID. It is compared byte for byte.</param>
+    /// <param name="now">The update time of each changed experiment.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The changed experiments in the order of creation, as they are now stored. It is empty when no experiment had the subject.</returns>
+    async Task<IReadOnlyList<Experiment>> RemoveSubjectAsync(string subjectId, DateTimeOffset now, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(subjectId);
+        const int attempts = 5;
+        var changed = new List<Experiment>();
+        try
+        {
+            await RemoveSubjectCoreAsync(subjectId, now, changed, attempts, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (changed.Count > 0 && ex is not OperationCanceledException)
+        {
+            throw new SubjectRemovalIncompleteException(changed, ex);
+        }
+
+        return changed;
+    }
+
+    private async Task RemoveSubjectCoreAsync(string subjectId, DateTimeOffset now, List<Experiment> changed, int attempts, CancellationToken ct)
+    {
+        foreach (var listed in await ListAsync(null, ct).ConfigureAwait(false))
+        {
+            var current = listed;
+            for (var attempt = 1; current.ForcedVariants.ContainsKey(subjectId); attempt++)
+            {
+                var forced = new Dictionary<string, string>(current.ForcedVariants, StringComparer.Ordinal);
+                forced.Remove(subjectId);
+                var next = current with { ForcedVariants = forced, Version = current.Version + 1, UpdatedAt = now };
+                try
+                {
+                    await UpdateAsync(next, current.Version, ct).ConfigureAwait(false);
+                    changed.Add(next);
+                    break;
+                }
+                catch (ExperimentNotFoundException)
+                {
+                    // A draft was deleted since the list. The subject went with it.
+                    break;
+                }
+                catch (ExperimentConcurrencyException) when (attempt < attempts)
+                {
+                    var reloaded = await GetAsync(current.Key, ct).ConfigureAwait(false);
+                    if (reloaded is null)
+                    {
+                        break;
+                    }
+
+                    current = reloaded;
+                }
+            }
+        }
+    }
 }

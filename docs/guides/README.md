@@ -12,6 +12,7 @@ quick start in the [README](../../README.md).
 | [Server evaluation](server-evaluation.md) | Evaluate in server code, use a server exposure sink, know the cache delay, push a change to servers and devices |
 | [Anonymous users](anonymous-users.md) | Run experiments before sign-in, with a subject ID that the client cannot choose |
 | [AdminKit module](adminkit-module.md) | Add the Experiments module to an AdminKit admin panel: pages, permissions, user tab, audit |
+| [Privacy and erasure](privacy.md) | Know what is stored for a subject, erase one subject with `RemoveSubjectAsync`, and see what your host must erase |
 | [Bucketing outside .NET](bucketing-outside-dotnet.md) | Calculate a bucket in Python, JavaScript, Java or PostgreSQL, with test vectors |
 | [Upgrade to 1.0](upgrade-to-1.0.md) | See what 1.0 will change, and what is not decided yet |
 | [Troubleshooting](troubleshooting.md) | Find the cause of a missing assignment, a stale change, a sample-ratio mismatch and other problems |

@@ -20,9 +20,12 @@ public class HostInterfaceDoubleTests
 
     /// <summary>
     /// The default interface members of the core package, each with the test that checks its default.
-    /// No member has a default yet. Add an entry with the name of the test when a minor release adds one.
+    /// Add an entry with the name of the test when a minor release adds one.
     /// </summary>
-    private static readonly Dictionary<string, string> DefaultMembersWithTests = [];
+    private static readonly Dictionary<string, string> DefaultMembersWithTests = new()
+    {
+        ["IExperimentStore.RemoveSubjectAsync"] = "DefaultRemoveSubjectStoreTests.S_PRIV_4_The_default_member_removes_the_subject_one_experiment_at_a_time",
+    };
 
     [Fact]
     public void Every_default_interface_member_of_the_core_package_has_a_test_of_its_default()

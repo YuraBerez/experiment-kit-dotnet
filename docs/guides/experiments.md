@@ -188,6 +188,8 @@ await manager.RemoveForcedVariantAsync("checkout-button-color", "user-42");
 - The reason of a forced assignment is `Forced`, and its deduplication key is the same format as
   for `Assigned`. Remove the events with the reason `forced` from your analysis.
 - An experiment has 1000 forced variants or fewer.
+- To erase a subject from all experiments, call `RemoveSubjectAsync`
+  ([Privacy and erasure](privacy.md)).
 - A forced variant is a change of the experiment: the version increases, and other servers see it
   after the change check (see [Server evaluation](server-evaluation.md#cache-and-delay)).
 - `UpdateAsync` replaces the forced variants with the ones in the definition. Build the
