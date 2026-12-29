@@ -25,12 +25,15 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         Pick(Dialogs, ".exp-forced-variant", "green");
         Submit("release check");
 
-        PollAssert(() => Assert.Contains("qa-user-1", page.Find(".exp-forced-table").TextContent, StringComparison.Ordinal));
-        Assert.Equal(4, Stored()!.Version);
-        Assert.Equal(["experiments.forced.set", "experiments.forced.set"], Audit.Entries.Select(e => e.Action));
-        Assert.All(Audit.Entries, e => Assert.Equal("release check", e.Reason));
-        Assert.Equal("""{"UserId":"qa-user-1","Variant":null}""", Audit.Entries[1].Before);
-        Assert.Equal("""{"UserId":"qa-user-1","Variant":"green"}""", Audit.Entries[1].After);
+        PollAssert(() =>
+        {
+            Assert.Contains("qa-user-1", page.Find(".exp-forced-table").TextContent, StringComparison.Ordinal);
+            Assert.Equal(4, Stored()!.Version);
+            Assert.Equal(["experiments.forced.set", "experiments.forced.set"], Audit.Entries.Select(e => e.Action));
+            Assert.All(Audit.Entries, e => Assert.Equal("release check", e.Reason));
+            Assert.Equal("""{"UserId":"qa-user-1","Variant":null}""", Audit.Entries[1].Before);
+            Assert.Equal("""{"UserId":"qa-user-1","Variant":"green"}""", Audit.Entries[1].After);
+        });
     }
 
     [Fact]
@@ -42,11 +45,14 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         page.Find(".exp-forced-remove").Click();
         Submit("release check done");
 
-        PollAssert(() => Assert.Empty(page.FindAll(".exp-forced-row")));
-        Assert.Empty(Stored()!.ForcedVariants);
-        Assert.Equal(["experiments.forced.remove", "experiments.forced.remove"], Audit.Entries.Select(e => e.Action));
-        Assert.Equal("""{"UserId":"qa-user-1","Variant":"green"}""", Audit.Entries[1].Before);
-        Assert.Equal("""{"UserId":"qa-user-1","Variant":null}""", Audit.Entries[1].After);
+        PollAssert(() =>
+        {
+            Assert.Empty(page.FindAll(".exp-forced-row"));
+            Assert.Empty(Stored()!.ForcedVariants);
+            Assert.Equal(["experiments.forced.remove", "experiments.forced.remove"], Audit.Entries.Select(e => e.Action));
+            Assert.Equal("""{"UserId":"qa-user-1","Variant":"green"}""", Audit.Entries[1].Before);
+            Assert.Equal("""{"UserId":"qa-user-1","Variant":null}""", Audit.Entries[1].After);
+        });
     }
 
     [Fact]
@@ -73,8 +79,12 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         Submit("   ");
         Submit(new string('x', 1001));
 
-        Assert.Empty(Audit.Entries);
-        Assert.Empty(Stored()!.ForcedVariants);
+        PollAssert(() =>
+        {
+            Assert.Contains("more than 1000", Dialogs.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
+            Assert.Empty(Audit.Entries);
+            Assert.Empty(Stored()!.ForcedVariants);
+        });
     }
 
     [Fact]
@@ -89,9 +99,12 @@ public sealed class ForcedVariantsPageTests : ModuleContext
 
         Submit("release check");
 
-        PollUntil(() => Dialogs.FindAll(".exp-run-error").Count > 0, "The dialog shows the error.");
-        Assert.Equal(AdminAuditOutcome.Failed, Audit.Entries.Last().Outcome);
-        Assert.Empty(Stored()!.ForcedVariants);
+        PollAssert(() =>
+        {
+            Assert.NotEmpty(Dialogs.FindAll(".exp-run-error"));
+            Assert.Equal(AdminAuditOutcome.Failed, Audit.Entries.Last().Outcome);
+            Assert.Empty(Stored()!.ForcedVariants);
+        });
     }
 
     [Fact]
@@ -131,9 +144,12 @@ public sealed class ForcedVariantsPageTests : ModuleContext
 
         Dialogs.Find(".exp-reason-cancel button").Click();
 
-        PollUntil(() => Dialogs.FindAll(".exp-reason-dialog").Count == 0, "The dialog closes after Cancel.");
-        Assert.Empty(Audit.Entries);
-        Assert.Empty(Stored()!.ForcedVariants);
+        PollAssert(() =>
+        {
+            Assert.Empty(Dialogs.FindAll(".exp-reason-dialog"));
+            Assert.Empty(Audit.Entries);
+            Assert.Empty(Stored()!.ForcedVariants);
+        });
     }
 
     [Fact]
@@ -145,8 +161,11 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         page.Find(".exp-forced-remove").Click();
         PollUntil(() => Dialogs.FindAll(".exp-reason-confirm button").Count > 0, "The remove dialog opens.");
 
-        Assert.Contains("qa-user-1", Dialogs.Find(".exp-reason-title").TextContent, StringComparison.Ordinal);
-        Assert.Contains("required", Dialogs.Find(".exp-reason label").TextContent, StringComparison.Ordinal);
-        Assert.Empty(Dialogs.FindAll(".exp-forced-subject"));
+        PollAssert(() =>
+        {
+            Assert.Contains("qa-user-1", Dialogs.Find(".exp-reason-title").TextContent, StringComparison.Ordinal);
+            Assert.Contains("required", Dialogs.Find(".exp-reason label").TextContent, StringComparison.Ordinal);
+            Assert.Empty(Dialogs.FindAll(".exp-forced-subject"));
+        });
     }
 }

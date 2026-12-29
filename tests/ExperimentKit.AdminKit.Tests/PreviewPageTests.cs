@@ -22,8 +22,8 @@ public sealed class PreviewPageTests : ModuleContext
             Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
             Assert.Contains(expected.AllocationBucket.ToString(System.Globalization.CultureInfo.InvariantCulture), page.Find(".exp-preview-allocation").TextContent, StringComparison.Ordinal);
             Assert.Contains(expected.VariantBucket.ToString(System.Globalization.CultureInfo.InvariantCulture), page.Find(".exp-preview-bucket").TextContent, StringComparison.Ordinal);
+            Assert.Empty(Sink.Events);
         });
-        Assert.Empty(Sink.Events);
     }
 
     [Fact]
@@ -37,8 +37,11 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-country input").Input("PL");
         page.Find(".exp-preview-run button").Click();
 
-        PollAssert(() => Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
-        Assert.Empty(Sink.Events);
+        PollAssert(() =>
+        {
+            Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+            Assert.Empty(Sink.Events);
+        });
     }
 
     [Fact]
@@ -86,7 +89,7 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-run button").Click();
         PollAssert(() => Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
 
-        Assert.Equal(["(not set)", "free", "Pro"], Items(page, ".exp-preview-extra-0"));
+        PollAssert(() => Assert.Equal(["(not set)", "free", "Pro"], Items(page, ".exp-preview-extra-0")));
         Popover.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == "Pro").Click();
         page.Find(".exp-preview-run button").Click();
 
@@ -100,7 +103,7 @@ public sealed class PreviewPageTests : ModuleContext
         Start(["experiments.read"], [running], configure: Catalog);
         var page = Render<PreviewPage>();
 
-        Assert.Equal(["(not set)", "iOS", "Android", "Web"], Items(page, ".exp-preview-platform"));
+        PollAssert(() => Assert.Equal(["(not set)", "iOS", "Android", "Web"], Items(page, ".exp-preview-platform")));
         Assert.Single(page.FindAll(".exp-preview-country input"));
         page.Find(".exp-preview-subject input").Input("user-42");
         page.Find(".exp-preview-extra-1 input").Input("8");
@@ -117,6 +120,7 @@ public sealed class PreviewPageTests : ModuleContext
         var page = Render<PreviewPage>();
         page.Find(".exp-preview-subject input").Input("user-42");
         Pick(page, ".exp-preview-extra-0", "free");
+        PollUntil(() => page.FindAll(".exp-preview-attributes textarea").Count > 0, "The lines field renders.");
         page.Find(".exp-preview-attributes textarea").Input("plan=pro");
 
         page.Find(".exp-preview-run button").Click();
@@ -130,9 +134,12 @@ public sealed class PreviewPageTests : ModuleContext
         Start(["experiments.read"], [Seeds.Make("alpha"), Seeds.Make("beta")]);
         var page = Render<PreviewPage>();
 
-        Assert.Equal(["alpha", "beta"], Items(page, ".exp-preview-key"));
-        Assert.Empty(page.FindAll("select"));
-        Assert.Equal("false", page.Find(".exp-preview-key input").GetAttribute("aria-invalid") ?? "false");
+        PollAssert(() => Assert.Equal(["alpha", "beta"], Items(page, ".exp-preview-key")));
+        PollAssert(() =>
+        {
+            Assert.Empty(page.FindAll("select"));
+            Assert.Equal("false", page.Find(".exp-preview-key input").GetAttribute("aria-invalid") ?? "false");
+        });
     }
 
     [Fact]
@@ -143,11 +150,14 @@ public sealed class PreviewPageTests : ModuleContext
         Assert.True(page.Find(".exp-preview-run button").HasAttribute("disabled"));
 
         page.Find(".exp-preview-subject input").Input("user-42");
-        Assert.False(page.Find(".exp-preview-run button").HasAttribute("disabled"));
+        PollAssert(() => Assert.False(page.Find(".exp-preview-run button").HasAttribute("disabled")));
         page.Find(".exp-preview-run button").Click();
 
-        PollAssert(() => Assert.NotEmpty(page.FindAll(".exp-preview-reason .adminkit-status-chip")));
-        Assert.Equal("status", page.Find(".exp-preview-result").GetAttribute("role"));
+        PollAssert(() =>
+        {
+            Assert.NotEmpty(page.FindAll(".exp-preview-reason .adminkit-status-chip"));
+            Assert.Equal("status", page.Find(".exp-preview-result").GetAttribute("role"));
+        });
     }
 
     [Fact]

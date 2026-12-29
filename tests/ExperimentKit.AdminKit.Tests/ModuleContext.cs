@@ -62,8 +62,9 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
     internal void Pick<T>(IRenderedComponent<T> page, string selector, string text)
         where T : Microsoft.AspNetCore.Components.IComponent
     {
+        PollUntil(() => page.FindAll(selector).Count > 0, "The select " + selector + " renders.");
         page.Find(selector).MouseDown();
-        Popover.WaitForAssertion(() => Assert.NotEmpty(Popover.FindAll(".mud-list-item")));
+        PollUntil(() => Popover.FindAll(".mud-list-item").Any(i => i.TextContent.Trim() == text), "The list shows " + text + ".");
         Popover.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == text).Click();
     }
 
@@ -71,8 +72,9 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
     internal string[] Items<T>(IRenderedComponent<T> page, string selector)
         where T : Microsoft.AspNetCore.Components.IComponent
     {
+        PollUntil(() => page.FindAll(selector).Count > 0, "The select " + selector + " renders.");
         page.Find(selector).MouseDown();
-        Popover.WaitForAssertion(() => Assert.NotEmpty(Popover.FindAll(".mud-list-item")));
+        PollUntil(() => Popover.FindAll(".mud-list-item").Count > 0, "The list opens.");
         var items = Popover.FindAll(".mud-list-item").Select(i => i.TextContent.Trim()).ToArray();
         return items;
     }

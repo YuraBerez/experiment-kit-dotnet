@@ -75,4 +75,7 @@ internal sealed class ScriptedStore(IExperimentStore inner) : IExperimentStore
         inner.UpdateAsync(experiment, expectedVersion, ct);
 
     public Task DeleteAsync(string key, int expectedVersion, CancellationToken ct) => inner.DeleteAsync(key, expectedVersion, ct);
+
+    public Task<IReadOnlyList<Experiment>> RemoveSubjectAsync(string subjectId, DateTimeOffset now, CancellationToken ct) =>
+        inner.RemoveSubjectAsync(subjectId, now, ct);
 }
