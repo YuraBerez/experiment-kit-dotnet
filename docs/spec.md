@@ -178,6 +178,17 @@ its own events and calculates the metrics.
   write that changes the assignment of a live subject, so it needs a permission and a reason
   in the AdminKit module (R-62, R-63).
 
+- R-31b. **Erase one subject.** `IExperimentManager.RemoveSubjectAsync(subjectId)` removes the
+  subject ID from the forced variants of every experiment, in every status, including `Stopped`.
+  It takes no expected version and no permission. It is idempotent and returns the keys of the
+  changed experiments in the order of creation. Each changed experiment gets the next version and
+  a new update time. The process refreshes its snapshot (R-45), and the hook (R-52d) gets one
+  `ForcedVariantChanged` event with the subject ID for each changed experiment. The store member
+  `IExperimentStore.RemoveSubjectAsync(subjectId, now)` is atomic for the built-in stores, and the
+  default interface member of a custom store changes one experiment at a time (ADR-0010).
+  The library stores no other data of a subject (R-16). It does not change audit entries,
+  exposure events or logs (the host owns them; see the privacy guide).
+
 ### 4.6 Evaluation
 
 - R-32. `IExperimentEvaluator.EvaluateAsync(key, subject)` gives one `ExperimentAssignment`.
@@ -827,7 +838,20 @@ traffic 10000, no targeting, status `Running`.
 
 - **S-STORE-1.** Given the shared store test suite (create, get, list with filter, update with
   version check, lifecycle, forced variants, reshuffle, delete draft, change token after each
-  write), when it runs on the in-memory store, then all tests pass.
+  write, remove subject), when it runs on the in-memory store, then all tests pass.
+- **S-PRIV-1.** Given experiments in `Draft`, `Stopped` and another one without the subject, when
+  the store removes a subject, then the first two lose its forced variant, get the next version
+  and the given update time, and the third does not change. The change token differs afterwards.
+  The shared store suite runs this on the in-memory store, SQLite, PostgreSQL and SQL Server.
+- **S-PRIV-2.** Given a subject without data, or a second call for the same subject, when the
+  manager or the store removes it, then the result is empty and no version changes. An empty
+  subject ID gives an argument error. The ID is compared byte for byte.
+- **S-PRIV-3.** Given a forced subject in two experiments and a registered notifier, when the
+  manager removes the subject, then the evaluator no longer gives `Forced`, the snapshot is
+  refreshed, and the hook gets one event for each experiment. A hook that throws does not undo it.
+- **S-PRIV-4.** Given a custom store that does not override the member, when the default runs, it
+  changes each experiment with a version check, retries a conflict up to five times, skips a draft
+  that was deleted during the call, and gives up with `ExperimentConcurrencyException` after five conflicts.
 - **S-EF-1.** Given each provider (SQLite, PostgreSQL, SQL Server), when the migrations are
   applied to an empty database, then the store passes the shared store test suite.
 - **S-EF-2.** Given each provider and two contexts that load version 3, when both save, then the
@@ -1095,6 +1119,7 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-46 | S-LIFE-13, S-ADM-4 |
 | R-46a | S-ASN-13, S-ASN-14, S-ASN-15 |
 | R-46b | S-LIFE-15, S-ADM-7 |
+| R-31b | S-PRIV-1 to S-PRIV-4 |
 | R-47, R-48 | S-STORE-1, S-EF-1, S-EF-3 |
 | R-49 | S-CACHE-1 |
 | R-50 | S-CACHE-2, S-CACHE-3, S-CACHE-5, S-CACHE-8 |

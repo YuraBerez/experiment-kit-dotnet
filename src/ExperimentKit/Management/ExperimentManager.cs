@@ -143,6 +143,20 @@ internal sealed partial class ExperimentManager : IExperimentManager
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<string>> RemoveSubjectAsync(string subjectId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(subjectId);
+        var changed = await store.RemoveSubjectAsync(subjectId, time.GetUtcNow(), ct).ConfigureAwait(false);
+        foreach (var experiment in changed)
+        {
+            LogChanged(experiment.Key, experiment.Version);
+            await AfterWriteAsync(experiment.Key, experiment.Version, AssignmentsChangeKind.ForcedVariantChanged, subjectId, ct)
+                .ConfigureAwait(false);
+        }
+
+        return [.. changed.Select(e => e.Key)];
+    }
+
     public async Task<Experiment> ReshuffleAsync(string key, int? expectedVersion = null, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(key);

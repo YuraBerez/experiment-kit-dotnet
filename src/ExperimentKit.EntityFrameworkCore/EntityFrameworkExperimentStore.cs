@@ -168,6 +168,69 @@ public sealed class EntityFrameworkExperimentStore : IExperimentStore
             ct).ConfigureAwait(false);
     }
 
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<Experiment>> RemoveSubjectAsync(string subjectId, DateTimeOffset now, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(subjectId);
+        var writeId = Guid.NewGuid();
+        var changed = new List<Experiment>();
+        await WriteAsync(
+            async db =>
+            {
+                changed.Clear();
+                var rows = await db.Experiments.Include(e => e.Variants).OrderBy(e => e.CreatedAt).ThenBy(e => e.Id)
+                    .ToListAsync(ct).ConfigureAwait(false);
+                foreach (var row in rows)
+                {
+                    var forced = ExperimentJson.ReadForcedVariants(row.ForcedVariants);
+                    if (!forced.ContainsKey(subjectId))
+                    {
+                        continue;
+                    }
+
+                    var next = ExperimentMapper.ToExperiment(row) with
+                    {
+                        ForcedVariants = forced.Where(p => !string.Equals(p.Key, subjectId, StringComparison.Ordinal))
+                            .ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+                        Version = row.Version + 1,
+                        UpdatedAt = now,
+                    };
+                    row.ForcedVariants = ExperimentJson.WriteForcedVariants(next.ForcedVariants);
+                    row.Version = next.Version;
+                    row.UpdatedAt = now.ToUniversalTime();
+                    row.WriteId = writeId;
+                    changed.Add(next);
+                }
+
+                try
+                {
+                    await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // A row changed outside the store while this write held the counter row.
+                    throw new ExperimentConcurrencyException(changed.Count > 0 ? changed[0].Key : "*", 0);
+                }
+            },
+            async db =>
+            {
+                // After a lost commit reply: the rows that carry this write id are the changed ones.
+                var rows = await db.Experiments.AsNoTracking().Include(e => e.Variants).Where(e => e.WriteId == writeId)
+                    .OrderBy(e => e.CreatedAt).ThenBy(e => e.Id).ToListAsync(ct).ConfigureAwait(false);
+                changed.Clear();
+                changed.AddRange(rows.Select(ExperimentMapper.ToExperiment));
+                return rows.Count > 0 || !await HasSubjectAsync(db, subjectId, ct).ConfigureAwait(false);
+            },
+            ct).ConfigureAwait(false);
+        return changed;
+    }
+
+    private static async Task<bool> HasSubjectAsync(ExperimentKitDbContext db, string subjectId, CancellationToken ct)
+    {
+        var all = await db.Experiments.AsNoTracking().Select(e => e.ForcedVariants).ToListAsync(ct).ConfigureAwait(false);
+        return all.Any(json => ExperimentJson.ReadForcedVariants(json).ContainsKey(subjectId));
+    }
+
     // One write = one context, one transaction, one commit, run by the execution strategy of the provider.
     // On a transient error, such as a deadlock victim on SQL Server, the strategy runs the unit again.
     // If the error came from the commit, the strategy first calls "verify": it looks for the write id that

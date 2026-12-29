@@ -343,4 +343,92 @@ public abstract class ExperimentStoreTests
         Assert.All((await store.ListAsync(null, ct)).Where(e => e.Key.StartsWith("update-", StringComparison.Ordinal)), e => Assert.Equal(3, e.Version));
         Assert.NotEqual(before, await store.GetChangeTokenAsync(ct));
     }
+
+    [Fact]
+    public async Task S_PRIV_1_Remove_subject_removes_the_forced_variant_from_every_experiment_in_every_status()
+    {
+        var store = CreateStore();
+        var now = new DateTimeOffset(2026, 6, 1, 8, 0, 0, TimeSpan.Zero);
+        await store.InsertAsync(StoreSamples.Create("draft-exp", ExperimentStatus.Draft, version: 2), ct);
+        await store.InsertAsync(StoreSamples.Create("stopped-exp", ExperimentStatus.Stopped, version: 4), ct);
+        await store.InsertAsync(StoreSamples.Create("other-exp", version: 3) with
+        {
+            ForcedVariants = new Dictionary<string, string> { ["qa-user-2"] = "red" },
+        }, ct);
+        var before = await store.GetChangeTokenAsync(ct);
+
+        var changed = await store.RemoveSubjectAsync("qa-user-1", now, ct);
+
+        Assert.Equal(["draft-exp", "stopped-exp"], changed.Select(e => e.Key));
+        Assert.Equal([3, 5], changed.Select(e => e.Version));
+        foreach (var key in new[] { "draft-exp", "stopped-exp" })
+        {
+            var loaded = await store.GetAsync(key, ct);
+            Assert.NotNull(loaded);
+            Assert.Equal(new Dictionary<string, string> { ["qa-user-2"] = "red" }, loaded.ForcedVariants);
+            Assert.Equal(now, loaded.UpdatedAt);
+            Assert.Equal(changed.Single(e => e.Key == key).Version, loaded.Version);
+        }
+
+        var untouched = await store.GetAsync("other-exp", ct);
+        Assert.Equal(3, untouched!.Version);
+        Assert.Equal(StoreSamples.Create("other-exp", version: 3).UpdatedAt, untouched.UpdatedAt);
+        Assert.Equal("red", untouched.ForcedVariants["qa-user-2"]);
+        Assert.NotEqual(before, await store.GetChangeTokenAsync(ct));
+    }
+
+    [Fact]
+    public async Task S_PRIV_1_Remove_subject_keeps_everything_else_of_the_experiment()
+    {
+        var store = CreateStore();
+        var original = StoreSamples.Create(status: ExperimentStatus.Running, version: 2);
+        await store.InsertAsync(original, ct);
+
+        await store.RemoveSubjectAsync("qa-user-2", original.UpdatedAt.AddDays(1), ct);
+
+        var loaded = (await store.GetAsync(original.Key, ct))!;
+        Assert.Equal(original.Variants, loaded.Variants);
+        Assert.Equal(original.Targeting, loaded.Targeting);
+        Assert.Equal((original.Salt, original.Epoch, original.Status), (loaded.Salt, loaded.Epoch, loaded.Status));
+        Assert.Equal((original.StartedAt, original.CreatedAt), (loaded.StartedAt, loaded.CreatedAt));
+        Assert.Equal(["qa-user-1"], loaded.ForcedVariants.Keys);
+    }
+
+    [Fact]
+    public async Task S_PRIV_2_Remove_subject_that_no_experiment_has_changes_nothing()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create("a", version: 2), ct);
+
+        var none = await store.RemoveSubjectAsync("QA-USER-1", DateTimeOffset.UnixEpoch, ct);
+        var missing = await store.RemoveSubjectAsync("user-never-seen", DateTimeOffset.UnixEpoch, ct);
+
+        Assert.Empty(none);
+        Assert.Empty(missing);
+        var loaded = (await store.GetAsync("a", ct))!;
+        Assert.Equal(2, loaded.Version);
+        Assert.Equal(2, loaded.ForcedVariants.Count);
+    }
+
+    [Fact]
+    public async Task S_PRIV_2_Remove_subject_a_second_time_finds_nothing()
+    {
+        var store = CreateStore();
+        await store.InsertAsync(StoreSamples.Create("a"), ct);
+        await store.RemoveSubjectAsync("qa-user-1", DateTimeOffset.UnixEpoch, ct);
+
+        var again = await store.RemoveSubjectAsync("qa-user-1", DateTimeOffset.UnixEpoch, ct);
+
+        Assert.Empty(again);
+        Assert.Equal(2, (await store.GetAsync("a", ct))!.Version);
+    }
+
+    [Fact]
+    public async Task S_PRIV_2_Remove_subject_with_an_empty_id_gives_an_argument_error()
+    {
+        var store = CreateStore();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => store.RemoveSubjectAsync("", DateTimeOffset.UnixEpoch, ct));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => store.RemoveSubjectAsync(null!, DateTimeOffset.UnixEpoch, ct));
+    }
 }

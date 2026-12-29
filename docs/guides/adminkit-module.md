@@ -263,7 +263,9 @@ experiment key.
 - A reason has 1 to 1000 characters after trimming. A write without a required reason does not
   run, changes nothing and writes no audit entry.
 - The entry of a forced variant change also has the user ID and the forced variant before and
-  after (none when the user had no forced variant).
+  after (none when the user had no forced variant). AdminKit keeps audit entries append-only, so
+  the erasure of one subject does not change them. See
+  [Privacy and erasure](privacy.md#audit-entries-of-the-adminkit-module).
 - The details page asks for a confirmation before each status action.
 - An error of the manager (for example a version conflict) shows as a form error.
 

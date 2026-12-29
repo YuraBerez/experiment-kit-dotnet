@@ -6,7 +6,22 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Breaking
+
+- `IExperimentManager` has a new member, `RemoveSubjectAsync`. A class that implements the interface
+  (a test double, for example) must add it. This is allowed before 1.0, and ADR-0010 does not allow it
+  after 1.0. The default `ExperimentManager` of the package is not affected.
+
 ### Added
+
+- `IExperimentManager.RemoveSubjectAsync(subjectId)` erases one subject: it removes the subject ID from
+  the forced variants of every experiment, in every status, with no expected version. The call is
+  idempotent and returns the keys of the changed experiments. The new default interface member
+  `IExperimentStore.RemoveSubjectAsync(subjectId, now)` does the work. The in-memory store and the EF Core
+  store (all three providers) override it and are atomic. A custom store still compiles and uses a default
+  that changes one experiment at a time. No schema change.
+- Docs: the guide "Privacy and erasure" (what is stored for a subject, the erasure route, what the host
+  owns, AdminKit audit entries) and `docs/privacy-review-1x.md` (the security and privacy review before 1.0).
 
 - Contract tests for the 1.x policy of ADR-0010: a golden file of the assignments (four experiments, 505
   subjects, the buckets, the reason, the variant and the deduplication key, with its SHA-256 pinned, and a
