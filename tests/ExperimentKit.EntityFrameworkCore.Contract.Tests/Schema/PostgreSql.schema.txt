@@ -1,0 +1,32 @@
+table experimentkit_changes
+  column counter bigint not null
+  column id integer not null
+  primary-key id
+table experimentkit_experiments
+  column created_at timestamp with time zone not null
+  column description character varying(2000) null max 2000
+  column epoch integer not null
+  column forced_variants text not null
+  column id integer not null
+  column key character varying(64) not null max 64
+  column name character varying(200) not null max 200
+  column salt character varying(32) not null max 32
+  column started_at timestamp with time zone null
+  column status integer not null
+  column stopped_at timestamp with time zone null
+  column targeting text not null
+  column traffic_bp integer not null
+  column updated_at timestamp with time zone not null
+  column version integer not null
+  column write_id uuid not null
+  primary-key id
+  unique-index key
+table experimentkit_variants
+  column experiment_id integer not null
+  column key character varying(64) not null max 64
+  column payload text null
+  column position integer not null
+  column weight_bp integer not null
+  primary-key experiment_id,position
+  unique-index experiment_id,key
+  foreign-key experiment_id -> experimentkit_experiments(id) on-delete Cascade

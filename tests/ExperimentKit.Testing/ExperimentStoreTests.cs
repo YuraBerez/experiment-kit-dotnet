@@ -13,6 +13,28 @@ public abstract class ExperimentStoreTests
     protected abstract IExperimentStore CreateStore();
 
     [Fact]
+    public async Task Golden_experiments_keep_the_variant_order_and_the_assignments_of_the_golden_file()
+    {
+        var store = CreateStore();
+        foreach (var experiment in GoldenAssignments.Experiments)
+        {
+            await store.InsertAsync(experiment, ct);
+        }
+
+        foreach (var experiment in GoldenAssignments.Experiments)
+        {
+            var loaded = await store.GetAsync(experiment.Key, ct);
+
+            Assert.NotNull(loaded);
+            Assert.Equal(experiment.Variants.Select(v => v.Key), loaded.Variants.Select(v => v.Key));
+            foreach (var subject in GoldenAssignments.Subjects)
+            {
+                Assert.Equal(GoldenAssignments.Row(experiment, subject), GoldenAssignments.Row(loaded, subject));
+            }
+        }
+    }
+
+    [Fact]
     public async Task Create_then_get_gives_every_field()
     {
         var store = CreateStore();

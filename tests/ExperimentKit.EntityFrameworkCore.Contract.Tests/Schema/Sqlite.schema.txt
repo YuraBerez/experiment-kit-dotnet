@@ -1,0 +1,32 @@
+table experimentkit_changes
+  column counter INTEGER not null
+  column id INTEGER not null
+  primary-key id
+table experimentkit_experiments
+  column created_at INTEGER not null
+  column description TEXT null max 2000
+  column epoch INTEGER not null
+  column forced_variants TEXT not null
+  column id INTEGER not null
+  column key TEXT not null max 64
+  column name TEXT not null max 200
+  column salt TEXT not null max 32
+  column started_at INTEGER null
+  column status INTEGER not null
+  column stopped_at INTEGER null
+  column targeting TEXT not null
+  column traffic_bp INTEGER not null
+  column updated_at INTEGER not null
+  column version INTEGER not null
+  column write_id TEXT not null
+  primary-key id
+  unique-index key
+table experimentkit_variants
+  column experiment_id INTEGER not null
+  column key TEXT not null max 64
+  column payload TEXT null
+  column position INTEGER not null
+  column weight_bp INTEGER not null
+  primary-key experiment_id,position
+  unique-index experiment_id,key
+  foreign-key experiment_id -> experimentkit_experiments(id) on-delete Cascade

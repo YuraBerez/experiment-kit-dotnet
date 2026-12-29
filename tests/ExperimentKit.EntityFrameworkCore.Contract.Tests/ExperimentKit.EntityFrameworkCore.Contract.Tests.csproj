@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The storage contract of ADR-0010: the relational schema of each provider against a committed snapshot.
+       It builds the model only. It opens no connection and needs no Docker. -->
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <None Include="Schema\*.schema.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.Sqlite\ExperimentKit.EntityFrameworkCore.Sqlite.csproj" />
+    <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.PostgreSql\ExperimentKit.EntityFrameworkCore.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\ExperimentKit.EntityFrameworkCore.SqlServer\ExperimentKit.EntityFrameworkCore.SqlServer.csproj" />
+  </ItemGroup>
+
+</Project>

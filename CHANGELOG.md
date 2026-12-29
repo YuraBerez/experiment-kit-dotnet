@@ -6,6 +6,15 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Contract tests for the 1.x policy of ADR-0010: a golden file of the assignments (four experiments, 505
+  subjects, the buckets, the reason, the variant and the deduplication key, with its SHA-256 pinned, and a
+  store round trip that keeps the variant order); a schema snapshot of each EF Core provider; a test of the
+  `key:epoch:variantKey:subjectId` format of `DeduplicationKey`; a check that each public enum says that more
+  values can be added; a test of the default members and the test doubles of the host interfaces; and a
+  check of the `CHANGELOG.md` markers. The public API does not change.
+
 ## [0.3.0] - 2026-12-29
 
 ### Breaking
