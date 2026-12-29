@@ -74,7 +74,18 @@ A client shows the default experience when `variant` is `null`.
 ## The assignment on the wire
 
 `GET {prefix}/assignments` gives only the experiments in which the subject has a variant
-(`assigned` or `forced`). `GET {prefix}/assignments/{key}` gives one result for any reason.
+(`assigned` or `forced`). The body is an envelope object with the array in `assignments`, not a
+bare array:
+
+```json
+{"assignments":[{"experiment":"checkout-button-color","variant":"control","payload":{"color":"blue"},"reason":"assigned","deduplicationKey":"checkout-button-color:1:control:user-42"}]}
+```
+
+`GET {prefix}/assignments/{key}` gives one result for any reason. The body is one object, not an
+envelope. It has the same fields and also `inExperiment`. This endpoint sends an exposure to the
+server sink by default, when the subject is in the experiment. Add `?track=false` to send none.
+The list endpoint never sends an exposure.
+
 The field names, types and meaning are a contract. A new field can be added in a minor release.
 The golden files in `tests/ExperimentKit.AspNetCore.Tests/Golden/` pin the JSON.
 

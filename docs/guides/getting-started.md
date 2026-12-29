@@ -138,7 +138,7 @@ An exposure tells your analytics tool "this subject saw this variant". There are
 
 - **Client path (recommended).** The client sends one exposure event to your analytics tool when
   the user sees the variant. It uses the `deduplicationKey` of the assignment as the idempotency
-  key. The server sends nothing. See [Client integration](client-integration.md#when-to-send-an-exposure).
+  key. The list endpoint (`GET /experiments/assignments`) sends nothing. See [Client integration](client-integration.md#when-to-send-an-exposure).
 - **Server path.** `EvaluateAsync` sends an exposure to the `IExposureSink` that you registered,
   when the subject is in the experiment. Use it when the server shows the variant. The sink in
   step 2 writes a log line:
