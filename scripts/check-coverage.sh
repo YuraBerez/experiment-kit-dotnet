@@ -18,10 +18,16 @@ MAX_DROP=0.5
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 baseline_file="$root/.quality/coverage-baseline"
 
+usage() { echo "usage: $0 <results-dir> [--update-baseline]" >&2; exit 2; }
+
 dir="${1:-}"
-[[ -d "$dir" ]] || { echo "usage: $0 <results-dir> [--update-baseline]" >&2; exit 2; }
+[[ -d "$dir" ]] || usage
 update=false
-[[ "${2:-}" == "--update-baseline" ]] && update=true
+case "${2:-}" in
+  "") ;;
+  --update-baseline) update=true ;;
+  *) usage ;;
+esac
 
 rg=(reportgenerator)
 command -v reportgenerator >/dev/null || rg=(dnx -y dotnet-reportgenerator-globaltool@5.6.3)
