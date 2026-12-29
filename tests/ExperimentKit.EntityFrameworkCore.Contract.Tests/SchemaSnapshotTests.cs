@@ -24,11 +24,11 @@ public class SchemaSnapshotTests
     public void The_schema_of_the_model_is_the_committed_snapshot(string provider)
     {
         var actual = Describe(provider);
-        var path = Path.Combine(AppContext.BaseDirectory, "Schema", $"{provider}.schema.txt");
+        var path = Path.Join(AppContext.BaseDirectory, "Schema", $"{provider}.schema.txt");
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
-            var source = Path.Combine(FindRoot(), "tests", "ExperimentKit.EntityFrameworkCore.Contract.Tests", "Schema", $"{provider}.schema.txt");
+            var source = Path.Join(FindRoot(), "tests", "ExperimentKit.EntityFrameworkCore.Contract.Tests", "Schema", $"{provider}.schema.txt");
             File.WriteAllText(source, actual, new UTF8Encoding(false));
             Assert.Fail($"Written {source}. Review the diff and update CHANGELOG.md (ADR-0010).");
         }
@@ -124,7 +124,7 @@ public class SchemaSnapshotTests
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "ExperimentKit.slnx")))
+            if (File.Exists(Path.Join(directory.FullName, "ExperimentKit.slnx")))
             {
                 return directory.FullName;
             }

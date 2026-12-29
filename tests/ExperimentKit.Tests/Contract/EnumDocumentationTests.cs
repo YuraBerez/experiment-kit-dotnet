@@ -13,7 +13,7 @@ public static partial class EnumDocumentationTests
     public static TheoryData<string, string> PublicEnums()
     {
         var data = new TheoryData<string, string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(SourceRoot.Find(), "src"), "*.cs", SearchOption.AllDirectories)
+        foreach (var file in Directory.EnumerateFiles(Path.Join(SourceRoot.Find(), "src"), "*.cs", SearchOption.AllDirectories)
                      .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                          && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
                      .OrderBy(f => f, StringComparer.Ordinal))
@@ -65,7 +65,7 @@ public static partial class EnumDocumentationTests
     [MemberData(nameof(PublicEnums))]
     public static void A_public_enum_says_that_more_values_can_be_added(string file, string name)
     {
-        var text = File.ReadAllText(Path.Combine(SourceRoot.Find(), file));
+        var text = File.ReadAllText(Path.Join(SourceRoot.Find(), file));
 
         Assert.True(
             DocumentationOf(text, name).Contains(Sentence, StringComparison.Ordinal),

@@ -73,7 +73,7 @@ public class GoldenAssignmentTests
             return;
         }
 
-        var path = Path.Combine(SourceRoot.Find(), "tests", "ExperimentKit.Testing", "Golden", "assignments.tsv");
+        var path = Path.Join(SourceRoot.Find(), "tests", "ExperimentKit.Testing", "Golden", "assignments.tsv");
         File.WriteAllText(path, GoldenAssignments.Compute(), new System.Text.UTF8Encoding(false));
         Assert.Fail($"Written {path}. SHA-256: {GoldenAssignments.Sha256(File.ReadAllBytes(path))}. Set FileSha256 to it. This is a breaking change (ADR-0010).");
     }

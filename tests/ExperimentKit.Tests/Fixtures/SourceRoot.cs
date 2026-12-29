@@ -7,7 +7,7 @@ internal static class SourceRoot
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "ExperimentKit.slnx")))
+            if (File.Exists(Path.Join(directory.FullName, "ExperimentKit.slnx")))
             {
                 return directory.FullName;
             }

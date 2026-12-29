@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace ExperimentKit.Tests.Contract;
@@ -10,7 +11,7 @@ public static partial class ChangelogRulesTests
     [Fact]
     public static void The_changelog_follows_the_markers_of_adr_0010()
     {
-        var text = File.ReadAllText(Path.Combine(SourceRoot.Find(), "CHANGELOG.md"));
+        var text = File.ReadAllText(Path.Join(SourceRoot.Find(), "CHANGELOG.md"));
 
         var problems = Check(text);
 
@@ -102,7 +103,7 @@ public static partial class ChangelogRulesTests
             // The unreleased section follows the rules of the line that it extends.
             var rules1x = (major ?? latestRelease) == 1;
             string? heading = null;
-            string? entry = null;
+            StringBuilder? entry = null;
             var entryHeading = string.Empty;
             foreach (var raw in body.Split('\n').Append(string.Empty))
             {
@@ -110,7 +111,7 @@ public static partial class ChangelogRulesTests
                 var isHeading = line.StartsWith("### ", StringComparison.Ordinal);
                 if (isHeading || line.StartsWith("- ", StringComparison.Ordinal) || line.Length == 0)
                 {
-                    Close(version, rules1x, entryHeading, entry, problems);
+                    Close(version, rules1x, entryHeading, entry?.ToString(), problems);
                     entry = null;
                 }
 
@@ -128,12 +129,12 @@ public static partial class ChangelogRulesTests
                 }
                 else if (line.StartsWith("- ", StringComparison.Ordinal))
                 {
-                    entry = line[2..];
+                    entry = new StringBuilder(line[2..]);
                     entryHeading = heading ?? string.Empty;
                 }
                 else if (entry is not null && line.Length > 0)
                 {
-                    entry += " " + line.Trim();
+                    entry.Append(' ').Append(line.Trim());
                 }
             }
         }
