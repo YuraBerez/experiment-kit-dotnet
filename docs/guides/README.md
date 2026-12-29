@@ -14,7 +14,7 @@ quick start in the [README](../../README.md).
 | [AdminKit module](adminkit-module.md) | Add the Experiments module to an AdminKit admin panel: pages, permissions, user tab, audit |
 | [Privacy and erasure](privacy.md) | Know what is stored for a subject, erase one subject with `RemoveSubjectAsync`, and see what your host must erase |
 | [Bucketing outside .NET](bucketing-outside-dotnet.md) | Calculate a bucket in Python, JavaScript, Java or PostgreSQL, with test vectors |
-| [Upgrade to 1.0](upgrade-to-1.0.md) | See what 1.0 will change, and what is not decided yet |
+| [Upgrade to 1.0](upgrade-to-1.0.md) | Move from 0.x to 1.0: the breaking change and a checklist |
 | [Troubleshooting](troubleshooting.md) | Find the cause of a missing assignment, a stale change, a sample-ratio mismatch and other problems |
 
 The design of the library is in [spec.md](../spec.md), [architecture.md](../architecture.md) and

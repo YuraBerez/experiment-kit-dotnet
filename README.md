@@ -8,9 +8,11 @@ variants from one endpoint and sends the exposure to your analytics tool. An ope
 experiments in code or in an [AdminKit](https://www.nuget.org/packages/AdminKit) module, without a
 deploy.
 
-> **Status: 0.3.0, pre-release.** The public API can change in a minor version until 1.0. Read the
-> [CHANGELOG](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/CHANGELOG.md) before you
-> update.
+> **Status: 1.0.0, stable.** The public API follows Semantic Versioning, with the rules of the
+> [1.x compatibility policy](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/adr/0010-1x-compatibility-policy.md).
+> Coming from 0.x? Read the
+> [upgrade guide](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/upgrade-to-1.0.md) and the
+> [CHANGELOG](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/CHANGELOG.md).
 
 ## When to use it
 
@@ -64,8 +66,8 @@ the endpoints read the subject ID from the `sub` claim of the signed-in user.
 ### 1. Install
 
 ```bash
-dotnet add package ExperimentKit.AspNetCore --version 0.3.0
-dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.3.0
+dotnet add package ExperimentKit.AspNetCore --version 1.0.0
+dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 1.0.0
 ```
 
 ### 2. Register ExperimentKit, a store and the endpoints
@@ -184,7 +186,7 @@ attribute that is not in the catalog ("Custom...").
 | [Anonymous users](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/anonymous-users.md) | Run experiments before sign-in, safely |
 | [AdminKit module](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/adminkit-module.md) | Manage experiments in the admin panel |
 | [Bucketing outside .NET](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/bucketing-outside-dotnet.md) | Calculate a bucket in SQL, Python, JavaScript or Java |
-| [Upgrade to 1.0](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/upgrade-to-1.0.md) | See what 1.0 will change, and what is not decided yet |
+| [Upgrade to 1.0](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/upgrade-to-1.0.md) | Move from 0.x to 1.0: the breaking change and a checklist |
 | [Troubleshooting](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/troubleshooting.md) | Fix common problems |
 
 The design is in [docs/spec.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/spec.md),

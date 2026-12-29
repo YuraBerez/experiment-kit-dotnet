@@ -6,13 +6,19 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-The next release is 0.4.0. A breaking change is a minor version before 1.0 (ADR-0010).
+## [1.0.0] - 2026-12-29
+
+First stable release. From 1.0.0 the public API, the wire and storage contracts and the dependency
+ranges follow the [1.x compatibility policy](docs/adr/0010-1x-compatibility-policy.md) (ADR-0010).
+Version 0.4.0 was skipped: its only change, the breaking entry below, ships in 1.0.0. To upgrade from 0.3.0,
+read the [upgrade guide](docs/guides/upgrade-to-1.0.md). The `### Breaking` list ends here: a 1.x
+release has no `### Breaking` section.
 
 ### Breaking
 
-- Release 0.4.0: `IExperimentManager` has a new member, `RemoveSubjectAsync`. A class that implements the interface
-  (a test double, for example) must add it. This is allowed before 1.0, and ADR-0010 does not allow it
-  after 1.0. The default `ExperimentManager` of the package is not affected.
+- `IExperimentManager` has a new member, `RemoveSubjectAsync`. A class that implements the interface
+  (a test double, for example) must add it. ADR-0010 allows this at the 1.0.0 boundary only, and does
+  not allow it after 1.0.0. The default `ExperimentManager` of the package is not affected.
 
 ### Added
 
@@ -23,9 +29,9 @@ The next release is 0.4.0. A breaking change is a minor version before 1.0 (ADR-
   store (all three providers) override it and are atomic. A custom store still compiles and uses a default
   that changes one experiment at a time. When that default fails after it changed some experiments, it
   throws `SubjectRemovalIncompleteException` (new, with `ChangedKeys`), and the manager still does the log, the
-  snapshot refresh and the hook for the changed experiments. No schema change.
+  snapshot refresh and the hook for the changed experiments. No schema change. The public API adds `RemoveSubjectAsync` on the manager and the store, and the new exception type.
 - Docs: the guide "Privacy and erasure" (what is stored for a subject, the other places where a subject ID can appear, the erasure route, what the host
-  owns, AdminKit audit entries) and `docs/privacy-review-1x.md` (the security and privacy review before 1.0).
+  owns, AdminKit audit entries) and `docs/privacy-review-1x.md` (the security and privacy review before 1.0). The public API does not change.
 
 - Contract tests for the 1.x policy of ADR-0010: a golden file of the assignments (four experiments, 505
   subjects, the buckets, the reason, the variant and the deduplication key, with its SHA-256 pinned, and a
@@ -42,11 +48,11 @@ The next release is 0.4.0. A breaking change is a minor version before 1.0 (ADR-
   `role="status"` (and `role="alert"` for an error). The reason field no longer shows a character counter; its
   help text still states the limit. Fields and alerts now use the dense AdminKit style, so the pages look more compact
   than before. Each text field has an explicit maximum length (AdminKit 1.2.0 renders `maxlength="0"` when none is set).
-  The public API does not change. A host on AdminKit 1.0 or 1.1 stays on the
-  previous `ExperimentKit.AdminKit` version.
+  A host on AdminKit 1.0 or 1.1 stays on the
+  previous `ExperimentKit.AdminKit` version. The public API does not change.
 - CI: the `adminkit-compat` matrix reads the floor from the project file and the newest stable AdminKit 1.x
-  version from NuGet (`scripts/adminkit-matrix.sh`), in place of a hand-kept list.
-- Docs: the getting started guide is rewritten for 0.3.0 (register, define an experiment, read the variant, log the exposure). New guides: the assignment and exposure contract (hash, assignment JSON, `ExposureEvent`, deduplication key) and a skeleton of the upgrade guide from 0.x to 1.0. The README shows version 0.3.0. ADR-0010 now names the hash purposes `allocation` and `variant`. The public API does not change.
+  version from NuGet (`scripts/adminkit-matrix.sh`), in place of a hand-kept list. The public API does not change.
+- Docs: the getting started guide is rewritten for 1.0.0 (register, define an experiment, read the variant, log the exposure). New guides: the assignment and exposure contract (hash, assignment JSON, `ExposureEvent`, deduplication key) and the upgrade guide from 0.x to 1.0. The README shows version 1.0.0. ADR-0010 now names the hash purposes `allocation` and `variant`. The public API does not change.
 
 ## [0.3.0] - 2026-12-29
 
@@ -234,3 +240,11 @@ First release.
 - The EF Core store takes the change counter row first in each write and no longer uses the
   `Serializable` isolation level, so parallel writes do not deadlock on SQL Server and do not fail
   with a serialization error on PostgreSQL (ADR-0009). Each write runs in the execution strategy and the SQL Server and PostgreSQL providers retry a transient error. The mapper writes times in UTC.
+
+[Unreleased]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.3.0...v1.0.0
+[0.3.0]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.2.2...v0.3.0
+[0.2.2]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/YuraBerez/experiment-kit-dotnet/releases/tag/v0.1.0

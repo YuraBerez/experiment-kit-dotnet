@@ -75,6 +75,8 @@ Only a maintainer releases.
    From the second release, the same pull request sets `PackageValidationBaselineVersion` in
    `Directory.Build.props` to the previous release, so package validation checks each released
    package for API breaks.
+   The release PR of 1.0.0 has no baseline, and the first commit after the tag `v1.0.0` sets it to
+   `1.0.0` (ADR-0010).
 2. After the merge, the maintainer pushes the tag `vx.y.z` on that commit of `main`.
 3. `release.yml` checks the tag (on `main`, a `CHANGELOG.md` section for the version, content,
    vulnerable packages), runs the tests on Linux, Windows and macOS, and waits for the approval

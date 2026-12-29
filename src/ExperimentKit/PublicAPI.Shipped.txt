@@ -207,6 +207,7 @@ ExperimentKit.IExperimentManager.PauseAsync(string! key, int? expectedVersion = 
 ExperimentKit.IExperimentManager.PreviewAllAsync(ExperimentKit.ExperimentSubject! subject, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.ExperimentPreview!>!>!
 ExperimentKit.IExperimentManager.PreviewAsync(string! key, ExperimentKit.ExperimentSubject! subject, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.ExperimentPreview!>!
 ExperimentKit.IExperimentManager.RemoveForcedVariantAsync(string! key, string! subjectId, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
+ExperimentKit.IExperimentManager.RemoveSubjectAsync(string! subjectId, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 ExperimentKit.IExperimentManager.ReshuffleAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
 ExperimentKit.IExperimentManager.ResumeAsync(string! key, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
 ExperimentKit.IExperimentManager.SetForcedVariantAsync(string! key, string! subjectId, string! variantKey, int? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ExperimentKit.Experiment!>!
@@ -221,6 +222,7 @@ ExperimentKit.IExperimentStore.GetAsync(string! key, System.Threading.Cancellati
 ExperimentKit.IExperimentStore.GetChangeTokenAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 ExperimentKit.IExperimentStore.InsertAsync(ExperimentKit.Experiment! experiment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 ExperimentKit.IExperimentStore.ListAsync(ExperimentKit.ExperimentStatus? status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.IExperimentStore.RemoveSubjectAsync(string! subjectId, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
 ExperimentKit.IExperimentStore.UpdateAsync(ExperimentKit.Experiment! experiment, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 ExperimentKit.IExposureSink
 ExperimentKit.IExposureSink.OnExposureAsync(ExperimentKit.ExposureEvent! exposure, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
@@ -232,6 +234,7 @@ ExperimentKit.InMemoryExperimentStore.InMemoryExperimentStore() -> void
 ExperimentKit.InMemoryExperimentStore.InMemoryExperimentStore(System.Collections.Generic.IEnumerable<ExperimentKit.Experiment!>! seed) -> void
 ExperimentKit.InMemoryExperimentStore.InsertAsync(ExperimentKit.Experiment! experiment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 ExperimentKit.InMemoryExperimentStore.ListAsync(ExperimentKit.ExperimentStatus? status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.InMemoryExperimentStore.RemoveSubjectAsync(string! subjectId, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
 ExperimentKit.InMemoryExperimentStore.UpdateAsync(ExperimentKit.Experiment! experiment, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 ExperimentKit.InvalidExperimentStateException
 ExperimentKit.InvalidExperimentStateException.InvalidExperimentStateException(string! key, ExperimentKit.ExperimentStatus status, string! operation) -> void
@@ -255,6 +258,10 @@ ExperimentKit.ReassignmentEstimate.ReassignmentEstimate(decimal MovedShare, deci
 ExperimentKit.ReassignmentEstimate.TargetingChanged.get -> bool
 ExperimentKit.ReassignmentEstimate.TargetingChanged.init -> void
 ExperimentKit.ReassignmentEstimator
+ExperimentKit.SubjectRemovalIncompleteException
+ExperimentKit.SubjectRemovalIncompleteException.ChangedExperiments.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!
+ExperimentKit.SubjectRemovalIncompleteException.ChangedKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+ExperimentKit.SubjectRemovalIncompleteException.SubjectRemovalIncompleteException(System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>! changedExperiments, System.Exception! innerException) -> void
 ExperimentKit.TargetingCondition
 ExperimentKit.TargetingCondition.<Clone>$() -> ExperimentKit.TargetingCondition!
 ExperimentKit.TargetingCondition.Attribute.get -> string!

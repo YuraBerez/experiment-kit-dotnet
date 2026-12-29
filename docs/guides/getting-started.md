@@ -1,10 +1,10 @@
 # Getting started
 
 This guide takes about 10 minutes. You register ExperimentKit, define an experiment, read the
-variant and log the exposure. It uses ExperimentKit 0.3.0 and SQLite. The sections after the first
+variant and log the exposure. It uses ExperimentKit 1.0.0 and SQLite. The sections after the first
 five steps are the reference: stores, migrations, endpoints and options.
 
-The code in this guide was built and run in a scratch host against the 0.3.0 source.
+The code in this guide was built and run in a scratch host against the 1.0.0 source.
 
 ## Requirements
 
@@ -18,8 +18,8 @@ The code in this guide was built and run in a scratch host against the 0.3.0 sou
 All ExperimentKit packages must have the same version.
 
 ```bash
-dotnet add package ExperimentKit.AspNetCore --version 0.3.0
-dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.3.0
+dotnet add package ExperimentKit.AspNetCore --version 1.0.0
+dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 1.0.0
 ```
 
 `ExperimentKit.AspNetCore` also installs the core package `ExperimentKit`. For PostgreSQL or SQL
