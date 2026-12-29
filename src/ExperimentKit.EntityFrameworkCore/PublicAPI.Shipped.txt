@@ -6,6 +6,7 @@ ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.GetAsync(string
 ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.GetChangeTokenAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<string!>!
 ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.InsertAsync(ExperimentKit.Experiment! experiment, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.ListAsync(ExperimentKit.ExperimentStatus? status, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.RemoveSubjectAsync(string! subjectId, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
 ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.UpdateAsync(ExperimentKit.Experiment! experiment, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
 ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext
 ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext.ExperimentKitDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<ExperimentKit.EntityFrameworkCore.ExperimentKitDbContext!>! options) -> void

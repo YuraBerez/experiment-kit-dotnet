@@ -1,62 +1,63 @@
 # Upgrade from 0.x to 1.0
 
-> **Status: skeleton.** ExperimentKit 1.0 is not released. This guide says what 1.0 means, from
-> [ADR-0010](../adr/0010-1x-compatibility-policy.md), and what is not decided yet. The 1.0
-> release adds the final list of changes to it. ADR-0010 has the status PROPOSED, so a rule below
-> can still change.
+ExperimentKit 1.0.0 is the first stable release. Version 0.4.0 was skipped, so the next version
+after 0.3.0 is 1.0.0. This guide lists what to change in your host. The rules that 1.x keeps are in
+[ADR-0010](../adr/0010-1x-compatibility-policy.md). The full list of changes is in the
+[CHANGELOG](../../CHANGELOG.md).
 
-## What to do now
+## Steps
 
-Update to 0.3.0 now. The step to 1.0 is then small.
-
-1. Update all ExperimentKit packages to the same version. The add-on packages need the exact
-   version of the core package.
-2. Apply the migrations of the new version before the new version of your app starts
-   ([Getting started](getting-started.md#apply-the-migrations)). Migrations are forward-only. The
-   upgrade from 0.1.0 is tested on SQLite, PostgreSQL and SQL Server.
-3. If you use `ExperimentKit.AdminKit`, update AdminKit to 1.0.0 or later first (see "The AdminKit
+1. Update all ExperimentKit packages to 1.0.0. The add-on packages need the exact version of the
+   core package.
+2. If you use `ExperimentKit.AdminKit`, update AdminKit to 1.2.0 or later first (see "The AdminKit
    floor").
-4. Build with warnings visible. A member that is deprecated in 0.x gives a compiler warning
-   (`CS0618`) that names the replacement. Fix each one. Today no member of ExperimentKit is
-   deprecated.
-5. Read the `### Breaking` entries of the [CHANGELOG](../../CHANGELOG.md) for each version
-   between yours and 0.3.0.
+3. If your code implements `IExperimentManager` (a test double, for example), add
+   `RemoveSubjectAsync` (see "The breaking change").
+4. Apply the migrations of the new version before the new version of your app starts
+   ([Getting started](getting-started.md#apply-the-migrations)). Migrations are forward-only. 1.0.0
+   has no schema change since 0.3.0. The upgrade from 0.1.0 is tested on SQLite, PostgreSQL and
+   SQL Server.
+5. Build with warnings visible. A member that is deprecated gives a compiler warning (`CS0618`) that
+   names the replacement. No member of ExperimentKit 1.0.0 is deprecated, and 1.0.0 removes no member.
 
-## What 1.0 will mean
+## The breaking change
 
-These points follow the section "The 1.0.0 boundary" of ADR-0010.
+`IExperimentManager` has a new member:
 
-### Deprecated members are removed
+```csharp
+Task<IReadOnlyList<string>> RemoveSubjectAsync(string subjectId, CancellationToken ct = default);
+```
 
-A member that 0.x deprecated can be removed at 1.0.0. It does not wait for 2.0.0. The 1.0.0
-entry of the CHANGELOG lists each removal, and the `[Obsolete]` message of such a member says
-"Removed in 1.0.". After 1.0.0 the message of a new deprecation says "Removed in 2.0.".
+It erases one subject: it removes the subject ID from the forced variants of every experiment, in
+every status, and returns the keys of the changed experiments. See
+[Privacy and erasure](privacy.md).
 
-Today there is nothing to fix: no public member is marked `[Obsolete]` in 0.3.0. A member that
-a later 0.x release deprecates appears in the CHANGELOG under `### Deprecated`.
+- The default `ExperimentManager` of the package already has the member. You do nothing.
+- A class of yours that implements `IExperimentManager` must add the member, or the build fails
+  with `CS0535`. Throw `NotSupportedException` in a test double that does not need it.
+- A custom `IExperimentStore` still compiles. The new default member
+  `IExperimentStore.RemoveSubjectAsync` changes one experiment at a time. Override it to make the
+  erasure atomic.
 
-### Unshipped becomes Shipped
+ADR-0010 allows this break only at the 1.0.0 boundary. After 1.0.0 a new required member on a
+public interface needs a new major version.
 
-At 1.0.0 the content of `PublicAPI.Unshipped.txt` moves to `PublicAPI.Shipped.txt` in each
-package. From then on, an entry in `Shipped` is not removed in 1.x. You do nothing for this. The
-`Unshipped` files of 0.3.0 are empty, so the public API of 1.0.0 is planned to be the public API of
-0.3.0, less the removals above. This is not final until the 1.0.0 entry of the CHANGELOG exists.
+## The AdminKit floor
 
-### The AdminKit floor
-
-`ExperimentKit.AdminKit` 0.3.0 depends on `AdminKit` `[1.0.0, 2.0.0)`. It was `[0.4.0, 2.0.0)` in
-0.2.2. A host on AdminKit 0.4 to 0.6 stays on `ExperimentKit.AdminKit` 0.2.2, or updates AdminKit
-to 1.0.0 first. Version 1.0.0 of ExperimentKit keeps this range. A rise of the floor in 1.x needs a
-reason (a security advisory, or an API that the package needs), a minor release and a CHANGELOG
+`ExperimentKit.AdminKit` 1.0.0 depends on `AdminKit` `[1.2.0, 2.0.0)`. It was `[1.0.0, 2.0.0)` in
+0.3.0 and `[0.4.0, 2.0.0)` in 0.2.2. The module pages use the AdminKit field and alert components
+of 1.2.0, so they look more compact than in 0.3.0. A host on AdminKit 1.0 or 1.1 stays on
+`ExperimentKit.AdminKit` 0.3.0, or updates AdminKit to 1.2.0 first. A rise of the floor in 1.x needs
+a reason (a security advisory, or an API that the package needs), a minor release and a CHANGELOG
 entry that says "Requires AdminKit y.z or later".
 
-### The 0.x break list ends
+## What 1.x keeps
 
-The `### Breaking` entries end with 1.0.0. From 1.0.0 a minor or patch release has no
-`### Breaking` section. A break waits for 2.0.0.
+These points follow ADR-0010.
 
-### Contracts that 1.x keeps
-
+- The public API is every entry in `PublicAPI.Shipped.txt`. A minor release only adds to it. A
+  removal, a rename or a changed signature waits for 2.0.0.
+- A member that 1.x deprecates stays until 2.0.0. Its `[Obsolete]` message says "Removed in 2.0.".
 - The assignment and the hash: [Assignment and exposure contract](assignment-contract.md).
 - The JSON of the client endpoints and the deduplication key of the exposure.
 - The table names `experimentkit_experiments`, `experimentkit_variants` and
@@ -65,26 +66,14 @@ The `### Breaking` entries end with 1.0.0. From 1.0.0 a minor or patch release h
   role data.
 - A schema change in 1.x only adds (a table, a nullable column, a column with a default, a
   non-unique index) and ships in a minor release.
-
-## What is not decided yet
-
-- **The list of removals.** No deprecation exists today. The owner can still decide to deprecate
-  or rename a member before 1.0. If this happens, it appears in a 0.x release first, with a
-  CHANGELOG entry, and the host gets a warning before 1.0.
-- **The release date and the final 1.0.0 change list.** They are part of the 1.0 release plan.
-- **Checks that are not in the CI yet.** ADR-0010 names tests that do not exist yet: the schema
-  check, the test of the exposure key format, the test double of a host interface, the enum
-  documentation check, the CHANGELOG check and the AdminKit matrix check. They are 1.0 tasks.
-  Until they exist, a reviewer enforces these rules by hand.
-- **The package validation baseline.** The build of 1.0.0 has no baseline, because a 0.x baseline
-  fails on the removals and the AdminKit floor rise. After 1.0.0 the baseline is 1.0.0. This does
-  not change how a host upgrades.
-- **The status of ADR-0010.** It is PROPOSED. It becomes ACCEPTED before 1.0.
+- The `### Breaking` entries of the CHANGELOG end with 1.0.0. A minor or patch release has no
+  `### Breaking` section.
 
 ## Checklist
 
-- [ ] All ExperimentKit packages have the same version.
+- [ ] All ExperimentKit packages are 1.0.0.
 - [ ] The migrations are applied.
-- [ ] AdminKit is 1.0.0 or later, if you use `ExperimentKit.AdminKit`.
+- [ ] AdminKit is 1.2.0 or later, if you use `ExperimentKit.AdminKit`.
+- [ ] Each class that implements `IExperimentManager` has `RemoveSubjectAsync`.
 - [ ] The build has no `CS0618` warning for ExperimentKit members.
 - [ ] Your analysis does not parse the deduplication key. It reads the event fields.

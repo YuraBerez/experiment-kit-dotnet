@@ -11,6 +11,6 @@
 | [0007](0007-cache-and-change-propagation.md) | Snapshot cache with change-token checks | ACCEPTED |
 | [0008](0008-sqlite-provider-and-design-time-host.md) | SQLite provider, design-time host and the change counter | ACCEPTED |
 | [0009](0009-provider-write-locking.md) | PostgreSQL and SQL Server providers and the write lock order | ACCEPTED |
-| [0010](0010-1x-compatibility-policy.md) | Compatibility policy of 1.x | PROPOSED |
+| [0010](0010-1x-compatibility-policy.md) | Compatibility policy of 1.x | ACCEPTED (in force from 1.0.0) |
 
 The owner accepted all records on 2026-12-10.

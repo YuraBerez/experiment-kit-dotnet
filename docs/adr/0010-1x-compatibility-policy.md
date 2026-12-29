@@ -1,6 +1,6 @@
 # ADR-0010: Compatibility policy of 1.x
 
-Status: PROPOSED
+Status: ACCEPTED (in force from 1.0.0)
 Date: 2026-12-29
 
 ## Context
@@ -35,7 +35,7 @@ fields of `ExperimentKit.AdminKit` (the module ID `experiments` and the permissi
 - A new member of an enum that a host can `switch` on is breaking. The XML documentation of each public enum says "More values can be added in a minor release". The code that reads such an enum has a default branch.
 - The hash contract of ADR-0003 needs a new major version to change. It is the hash input string (`salt:key:purpose:subjectId`), the seed, `mod 10000`, the cumulative ranges of the weights, the two purposes (`allocation` and `variant`) and the test vectors. A change of one of them moves subjects between variants, so it is breaking.
 - Markup, CSS, page layout, MudBlazor types, internal types and the text of log and UI messages are not public API.
-- Package validation compares each package with the last release and fails the pack on a break. `Directory.Build.props` sets `PackageValidationBaselineVersion` to the latest version on nuget.org (0.2.2 now; 0.3.0 once it is published). The release PR moves it to the new version after each release. At 1.0.0 the property is removed for the build of 1.0.0, because a 0.x baseline fails on the 0.x removals and the AdminKit floor rise by design. It is set to 1.0.0 right after the release, so 1.0.1 and later builds compare with 1.0.0.
+- Package validation compares each package with the last release and fails the pack on a break. From the commit after the tag `v1.0.0`, `Directory.Build.props` sets `PackageValidationBaselineVersion` to the latest release (1.0.0 first). The release PR of each later release moves it to the new version after the release. The build of 1.0.0 has no baseline, because a 0.x baseline fails on the 0.x breaks that 1.0.0 ships by design (the new member `IExperimentManager.RemoveSubjectAsync`).
 
 ### Wire and storage contracts
 
