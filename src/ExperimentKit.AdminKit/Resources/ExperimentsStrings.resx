@@ -448,4 +448,31 @@
   <data name="ExperimentsLeaveStay" xml:space="preserve">
     <value>Stay</value>
   </data>
+  <data name="ExperimentsEmptyFiltered" xml:space="preserve">
+    <value>No experiments with this status.</value>
+  </data>
+  <data name="ExperimentsBackToList" xml:space="preserve">
+    <value>Back to experiments</value>
+  </data>
+  <data name="ExperimentsForcedSetFor" xml:space="preserve">
+    <value>Set variant for {0}</value>
+  </data>
+  <data name="ExperimentsForcedRemoveFor" xml:space="preserve">
+    <value>Remove forced variant for {0}</value>
+  </data>
+  <data name="ExperimentsPreviewSectionExperiment" xml:space="preserve">
+    <value>Experiment</value>
+  </data>
+  <data name="ExperimentsPreviewSectionSubject" xml:space="preserve">
+    <value>Subject</value>
+  </data>
+  <data name="ExperimentsPreviewResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="ExperimentsPreviewNeedExperiment" xml:space="preserve">
+    <value>There is no experiment to preview. Create one first.</value>
+  </data>
+  <data name="ExperimentsPreviewNeedSubject" xml:space="preserve">
+    <value>Enter a subject ID to preview.</value>
+  </data>
 </root>

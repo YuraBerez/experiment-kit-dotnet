@@ -23,7 +23,7 @@ public sealed class ExperimentListPageTests : ModuleContext
 
         var page = Render<ExperimentListPage>();
 
-        Assert.NotNull(page.Find(".exp-create"));
+        Assert.NotNull(page.Find(".exp-create a"));
         Assert.Contains("Checkout button color", page.Markup, StringComparison.Ordinal);
     }
 
@@ -60,5 +60,56 @@ public sealed class ExperimentListPageTests : ModuleContext
 
         Assert.Contains("permission", page.Find(".exp-error").TextContent, StringComparison.Ordinal);
         Assert.Empty(page.FindAll(".exp-row"));
+    }
+
+    [Fact]
+    public void S_ADM_23_The_status_shows_as_a_chip_with_an_icon_and_a_text()
+    {
+        Start(["experiments.read"], [Seeds.Make("alpha", ExperimentStatus.Running), Seeds.Make("beta", ExperimentStatus.Paused)]);
+
+        var page = Render<ExperimentListPage>();
+
+        var chips = page.FindAll(".exp-status .adminkit-status-chip");
+        Assert.Equal(2, chips.Count);
+        Assert.All(chips, chip => Assert.NotEmpty(chip.QuerySelectorAll("svg")));
+        Assert.Equal(["Running", "Paused"], chips.Select(c => c.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void S_ADM_23_The_rows_have_a_row_header_and_a_caption_for_assistive_tools()
+    {
+        Start(["experiments.read"], [Seeds.Make("alpha")]);
+
+        var page = Render<ExperimentListPage>();
+
+        Assert.NotNull(page.Find("table caption"));
+        Assert.Equal("alpha", page.Find(".exp-row th[scope=row]").TextContent.Trim());
+    }
+
+    [Fact]
+    public void S_ADM_23_An_empty_filter_says_so_and_an_empty_store_offers_the_create_page()
+    {
+        Start(["experiments.read", "experiments.edit"], [Seeds.Make("alpha", ExperimentStatus.Running)]);
+        var page = Render<ExperimentListPage>();
+
+        page.Find(".exp-filter-stopped").Click();
+
+        Assert.Contains("No experiments with this status.", page.Find(".exp-empty").TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.FindAll(".exp-empty a"));
+        Assert.Equal("true", page.Find(".exp-filter-stopped").GetAttribute("aria-pressed"));
+        Assert.Equal("false", page.Find(".exp-filter-all").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void S_ADM_23_An_empty_store_gives_the_create_link_only_to_an_admin_who_may_edit()
+    {
+        Start(["experiments.read", "experiments.edit"]);
+        var editor = Render<ExperimentListPage>();
+        Assert.EndsWith("experiments/new", editor.Find(".exp-empty a").GetAttribute("href"), StringComparison.Ordinal);
+
+        var reader = new ExperimentListPageTests();
+        reader.Start(["experiments.read"]);
+        var readOnly = reader.Render<ExperimentListPage>();
+        Assert.Empty(readOnly.FindAll(".exp-empty a"));
     }
 }

@@ -23,8 +23,18 @@ All notable changes are listed here. The format follows
   `MudSelect` lists, and the operators show as text ("is one of"). The save bar (`AdminFormActions`) is
   sticky, gives the reason while Save is disabled, and shows a save error right above it. A form with
   unsaved changes asks before the admin leaves it. The details page shows a weight as "20 %" only.
+- `ExperimentKit.AdminKit`: the list, the details page, the forced-variants page, the preview page and the
+  user tab are rebuilt on the AdminKit components. A status is a chip with an icon and a text. Loading,
+  error (with Retry) and empty states use `AdminStateView`; a filter with no match and an empty store give
+  different texts. Tables use the AdminKit table style with row headers and become cards on a narrow
+  screen. Every status action and every forced-variant write opens a confirm dialog with the reason field
+  (it replaces the inline reason panel); Cancel and Esc write nothing, a write error shows in the dialog,
+  and a success shows a toast. Row actions are icon buttons that name their row. The native selects of
+  the preview page and of the forced-variant dialog are `MudSelect` lists, and Preview shows why it is
+  disabled. The public API does not change.
 - CI: the `adminkit-compat` job tests AdminKit 1.0.0 and 1.1.0; the packed-host browser test checks the
-  editor layout, the weight message and the unsaved-changes dialog at 360 and 1280 pixels.
+  editor layout, the weight message and the unsaved-changes dialog at 360 and 1280 pixels. It also checks
+  every other page and dialog (borders, no native select, icon button size, no horizontal scroll).
 
 ## [0.2.2] - 2026-12-26
 

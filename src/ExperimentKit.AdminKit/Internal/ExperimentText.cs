@@ -1,5 +1,6 @@
 using System.Globalization;
 using AdminKit;
+using AdminKit.Components;
 using Microsoft.Extensions.Localization;
 
 namespace ExperimentKit.AdminKit.Internal;
@@ -7,12 +8,6 @@ namespace ExperimentKit.AdminKit.Internal;
 /// <summary>Text helpers of the pages: shares, errors and the status label.</summary>
 internal static class ExperimentText
 {
-    /// <summary>
-    /// The style of a native select on the pages that still use one. The module ships no stylesheet (the shell
-    /// loads only the AdminKit one), so the border and the colours come from the MudBlazor theme variables.
-    /// </summary>
-    public const string SelectStyle = "border: 1px solid var(--mud-palette-lines-inputs); border-radius: 4px; padding: 8px 12px; min-height: 40px; max-width: 100%; background: var(--mud-palette-surface); color: var(--mud-palette-text-primary); font: inherit";
-
     /// <summary>A share from 0 to 1 as a percent with at most two decimals, for example <c>20.01 %</c>.</summary>
     public static string Share(decimal share) =>
         (share * 100m).ToString("0.##", CultureInfo.InvariantCulture) + " %";
@@ -54,4 +49,20 @@ internal static class ExperimentText
     /// <summary>The reason name as the localized label.</summary>
     public static string Reason(AssignmentReason reason, IStringLocalizer localizer) =>
         localizer["ExperimentsReason" + reason];
+
+    /// <summary>The tone of the status chip: running is good, paused needs attention, the others are neutral.</summary>
+    public static AdminStatusTone StatusTone(ExperimentStatus status) => status switch
+    {
+        ExperimentStatus.Running => AdminStatusTone.Success,
+        ExperimentStatus.Paused => AdminStatusTone.Warning,
+        _ => AdminStatusTone.Neutral,
+    };
+
+    /// <summary>The tone of the chip of an assignment reason.</summary>
+    public static AdminStatusTone ReasonTone(AssignmentReason reason) => reason switch
+    {
+        AssignmentReason.Assigned or AssignmentReason.Forced => AdminStatusTone.Success,
+        AssignmentReason.NotFound or AssignmentReason.Unavailable => AdminStatusTone.Warning,
+        _ => AdminStatusTone.Neutral,
+    };
 }

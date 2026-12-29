@@ -220,11 +220,6 @@ public sealed class ExperimentEditPageTests : ModuleContext
         Assert.NotNull(page);
     }
 
-    // bUnit re-checks a WaitForAssertion only when its component renders. A navigation or a closed dialog may finish
-    // after the last render, so these waits poll the condition on a timer instead.
-    private static void PollUntil(Func<bool> condition, string what) =>
-        Assert.True(SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(10)), what);
-
     private void ClickLeaveDialogButton(string text)
     {
         AngleSharp.Dom.IElement? button = null;

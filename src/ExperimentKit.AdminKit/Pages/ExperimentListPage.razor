@@ -18,68 +18,76 @@
   <Actions>
     @if (_canEdit)
     {
-      <MudButton Href="experiments/new" Variant="Variant.Filled" Color="Color.Primary" Class="exp-create">@L["ExperimentsCreate"]</MudButton>
+      <span class="exp-create"><AdminButton Kind="AdminButtonKind.Primary" Href="experiments/new">@L["ExperimentsCreate"]</AdminButton></span>
     }
   </Actions>
   <ChildContent>
-    <div class="d-flex flex-wrap mb-3 exp-filter" style="gap: 8px" role="group" aria-label="@L["ExperimentsFilter"]">
-      <MudButton Variant="@(_filter is null ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" OnClick="() => SetFilterAsync(null)" Class="exp-filter-all">@L["ExperimentsFilterAll"]</MudButton>
-      @foreach (var status in Statuses)
+    <div class="adminkit-stack">
+      <div class="adminkit-row exp-filter" role="group" aria-label="@L["ExperimentsFilter"]">
+        <MudButton Variant="@(_filter is null ? Variant.Filled : Variant.Outlined)" Color="Color.Default" OnClick="() => SetFilterAsync(null)" Class="exp-filter-all" UserAttributes="@Pressed(_filter is null)">@L["ExperimentsFilterAll"]</MudButton>
+        @foreach (var status in Statuses)
+        {
+          var current = status;
+          <MudButton Variant="@(_filter == current ? Variant.Filled : Variant.Outlined)" Color="Color.Default" OnClick="() => SetFilterAsync(current)" Class="@("exp-filter-" + current.ToString().ToLowerInvariant())" UserAttributes="@Pressed(_filter == current)">@ExperimentText.Status(current, L)</MudButton>
+        }
+      </div>
+
+      @* The first load shows the state view. A reload keeps the old rows and shows a progress bar over them. *@
+      @if (_loading && _items.Count > 0)
       {
-        var current = status;
-        <MudButton Variant="@(_filter == current ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" OnClick="() => SetFilterAsync(current)" Class="@("exp-filter-" + current.ToString().ToLowerInvariant())">@ExperimentText.Status(current, L)</MudButton>
+        <MudProgressLinear Indeterminate="true" Class="exp-loading" aria-label="@L["ExperimentsLoading"]" />
+      }
+
+      @if (_error is not null || _items.Count == 0)
+      {
+        <div class="@(_error is not null ? "exp-error" : _loading ? "exp-loading" : "exp-empty")">
+          <AdminStateView State="@ViewState" ErrorText="@_error" OnRetry="@(() => LoadAsync())"
+                          EmptyText="@(_filter is null ? L["ExperimentsEmpty"].Value : L["ExperimentsEmptyFiltered"].Value)"
+                          EmptyAction="@(_canEdit && _filter is null ? L["ExperimentsCreate"].Value : null)" EmptyHref="@(_canEdit && _filter is null ? "experiments/new" : null)" />
+        </div>
+      }
+      else
+      {
+        <div class="adminkit-datatable-box" aria-busy="@(_loading ? "true" : "false")">
+          <table class="adminkit-table exp-table">
+            <caption class="adminkit-visually-hidden">@L["ExperimentsTitle"]</caption>
+            <thead>
+              <tr>
+                <th scope="col">@L["ExperimentsColKey"]</th>
+                <th scope="col">@L["ExperimentsColName"]</th>
+                <th scope="col">@L["ExperimentsColStatus"]</th>
+                <th scope="col">@L["ExperimentsColTraffic"]</th>
+                <th scope="col" class="adminkit-col-low">@L["ExperimentsColVariants"]</th>
+                <th scope="col" class="adminkit-col-low">@L["ExperimentsColVersion"]</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach (var item in _items)
+              {
+                <tr class="exp-row">
+                  <th scope="row" data-label="@L["ExperimentsColKey"]"><MudLink Href="@("experiments/view/" + Uri.EscapeDataString(item.Key))" Class="exp-link adminkit-break-all">@item.Key</MudLink></th>
+                  <td data-label="@L["ExperimentsColName"]">@item.Name</td>
+                  <td data-label="@L["ExperimentsColStatus"]" class="exp-status"><AdminStatusChip Tone="ExperimentText.StatusTone(item.Status)" Text="@ExperimentText.Status(item.Status, L)" /></td>
+                  <td data-label="@L["ExperimentsColTraffic"]">@ExperimentText.BasisPoints(item.TrafficBasisPoints)</td>
+                  <td data-label="@L["ExperimentsColVariants"]" class="adminkit-col-low">@item.Variants.Count</td>
+                  <td data-label="@L["ExperimentsColVersion"]" class="adminkit-col-low">@item.Version</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
     </div>
-
-    @if (_error is not null)
-    {
-      <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
-    }
-
-    @if (_loading)
-    {
-      <MudProgressLinear Indeterminate="true" Class="exp-loading" aria-label="@L["ExperimentsLoading"]" />
-    }
-    else if (_items.Count == 0 && _error is null)
-    {
-      <MudText Typo="Typo.body1" Class="exp-empty mt-2">@L["ExperimentsEmpty"]</MudText>
-    }
-    else if (_items.Count > 0)
-    {
-      <div style="overflow-x: auto">
-        <MudSimpleTable Dense="true" Class="exp-table">
-          <thead>
-            <tr>
-              <th>@L["ExperimentsColKey"]</th>
-              <th>@L["ExperimentsColName"]</th>
-              <th>@L["ExperimentsColStatus"]</th>
-              <th>@L["ExperimentsColTraffic"]</th>
-              <th>@L["ExperimentsColVariants"]</th>
-              <th>@L["ExperimentsColVersion"]</th>
-            </tr>
-          </thead>
-          <tbody>
-            @foreach (var item in _items)
-            {
-              <tr class="exp-row">
-                <td><MudLink Href="@("experiments/view/" + Uri.EscapeDataString(item.Key))" Class="exp-link">@item.Key</MudLink></td>
-                <td>@item.Name</td>
-                <td class="exp-status">@ExperimentText.Status(item.Status, L)</td>
-                <td>@ExperimentText.BasisPoints(item.TrafficBasisPoints)</td>
-                <td>@item.Variants.Count</td>
-                <td>@item.Version</td>
-              </tr>
-            }
-          </tbody>
-        </MudSimpleTable>
-      </div>
-    }
   </ChildContent>
 </AdminPage>
 
 @code {
     private static readonly ExperimentStatus[] Statuses =
         [ExperimentStatus.Draft, ExperimentStatus.Running, ExperimentStatus.Paused, ExperimentStatus.Stopped];
+
+    private static Dictionary<string, object> Pressed(bool on) => new() { ["aria-pressed"] = on ? "true" : "false" };
+
+    private AdminViewState ViewState => _loading ? AdminViewState.Loading : _error is not null ? AdminViewState.Error : _items.Count == 0 ? AdminViewState.Empty : AdminViewState.Ready;
 
     private IReadOnlyList<Experiment> _items = [];
     private ExperimentStatus? _filter;

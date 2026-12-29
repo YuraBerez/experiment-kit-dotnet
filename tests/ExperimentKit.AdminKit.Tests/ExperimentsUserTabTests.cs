@@ -25,10 +25,11 @@ public sealed class ExperimentsUserTabTests : ModuleContext
     private static AngleSharp.Dom.IElement Row(IRenderedComponent<ExperimentsUserTab> tab, string key) =>
         tab.FindAll(".exp-user-row").Single(r => r.TextContent.Contains(key, StringComparison.Ordinal));
 
-    private static void Submit(IRenderedComponent<ExperimentsUserTab> tab, string reason)
+    // Opens the dialog of a row button and waits until the dialog shows.
+    private void OpenDialog(IRenderedComponent<ExperimentsUserTab> tab, string key, string button)
     {
-        tab.Find(".exp-reason textarea").Input(reason);
-        tab.Find(".exp-reason-confirm").Click();
+        Row(tab, key).QuerySelector(button)!.Click();
+        PollUntil(() => Dialogs.FindAll(".exp-reason textarea").Count > 0, "The dialog opens.");
     }
 
     [Fact]
@@ -88,9 +89,9 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Start(["experiments.read", "experiments.forced"], TabSeed());
         var tab = OpenTab();
 
-        Row(tab, "a-assigned").QuerySelector(".exp-user-set")!.Click();
-        tab.Find("#exp-forced-variant").Change("green");
-        Submit(tab, "support case 17");
+        OpenDialog(tab, "a-assigned", ".exp-user-set");
+        Pick(Dialogs, ".exp-forced-variant", "green");
+        Submit("support case 17");
 
         tab.WaitForAssertion(() =>
         {
@@ -111,9 +112,9 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Start(["experiments.read", "experiments.forced"], TabSeed());
         var tab = OpenTab();
 
-        Row(tab, "a-assigned").QuerySelector(".exp-user-set")!.Click();
-        tab.Find("#exp-forced-variant").Change("green");
-        Submit(tab, "support case 17");
+        OpenDialog(tab, "a-assigned", ".exp-user-set");
+        Pick(Dialogs, ".exp-forced-variant", "green");
+        Submit("support case 17");
 
         var evaluator = Services.GetRequiredService<IExperimentEvaluator>();
         var assignment = await evaluator.EvaluateAsync("a-assigned", new ExperimentSubject("user-42"));
@@ -126,8 +127,8 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Start(["experiments.read", "experiments.forced"], TabSeed());
         var tab = OpenTab();
 
-        Row(tab, "b-forced").QuerySelector(".exp-user-remove")!.Click();
-        Submit(tab, "QA is done");
+        OpenDialog(tab, "b-forced", ".exp-user-remove");
+        Submit("QA is done");
 
         tab.WaitForAssertion(() => Assert.DoesNotContain("b-forced", string.Join(' ', tab.FindAll(".exp-user-row").Select(r => r.TextContent)), StringComparison.Ordinal));
         Assert.Empty(Stored("b-forced")!.ForcedVariants);
@@ -142,15 +143,15 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Start(["experiments.read", "experiments.forced"], TabSeed());
         var tab = OpenTab();
 
-        Row(tab, "b-forced").QuerySelector(".exp-user-remove")!.Click();
-        Submit(tab, "   ");
+        OpenDialog(tab, "b-forced", ".exp-user-remove");
+        Submit("   ");
 
-        Assert.Contains("A reason is required.", tab.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
+        Assert.Contains("A reason is required.", Dialogs.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
         Assert.NotEmpty(Stored("b-forced")!.ForcedVariants);
         Assert.Empty(Audit.Entries);
 
-        Submit(tab, new string('x', 1001));
-        Assert.Contains("more than 1000", tab.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
+        Submit(new string('x', 1001));
+        Assert.Contains("more than 1000", Dialogs.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
         Assert.Empty(Audit.Entries);
     }
 
@@ -174,9 +175,9 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         var tab = OpenTab();
 
         tab.Find(".exp-user-set").Click();
-        Submit(tab, "one more");
+        Submit("one more");
 
-        tab.WaitForAssertion(() => Assert.NotEmpty(tab.FindAll(".exp-forced-error")));
+        PollUntil(() => Dialogs.FindAll(".exp-run-error").Count > 0, "The dialog shows the error.");
         Assert.Equal(AdminAuditOutcome.Failed, Audit.Entries.Last().Outcome);
         Assert.Equal(1000, Stored("full")!.ForcedVariants.Count);
     }
@@ -187,13 +188,14 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Start(["experiments.read", "experiments.forced"], [Seeds.Make("alpha", version: 3)]);
         var tab = OpenTab();
         tab.Find(".exp-user-set").Click();
+        PollUntil(() => Dialogs.FindAll(".exp-reason textarea").Count > 0, "The dialog opens.");
         PauseBehindThePage("alpha");
 
-        Submit(tab, "support case 17");
+        Submit("support case 17");
 
         tab.WaitForAssertion(() => Assert.Contains("changed since this page read it", tab.Find(".exp-error").TextContent, StringComparison.Ordinal));
         Assert.Empty(Stored("alpha")!.ForcedVariants);
-        Assert.Empty(tab.FindAll(".exp-reason-panel"));
+        PollUntil(() => Dialogs.FindAll(".exp-reason-dialog").Count == 0, "The dialog closes on a conflict.");
         // The table was loaded again: the experiment is paused now, so it shows only with "Show all experiments".
         Assert.Empty(tab.FindAll(".exp-user-row"));
         tab.Find(".exp-show-all input").Change(true);
@@ -227,9 +229,9 @@ public sealed class ExperimentsUserTabTests : ModuleContext
         Assert.Contains("device-9", tab.Find(".exp-subject").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("b-forced", tab.Markup, StringComparison.Ordinal);
 
-        Row(tab, "c-targeted").QuerySelector(".exp-user-set")!.Click();
-        tab.Find("#exp-forced-variant").Change("green");
-        Submit(tab, "support case 17");
+        OpenDialog(tab, "c-targeted", ".exp-user-set");
+        Pick(Dialogs, ".exp-forced-variant", "green");
+        Submit("support case 17");
 
         tab.WaitForAssertion(() => Assert.Equal("green", Stored("c-targeted")!.ForcedVariants["device-9"]));
         Assert.DoesNotContain("user-42", Stored("c-targeted")!.ForcedVariants.Keys);
@@ -252,5 +254,29 @@ public sealed class ExperimentsUserTabTests : ModuleContext
 
         Assert.NotNull(received);
         Assert.Same(Services.GetRequiredService<ExperimentReadService>(), received.GetRequiredService<ExperimentReadService>());
+    }
+
+    [Fact]
+    public void S_ADM_23_The_row_buttons_name_the_experiment_and_the_status_is_a_chip()
+    {
+        Start(["experiments.read", "experiments.forced"], TabSeed());
+        var tab = OpenTab();
+
+        var set = Row(tab, "a-assigned").QuerySelector(".exp-user-set")!;
+        var remove = Row(tab, "b-forced").QuerySelector(".exp-user-remove")!;
+
+        Assert.Equal("Set variant for a-assigned", set.GetAttribute("aria-label"));
+        Assert.Equal("Remove forced variant for b-forced", remove.GetAttribute("aria-label"));
+        Assert.NotEmpty(Row(tab, "a-assigned").QuerySelectorAll(".adminkit-status-chip"));
+    }
+
+    [Fact]
+    public void S_ADM_23_A_user_in_no_experiment_sees_the_empty_state()
+    {
+        Start(["experiments.read"], [Seeds.Make("only-draft", ExperimentStatus.Draft)]);
+
+        var tab = OpenTab();
+
+        Assert.Contains("in no experiment", tab.Find(".exp-empty").TextContent, StringComparison.Ordinal);
     }
 }
