@@ -30,6 +30,27 @@ re-run. A flaky test is a bug: fix it or open an issue; do not rely on the re-ru
 scripts/test-retry.sh ./test-results ExperimentKit.slnx -c Release
 ```
 
+## Coverage
+
+CI merges the line coverage of all test projects with `scripts/check-coverage.sh` (a re-run of a
+flaky test counts as a union, never twice). It counts the packages under `src/`, not the tests,
+tools or generated migrations. The `test` job fails when:
+
+- the coverage is below the minimum (`MIN_COVERAGE` in the script), or
+- the coverage is more than 0.5 percentage points below `.quality/coverage-baseline`.
+
+The local number does not match CI. CI merges the net8.0 and net10.0 reports, and a local run
+that uses one target framework gives a different value. So do not take the baseline from your
+computer. Take it from CI:
+
+1. Find a green CI run of your branch (the `test` job passed).
+2. Download its `test-results` artifact. The `coverage/` folder in it holds both target
+   frameworks and the retry folder.
+3. Run `scripts/check-coverage.sh <folder-with-the-coverage> --update-baseline` on that folder.
+4. Commit `.quality/coverage-baseline` and say in the pull request which CI run gave the number.
+
+The script raises the baseline only when the number is higher. Never lower the baseline.
+
 ## Rules
 
 - Never commit real user IDs, analytics data, connection strings with passwords or other
