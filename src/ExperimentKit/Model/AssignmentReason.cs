@@ -1,6 +1,6 @@
 namespace ExperimentKit;
 
-/// <summary>Tells why an evaluation gave its result.</summary>
+/// <summary>Tells why an evaluation gave its result. More values can be added in a minor release.</summary>
 public enum AssignmentReason
 {
     /// <summary>No experiment has the key, or the experiment is stopped.</summary>

@@ -1,5 +1,6 @@
 using System.Reflection;
 using AdminKit;
+using ExperimentKit.AdminKit.Internal;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 
@@ -9,6 +10,15 @@ namespace ExperimentKit.AdminKit.Tests;
 public class ModuleTests
 {
     private static readonly Assembly Module = typeof(ExperimentKitAdminOptions).Assembly;
+
+    [Fact]
+    public void ADR_0010_The_module_id_and_the_permission_names_are_frozen()
+    {
+        Assert.Equal("experiments", ExperimentsModule.ModuleId);
+        Assert.Equal(
+            ["experiments.read", "experiments.edit", "experiments.forced", "experiments.lifecycle"],
+            [ExperimentsPermissions.Read, ExperimentsPermissions.Edit, ExperimentsPermissions.Forced, ExperimentsPermissions.Lifecycle]);
+    }
 
     [Fact]
     public void S_ADM_5_Every_routable_page_has_a_permission_and_a_route_under_the_module_id()

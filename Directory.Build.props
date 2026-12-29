@@ -44,10 +44,14 @@
     <EnablePackageValidation>true</EnablePackageValidation>
   </PropertyGroup>
 
-  <!-- Compare the public API with the last release. A package has a baseline from the release
-       after its first one. No package is released yet, so no baseline is set. After the first
-       release, set PackageValidationBaselineVersion here and list the packages that shipped in it
-       (a baseline version that does not exist fails restore). -->
+  <!-- Compare each package with the last release (ADR-0010). The baseline is the latest tag. A release
+       PR moves it to its own version in the commit that follows the tag (0.2.2 now). A package that
+       the baseline release did not ship has no baseline: set the property per project then. At 1.0.0
+       the property is removed for the build of 1.0.0 (a 0.x baseline would fail on the removals and
+       the AdminKit floor rise by design) and set to 1.0.0 right after the release. -->
+  <PropertyGroup Condition="'$(IsExperimentKitTestProject)' != 'true'">
+    <PackageValidationBaselineVersion>0.2.2</PackageValidationBaselineVersion>
+  </PropertyGroup>
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ExperimentKit'">
     <IsAotCompatible>true</IsAotCompatible>
