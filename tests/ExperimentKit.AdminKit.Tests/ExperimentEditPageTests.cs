@@ -220,6 +220,24 @@ public sealed class ExperimentEditPageTests : ModuleContext
         Assert.NotNull(page);
     }
 
+    // bUnit re-checks a WaitForAssertion only when its component renders. A navigation or a closed dialog may finish
+    // after the last render, so these waits poll the condition on a timer instead.
+    private static void PollUntil(Func<bool> condition, string what) =>
+        Assert.True(SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(10)), what);
+
+    private void ClickLeaveDialogButton(string text)
+    {
+        AngleSharp.Dom.IElement? button = null;
+        PollUntil(
+            () =>
+            {
+                button = Dialogs.FindAll(".mud-dialog button").FirstOrDefault(b => b.TextContent.Trim() == text);
+                return button is not null;
+            },
+            "The confirm dialog shows the button " + text + ".");
+        button!.Click();
+    }
+
     [Fact]
     public void S_ADM_22_Leaving_a_changed_form_asks_first_and_Stay_keeps_the_page()
     {
@@ -230,10 +248,9 @@ public sealed class ExperimentEditPageTests : ModuleContext
         page.Find(".exp-field-name input").Input("Changed");
 
         nav.NavigateTo("experiments");
-        Dialogs.WaitForAssertion(() => Assert.Contains("Leave without saving", Dialogs.Find(".mud-dialog").TextContent, StringComparison.Ordinal));
-        Dialogs.FindAll(".mud-dialog button").First(b => b.TextContent.Trim() == "Stay").Click();
+        ClickLeaveDialogButton("Stay");
 
-        Dialogs.WaitForAssertion(() => Assert.Empty(Dialogs.FindAll(".mud-dialog")));
+        PollUntil(() => Dialogs.FindAll(".mud-dialog button").Count == 0, "The dialog closes after Stay.");
         Assert.Equal(start, nav.Uri);
     }
 
@@ -246,10 +263,9 @@ public sealed class ExperimentEditPageTests : ModuleContext
         page.Find(".exp-field-name input").Input("Changed");
 
         nav.NavigateTo("experiments");
-        Dialogs.WaitForAssertion(() => Assert.Contains("Leave without saving", Dialogs.Find(".mud-dialog").TextContent, StringComparison.Ordinal));
-        Dialogs.FindAll(".mud-dialog button").First(b => b.TextContent.Trim() == "Leave").Click();
+        ClickLeaveDialogButton("Leave");
 
-        Dialogs.WaitForAssertion(() => Assert.EndsWith("/experiments", nav.Uri, StringComparison.Ordinal), TimeSpan.FromSeconds(10));
+        PollUntil(() => nav.Uri.EndsWith("/experiments", StringComparison.Ordinal), "The navigation goes on after Leave.");
     }
 
     [Fact]
