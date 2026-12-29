@@ -1,54 +1,168 @@
 # Getting started
 
-This guide tells you how to install ExperimentKit, choose a store, apply the database migrations
-and set the options. For a short example, see the quick start in the [README](../../README.md).
+This guide takes about 10 minutes. You register ExperimentKit, define an experiment, read the
+variant and log the exposure. It uses ExperimentKit 0.3.0 and SQLite. The sections after the first
+five steps are the reference: stores, migrations, endpoints and options.
+
+The code in this guide was built and run in a scratch host against the 0.3.0 source.
 
 ## Requirements
 
 - .NET 8 or .NET 10. The AdminKit module needs .NET 10.
-- An ASP.NET Core host with authentication, if client apps call the endpoints.
-- One of these databases for a production store: SQLite, PostgreSQL, or SQL Server 2019 and later
+- An ASP.NET Core host. If client apps call the endpoints, the host needs authentication.
+- For production, one of these databases: SQLite, PostgreSQL, or SQL Server 2019 and later
   (Azure SQL Database too).
 
 ## 1. Install the packages
 
-Install the packages that you need. All ExperimentKit packages must have the same version.
+All ExperimentKit packages must have the same version.
 
 ```bash
-# Client endpoints (also installs the core package ExperimentKit)
-dotnet add package ExperimentKit.AspNetCore --version 0.1.0
-
-# One store provider (each one also installs ExperimentKit.EntityFrameworkCore)
-dotnet add package ExperimentKit.EntityFrameworkCore.PostgreSql --version 0.1.0
-# or: dotnet add package ExperimentKit.EntityFrameworkCore.SqlServer --version 0.1.0
-# or: dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.1.0
-
-# Optional: the AdminKit module (net10.0)
-dotnet add package ExperimentKit.AdminKit --version 0.1.0
+dotnet add package ExperimentKit.AspNetCore --version 0.3.0
+dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.3.0
 ```
 
-A host that only evaluates experiments in server code, with no client endpoints, needs only
-`ExperimentKit` and a store.
+`ExperimentKit.AspNetCore` also installs the core package `ExperimentKit`. For PostgreSQL or SQL
+Server, install `ExperimentKit.EntityFrameworkCore.PostgreSql` or
+`ExperimentKit.EntityFrameworkCore.SqlServer` instead of the SQLite package. For the admin panel,
+add `ExperimentKit.AdminKit` (see [AdminKit module](adminkit-module.md)). A host that only
+evaluates experiments in server code, with no client endpoints, needs only `ExperimentKit` and a
+store.
 
 ## 2. Register ExperimentKit
 
 `AddExperimentKit` adds the evaluator, the manager and the snapshot cache. It returns a builder.
-Choose a store on the builder, then add the other parts.
+Choose a store on the builder, then add the other parts. `AddExposureSink` is optional: step 5
+explains it.
 
 ```csharp
 using ExperimentKit;
 using ExperimentKit.AspNetCore;
+using ExperimentKit.EntityFrameworkCore;
 
-builder.Services.AddExperimentKit(options => options.ChangeCheckInterval = TimeSpan.FromSeconds(10))
-    .UsePostgreSql(builder.Configuration.GetConnectionString("Experiments")!)
+var builder = WebApplication.CreateBuilder(args);
+
+// Your authentication (for example JWT bearer) goes here.
+builder.Services.AddAuthorization();
+
+builder.Services.AddExperimentKit()
+    .UseSqlite("Data Source=experiments.db")
+    .AddExposureSink<LogExposureSink>()
     .AddEndpoints();
+
+var app = builder.Build();
+
+// Quick start only. In production, apply the migrations in a deploy step (see below).
+await app.Services.MigrateExperimentKitAsync();
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapExperimentKit("/experiments");
 ```
+
+`MapExperimentKit` maps `GET /experiments/assignments` and `GET /experiments/assignments/{key}`.
+The endpoints need an authenticated user. They read the subject ID from the `sub` claim.
 
 If you do not choose a store, evaluations give the reason `Unavailable` (log event 7004), and the
 resolution of `IExperimentManager` throws `InvalidOperationException` with the message "No
 experiment store is registered".
 
-## 3. Choose a store
+## 3. Define an experiment
+
+Create the experiment one time and start it. An operator can do this in the
+[AdminKit module](adminkit-module.md) instead.
+
+```csharp
+using (var scope = app.Services.CreateScope())
+{
+    var manager = scope.ServiceProvider.GetRequiredService<IExperimentManager>();
+    if (await manager.GetAsync("checkout-button-color") is null)
+    {
+        await manager.CreateAsync(new ExperimentDefinition
+        {
+            Key = "checkout-button-color",
+            Name = "Checkout button color",
+            TrafficBasisPoints = 10000,             // 100% of the subjects
+            Variants =
+            [
+                new Variant("control", 5000, """{"color":"blue"}"""),
+                new Variant("green", 5000, """{"color":"green"}"""),
+            ],
+        });
+        await manager.StartAsync("checkout-button-color");
+    }
+}
+```
+
+Weights and traffic are in basis points: 10000 is 100%. The weights must add up to 10000.
+[Experiments](experiments.md) tells you how to set weights, targeting and forced variants.
+
+## 4. Read the variant
+
+You can read the variant in server code, or on the client. Both give the same variant for the
+same subject.
+
+In server code, call the evaluator. The subject ID is a stable ID of your user or device:
+
+```csharp
+app.MapGet("/checkout", async (IExperimentEvaluator evaluator) =>
+{
+    var subject = new ExperimentSubject("user-42");
+    var assignment = await evaluator.EvaluateAsync("checkout-button-color", subject);
+    return assignment.VariantKey == "green" ? "green button" : "blue button";
+});
+```
+
+`VariantKey` is `null` when the subject is not in the experiment. Show the default experience
+then. `assignment.Reason` tells you why ([Experiments](experiments.md#how-a-subject-gets-a-variant)).
+
+On the client, call the endpoint with the token of the user:
+
+```http
+GET /experiments/assignments
+Authorization: Bearer <token of user-42>
+```
+
+```json
+{"assignments":[{"experiment":"checkout-button-color","variant":"green","payload":{"color":"green"},"reason":"assigned","deduplicationKey":"checkout-button-color:1:green:user-42"}]}
+```
+
+The variant of `user-42` depends on the random salt of your experiment. The response has an
+`ETag` header. Send it back in `If-None-Match` on the next poll: if nothing changed, the response
+is `304`. An experiment that is not in the list means "show the default experience". See
+[Client integration](client-integration.md).
+
+## 5. Log the exposure
+
+An exposure tells your analytics tool "this subject saw this variant". There are two paths.
+
+- **Client path (recommended).** The client sends one exposure event to your analytics tool when
+  the user sees the variant. It uses the `deduplicationKey` of the assignment as the idempotency
+  key. The server sends nothing. See [Client integration](client-integration.md#when-to-send-an-exposure).
+- **Server path.** `EvaluateAsync` sends an exposure to the `IExposureSink` that you registered,
+  when the subject is in the experiment. Use it when the server shows the variant. The sink in
+  step 2 writes a log line:
+
+```csharp
+sealed class LogExposureSink(ILogger<LogExposureSink> logger) : IExposureSink
+{
+    public Task OnExposureAsync(ExposureEvent exposure, CancellationToken ct)
+    {
+        logger.LogInformation("Exposure {Key} {Variant} {Subject} {Dedup}",
+            exposure.ExperimentKey, exposure.VariantKey, exposure.SubjectId, exposure.DeduplicationKey);
+        return Task.CompletedTask;
+    }
+}
+```
+
+The sink must return quickly. A sink that sends over the network puts the event in a queue and
+sends it in the background. The shape of the event and the deduplication key are in
+[Assignment and exposure contract](assignment-contract.md). To read the variant with no exposure,
+set `EvaluationOptions.TrackExposure = false`. See [Server evaluation](server-evaluation.md).
+
+Next, read the reference sections below, or go to [Experiments](experiments.md).
+
+## Choose a store
 
 | Store | Method | Package | Use it for |
 |---|---|---|---|
@@ -120,7 +234,7 @@ builder.Services.AddExperimentKit()
 This call does not enable the retry on a transient error. Add `EnableRetryOnFailure` if you need
 it.
 
-## 4. Apply the migrations
+## Apply the migrations
 
 Apply the migrations before the new version of your app starts. Use one of these methods.
 
@@ -188,7 +302,7 @@ You do not run `dotnet ef migrations has-pending-model-changes` in your app. Tha
 that a model change has a migration. The ExperimentKit CI runs it for each provider before a
 release.
 
-## 5. Map the endpoints
+## Map the endpoints
 
 ```csharp
 app.UseAuthentication();
@@ -202,7 +316,7 @@ app.MapExperimentKit("/experiments");
 authorization policy). See [Client integration](client-integration.md) for the contract and
 [Anonymous users](anonymous-users.md) for calls before sign-in.
 
-## 6. Configuration reference
+## Configuration reference
 
 ### Registration methods
 

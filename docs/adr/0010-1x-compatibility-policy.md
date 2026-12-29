@@ -33,7 +33,7 @@ fields of `ExperimentKit.AdminKit` (the module ID `experiments` and the permissi
 - A new capability uses an optional interface, a default interface method with a correct default, or a new overload or type.
 - A default interface method has a test of its default.
 - A new member of an enum that a host can `switch` on is breaking. The XML documentation of each public enum says "More values can be added in a minor release". The code that reads such an enum has a default branch.
-- The hash contract of ADR-0003 needs a new major version to change. It is the hash input string (`salt:key:purpose:subjectId`), the seed, `mod 10000`, the cumulative ranges of the weights, the two purposes (variant and traffic) and the test vectors. A change of one of them moves subjects between variants, so it is breaking.
+- The hash contract of ADR-0003 needs a new major version to change. It is the hash input string (`salt:key:purpose:subjectId`), the seed, `mod 10000`, the cumulative ranges of the weights, the two purposes (`allocation` and `variant`) and the test vectors. A change of one of them moves subjects between variants, so it is breaking.
 - Markup, CSS, page layout, MudBlazor types, internal types and the text of log and UI messages are not public API.
 - Package validation compares each package with the last release and fails the pack on a break. `Directory.Build.props` sets `PackageValidationBaselineVersion` to the latest released version (0.2.2 now). The release PR moves it to the new version after each release. At 1.0.0 the property is removed for the build of 1.0.0, because a 0.x baseline fails on the 0.x removals and the AdminKit floor rise by design. It is set to 1.0.0 right after the release, so 1.0.1 and later builds compare with 1.0.0.
 

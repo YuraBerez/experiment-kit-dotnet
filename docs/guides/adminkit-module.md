@@ -14,8 +14,8 @@ and writes an audit entry.
 ## 1. Install
 
 ```bash
-dotnet add package ExperimentKit.AdminKit --version 0.1.0
-dotnet add package ExperimentKit.EntityFrameworkCore.PostgreSql --version 0.1.0
+dotnet add package ExperimentKit.AdminKit --version 0.3.0
+dotnet add package ExperimentKit.EntityFrameworkCore.PostgreSql --version 0.3.0
 dotnet add package AdminKit --version 1.1.0
 ```
 
