@@ -1,4 +1,5 @@
 using AdminKit;
+using AdminKit.Components;
 using ExperimentKit.AdminKit.Internal;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -80,15 +81,14 @@ internal sealed class ForcedVariantPanel : ComponentBase
 
         if (SubjectId is null)
         {
-            builder.OpenComponent<MudTextField<string>>(0);
-            builder.AddComponentParameter(1, nameof(MudTextField<string>.Variant), MudBlazor.Variant.Outlined);
-            builder.AddComponentParameter(2, nameof(MudTextField<string>.Value), subjectId);
-            builder.AddComponentParameter(3, nameof(MudTextField<string>.ValueChanged), EventCallback.Factory.Create<string>(this, value => subjectId = value));
-            builder.AddComponentParameter(4, nameof(MudTextField<string>.Label), L["ExperimentsSubjectId"].Value);
-            builder.AddComponentParameter(5, nameof(MudTextField<string>.MaxLength), ExperimentSubject.MaxIdLength);
-            builder.AddComponentParameter(6, nameof(MudTextField<string>.Required), true);
-            builder.AddComponentParameter(7, nameof(MudTextField<string>.Immediate), true);
-            builder.AddComponentParameter(8, nameof(MudTextField<string>.Class), "exp-forced-subject");
+            builder.OpenComponent<AdminTextField>(0);
+            builder.AddComponentParameter(2, nameof(AdminTextField.Value), subjectId);
+            builder.AddComponentParameter(3, nameof(AdminTextField.ValueChanged), EventCallback.Factory.Create<string?>(this, value => subjectId = value ?? string.Empty));
+            builder.AddComponentParameter(4, nameof(AdminTextField.Label), L["ExperimentsSubjectId"].Value);
+            builder.AddComponentParameter(5, nameof(AdminTextField.MaxLength), ExperimentSubject.MaxIdLength);
+            builder.AddComponentParameter(6, nameof(AdminTextField.Required), true);
+            builder.AddComponentParameter(7, nameof(AdminTextField.Immediate), true);
+            builder.AddComponentParameter(8, nameof(AdminTextField.Class), "exp-forced-subject");
             builder.CloseComponent();
         }
         else

@@ -18,14 +18,14 @@
 <div class="exp-user-tab adminkit-stack">
   @if (_error is not null)
   {
-    <MudAlert Severity="Severity.Error" Class="exp-error">@_error</MudAlert>
+    <AdminAlert Tone="AdminAlertTone.Error" Class="exp-error">@_error</AdminAlert>
   }
 
   @if (_loaded is { } loaded)
   {
     @if (!Read.HasSubjectCallback && loaded.Previews.Any(p => p.Experiment.Targeting.Count > 0))
     {
-      <MudAlert Severity="Severity.Info" Dense="true" Class="exp-subject-note">@L["ExperimentsSubjectNote"]</MudAlert>
+      <AdminAlert Tone="AdminAlertTone.Info" Class="exp-subject-note">@L["ExperimentsSubjectNote"]</AdminAlert>
     }
     <div class="adminkit-row">
       <MudText Typo="Typo.body2" Class="exp-subject adminkit-break-all">@L["ExperimentsSubjectId"]: @loaded.Subject.Id</MudText>

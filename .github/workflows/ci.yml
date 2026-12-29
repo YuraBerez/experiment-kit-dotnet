@@ -79,17 +79,28 @@ jobs:
           path: coverage/
           retention-days: 7
 
+  # The AdminKit versions to test: the floor of the range in the project file and the newest stable
+  # 1.x version on NuGet (ADR-0010). A new AdminKit minor version joins the matrix without a change here.
+  adminkit-versions:
+    name: adminkit versions
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: matrix
+        run: echo "matrix=$(scripts/adminkit-matrix.sh)" >> "$GITHUB_OUTPUT"
+
   # ExperimentKit.AdminKit supports a range of AdminKit versions (ADR-0001). Each leg builds and tests
   # the module against one exact version: the service tests and the packed-host browser test (Docker).
   adminkit-compat:
     name: adminkit ${{ matrix.adminkit }}
+    needs: adminkit-versions
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # Fixed list (ADR-0010): the floor and the newest released AdminKit minor version. Add a new
-        # minor version here in the first release after it ships.
-        adminkit: ['1.0.0', '1.1.0']
+        adminkit: ${{ fromJson(needs.adminkit-versions.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
