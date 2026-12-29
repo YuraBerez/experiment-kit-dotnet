@@ -62,6 +62,7 @@ All notable changes are listed here. The format follows
 - Tests: the AdminKit page tests wait for the store, the navigation, the dialogs and the preview result by
   polling the condition, not by a bUnit `WaitForAssertion` (it re-checks only on a render). This removes a
   flaky failure on CI. The public API does not change.
+- Tests: every assertion after a UI action in the AdminKit page tests now polls, so none races the render.
 
 ## [0.2.2] - 2026-12-26
 

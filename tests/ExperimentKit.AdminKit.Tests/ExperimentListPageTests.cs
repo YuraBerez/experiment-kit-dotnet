@@ -35,10 +35,9 @@ public sealed class ExperimentListPageTests : ModuleContext
 
         page.Find(".exp-filter-draft").Click();
 
-        var row = Assert.Single(page.FindAll(".exp-row"));
-        Assert.Contains("beta", row.TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("beta", Assert.Single(page.FindAll(".exp-row")).TextContent, StringComparison.Ordinal));
         page.Find(".exp-filter-all").Click();
-        Assert.Equal(3, page.FindAll(".exp-row").Count);
+        PollAssert(() => Assert.Equal(3, page.FindAll(".exp-row").Count));
     }
 
     [Fact]
@@ -94,10 +93,13 @@ public sealed class ExperimentListPageTests : ModuleContext
 
         page.Find(".exp-filter-stopped").Click();
 
-        Assert.Contains("No experiments with this status.", page.Find(".exp-empty").TextContent, StringComparison.Ordinal);
-        Assert.Empty(page.FindAll(".exp-empty a"));
-        Assert.Equal("true", page.Find(".exp-filter-stopped").GetAttribute("aria-pressed"));
-        Assert.Equal("false", page.Find(".exp-filter-all").GetAttribute("aria-pressed"));
+        PollAssert(() =>
+        {
+            Assert.Contains("No experiments with this status.", page.Find(".exp-empty").TextContent, StringComparison.Ordinal);
+            Assert.Empty(page.FindAll(".exp-empty a"));
+            Assert.Equal("true", page.Find(".exp-filter-stopped").GetAttribute("aria-pressed"));
+            Assert.Equal("false", page.Find(".exp-filter-all").GetAttribute("aria-pressed"));
+        });
     }
 
     [Fact]

@@ -53,11 +53,14 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("the test is over");
         Confirm();
 
-        PollAssert(() => Assert.Contains("Stopped", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
-        Assert.Equal(ExperimentStatus.Stopped, Stored()!.Status);
-        Assert.Equal(2, Audit.Entries.Count);
-        Assert.Equal("the test is over", Audit.Entries[1].Reason);
-        Assert.Empty(page.FindAll(".exp-action"));
+        PollAssert(() =>
+        {
+            Assert.Contains("Stopped", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
+            Assert.Equal(ExperimentStatus.Stopped, Stored()!.Status);
+            Assert.Equal(2, Audit.Entries.Count);
+            Assert.Equal("the test is over", Audit.Entries[1].Reason);
+            Assert.Empty(page.FindAll(".exp-action"));
+        });
     }
 
     [Fact]
@@ -70,9 +73,12 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("   ");
         Confirm();
 
-        Assert.Contains("A reason is required.", Dialogs.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
-        Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
-        Assert.Empty(Audit.Entries);
+        PollAssert(() =>
+        {
+            Assert.Contains("A reason is required.", Dialogs.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
+            Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+            Assert.Empty(Audit.Entries);
+        });
     }
 
     [Fact]
@@ -83,14 +89,21 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
 
         OpenAction(page, "reshuffle");
         Confirm();
-        Assert.Empty(Audit.Entries);
-        Assert.Equal(1, Stored()!.Epoch);
+        PollAssert(() =>
+        {
+            Assert.NotEmpty(Dialogs.FindAll(".exp-reason-error"));
+            Assert.Empty(Audit.Entries);
+            Assert.Equal(1, Stored()!.Epoch);
+        });
 
         Reason("new buckets for the next phase");
         Confirm();
 
-        PollAssert(() => Assert.Equal(2, Stored()!.Epoch));
-        Assert.Equal(2, Audit.Entries.Count);
+        PollAssert(() =>
+        {
+            Assert.Equal(2, Stored()!.Epoch);
+            Assert.Equal(2, Audit.Entries.Count);
+        });
     }
 
     [Fact]
@@ -102,16 +115,23 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Assert.Contains("about 30 seconds", page.Find(".exp-apply-note").TextContent, StringComparison.Ordinal);
         OpenAction(page, "applynow");
         Confirm();
-        Assert.Empty(Changes);
-        Assert.Empty(Audit.Entries);
+        PollAssert(() =>
+        {
+            Assert.NotEmpty(Dialogs.FindAll(".exp-reason-error"));
+            Assert.Empty(Changes);
+            Assert.Empty(Audit.Entries);
+        });
 
         Reason("broadcast the change");
         Confirm();
 
-        PollAssert(() => Assert.Contains("Version: 4", page.Find(".exp-version").TextContent, StringComparison.Ordinal));
-        var change = Assert.Single(Changes);
-        Assert.Equal(AssignmentsChangeKind.AppliedNow, change.Kind);
-        Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
+        PollAssert(() =>
+        {
+            Assert.Contains("Version: 4", page.Find(".exp-version").TextContent, StringComparison.Ordinal);
+            var change = Assert.Single(Changes);
+            Assert.Equal(AssignmentsChangeKind.AppliedNow, change.Kind);
+            Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
+        });
     }
 
     [Fact]
@@ -141,8 +161,11 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("a reason");
         Confirm();
 
-        PollAssert(() => Assert.Contains("changed since this page read it", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
-        Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
+        PollAssert(() =>
+        {
+            Assert.Contains("changed since this page read it", page.Find(".exp-error").TextContent, StringComparison.Ordinal);
+            Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
+        });
     }
 
     [Fact]
@@ -154,8 +177,11 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         OpenAction(page, "delete");
         Confirm();
 
-        PollAssert(() => Assert.Null(Stored()));
-        Assert.EndsWith("/experiments", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        PollAssert(() =>
+        {
+            Assert.Null(Stored());
+            Assert.EndsWith("/experiments", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
+        });
     }
 
     private static string[] AllPermissions() => Seeds.AllPermissions;
@@ -170,9 +196,12 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Assert.Equal("Paused", page.Find(".exp-status .adminkit-status-chip").TextContent.Trim());
         OpenAction(page, "stop");
 
-        Assert.Empty(page.FindAll(".exp-reason"));
-        Assert.Contains("Stop", Dialogs.Find(".exp-reason-confirm").TextContent, StringComparison.Ordinal);
-        Assert.NotEmpty(Dialogs.FindAll(".exp-reason-description"));
+        PollAssert(() =>
+        {
+            Assert.Empty(page.FindAll(".exp-reason"));
+            Assert.Contains("Stop", Dialogs.Find(".exp-reason-confirm").TextContent, StringComparison.Ordinal);
+            Assert.NotEmpty(Dialogs.FindAll(".exp-reason-description"));
+        });
     }
 
     [Fact]
@@ -184,9 +213,12 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
 
         Dialogs.Find(".exp-reason-cancel button").Click();
 
-        PollUntil(() => Dialogs.FindAll(".exp-reason-dialog").Count == 0, "The dialog closes after Cancel.");
-        Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
-        Assert.Empty(Audit.Entries);
+        PollAssert(() =>
+        {
+            Assert.Empty(Dialogs.FindAll(".exp-reason-dialog"));
+            Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
+            Assert.Empty(Audit.Entries);
+        });
     }
 
     [Fact]
@@ -202,9 +234,12 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Confirm();
         release.SetResult();
 
-        PollAssert(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
-        Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
-        Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
+        PollAssert(() =>
+        {
+            Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
+            Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+            Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
+        });
     }
 
     [Fact]
@@ -220,17 +255,19 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
             throw failure;
         };
         OpenAction(page, "pause");
-        Assert.Single(Dialogs.FindAll(".mud-button-close"));
+        PollAssert(() => Assert.Single(Dialogs.FindAll(".mud-button-close")));
 
         Confirm();
 
-        Assert.Empty(Dialogs.FindAll(".mud-button-close"));
+        PollAssert(() => Assert.Empty(Dialogs.FindAll(".mud-button-close")));
         release.SetResult();
-        PollUntil(() => Dialogs.FindAll(".exp-run-error").Count > 0, "The failure shows in the dialog.");
-        Assert.Equal(failure.Message, Dialogs.Find(".exp-run-error").TextContent.Trim());
-        Assert.Single(Dialogs.FindAll(".exp-reason-dialog"));
-        Assert.Single(Dialogs.FindAll(".mud-button-close"));
-        Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
+        PollAssert(() =>
+        {
+            Assert.Equal(failure.Message, Dialogs.Find(".exp-run-error").TextContent.Trim());
+            Assert.Single(Dialogs.FindAll(".exp-reason-dialog"));
+            Assert.Single(Dialogs.FindAll(".mud-button-close"));
+            Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
+        });
     }
 
     [Fact]
@@ -242,8 +279,11 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         OpenAction(page, "pause");
         Confirm();
 
-        PollAssert(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
-        Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+        PollAssert(() =>
+        {
+            Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
+            Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+        });
     }
 
     [Fact]
