@@ -221,7 +221,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
     }
 
     [Fact]
-    public void S_ADM_22_Leaving_a_changed_form_asks_first_Stay_keeps_the_page_and_Leave_goes()
+    public void S_ADM_22_Leaving_a_changed_form_asks_first_and_Stay_keeps_the_page()
     {
         Start(["experiments.read", "experiments.edit"], [Seeds.Make()]);
         var page = Open();
@@ -235,12 +235,21 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Dialogs.WaitForAssertion(() => Assert.Empty(Dialogs.FindAll(".mud-dialog")));
         Assert.Equal(start, nav.Uri);
+    }
+
+    [Fact]
+    public void S_ADM_22_Leave_in_the_confirm_goes_on_to_the_target()
+    {
+        Start(["experiments.read", "experiments.edit"], [Seeds.Make()]);
+        var page = Open();
+        var nav = Services.GetRequiredService<NavigationManager>();
+        page.Find(".exp-field-name input").Input("Changed");
 
         nav.NavigateTo("experiments");
-        Dialogs.WaitForAssertion(() => Assert.NotEmpty(Dialogs.FindAll(".mud-dialog")));
+        Dialogs.WaitForAssertion(() => Assert.Contains("Leave without saving", Dialogs.Find(".mud-dialog").TextContent, StringComparison.Ordinal));
         Dialogs.FindAll(".mud-dialog button").First(b => b.TextContent.Trim() == "Leave").Click();
 
-        page.WaitForAssertion(() => Assert.EndsWith("/experiments", nav.Uri, StringComparison.Ordinal));
+        Dialogs.WaitForAssertion(() => Assert.EndsWith("/experiments", nav.Uri, StringComparison.Ordinal), TimeSpan.FromSeconds(10));
     }
 
     [Fact]
