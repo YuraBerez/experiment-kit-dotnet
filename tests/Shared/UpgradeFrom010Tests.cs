@@ -148,7 +148,7 @@ public abstract class UpgradeFrom010Tests
         var database = await CreateEmptyDatabaseAsync(configure);
         try
         {
-            await database.ExecuteAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Upgrade", $"v0.1.0-{Provider}.sql"), ct));
+            await database.ExecuteAsync(await File.ReadAllTextAsync(Path.Join(AppContext.BaseDirectory, "Upgrade", $"v0.1.0-{Provider}.sql"), ct));
             await database.ExecuteAsync(SeedSql(database));
             return database;
         }
