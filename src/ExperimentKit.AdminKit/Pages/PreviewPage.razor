@@ -32,10 +32,10 @@
           }
           else
           {
-            <AdminTextField Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" Immediate="true" Class="@field.Class" />
+            <AdminTextField Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" MaxLength="FieldLimits.AttributeValue" Immediate="true" Class="@field.Class" />
           }
         }
-        <AdminTextField @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes" />
+        <AdminTextField @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" MaxLength="FieldLimits.AttributeLines" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes" />
       </AdminFormSection>
       <div class="exp-preview-run mt-4">
         <AdminFormActions PrimaryText="@L["ExperimentsPreviewRun"]" OnPrimary="PreviewAsync" Busy="_busy" DisabledReason="@DisabledReason" />

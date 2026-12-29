@@ -40,7 +40,9 @@ The next release is 0.4.0. A breaking change is a minor version before 1.0 (ADR-
   `[1.0.0, 2.0.0)`). The module pages use the AdminKit components `AdminTextField`, `AdminSelect<T>`,
   `AdminMultiSelect<T>`, `AdminNumericField<T>` and `AdminAlert` in place of direct MudBlazor tags. Alerts keep
   `role="status"` (and `role="alert"` for an error). The reason field no longer shows a character counter; its
-  help text still states the limit. The public API does not change. A host on AdminKit 1.0 or 1.1 stays on the
+  help text still states the limit. Fields and alerts now use the dense AdminKit style, so the pages look more compact
+  than before. Each text field has an explicit maximum length (AdminKit 1.2.0 renders `maxlength="0"` when none is set).
+  The public API does not change. A host on AdminKit 1.0 or 1.1 stays on the
   previous `ExperimentKit.AdminKit` version.
 - CI: the `adminkit-compat` matrix reads the floor from the project file and the newest stable AdminKit 1.x
   version from NuGet (`scripts/adminkit-matrix.sh`), in place of a hand-kept list.

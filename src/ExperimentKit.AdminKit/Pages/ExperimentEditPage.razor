@@ -60,14 +60,14 @@
             var row = form.Variants[index];
             <MudGrid Spacing="2" Class="exp-variant-edit align-center mb-1">
               <MudItem xs="12" sm="6" md="3">
-                <AdminTextField @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
+                <AdminTextField @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" MaxLength="FieldLimits.VariantKey" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
               </MudItem>
               <MudItem xs="12" sm="6" md="3">
                 <AdminNumericField T="decimal" @bind-Value="row.WeightPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsWeight"]"
                                  Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" EndText="%" Class="@("exp-variant-weight exp-variant-weight-" + index)" />
               </MudItem>
               <MudItem xs="12" sm="@(_isDraft ? 10 : 12)" md="@(_isDraft ? 5 : 6)">
-                <AdminTextField @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
+                <AdminTextField @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" MaxLength="FieldLimits.Payload" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
               </MudItem>
               @if (_isDraft)
               {
@@ -157,7 +157,7 @@
                       }
                       else
                       {
-                        <AdminTextField @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
+                        <AdminTextField @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" MaxLength="FieldLimits.ConditionValues" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
                       }
                     </MudItem>
                   }

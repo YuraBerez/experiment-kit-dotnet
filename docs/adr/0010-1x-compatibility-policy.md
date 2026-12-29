@@ -68,7 +68,7 @@ A patch release has fixes only. It adds no public API, no schema change and no f
 - A rise needs an amendment to ADR-0001, and a `### Changed` entry in `CHANGELOG.md` that says "Requires X y.z or later".
 - If a rise is needed for a security advisory, it ships in the next minor release. It does not ship in a patch release. The `### Changed` entry names the advisory.
 - A new major version of a dependency needs a new major version of the package, unless the API that the package uses does not change.
-- The `adminkit-compat` job runs a fixed list of AdminKit versions: the floor and the newest minor version at the time. The pull request that updates the list is part of the first release after a new AdminKit minor version. A comment in `ci.yml` says so. A script that checks the list against the NuGet index is tracked in #37.
+- The `adminkit-compat` job tests the floor and the newest stable minor version of AdminKit 1.x. `scripts/adminkit-matrix.sh` builds the list: it reads the floor from the project file and the newest version from the NuGet index. No hand-kept list needs an update when a new AdminKit minor version appears.
 - A new package dependency needs an ADR (ADR-0001).
 
 ### Deprecation
