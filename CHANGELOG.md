@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- CI gate: the `test` job checks the merged line coverage against a minimum and against the committed
+  baseline in `.quality/coverage-baseline` (at most 0.5 pp lower), with `scripts/check-coverage.sh`.
+
 ### Breaking
 
 - `ExperimentKit.AdminKit` depends on `AdminKit` `[1.0.0, 2.0.0)` (was `[0.4.0, 2.0.0)`), because the editor

@@ -30,6 +30,20 @@ re-run. A flaky test is a bug: fix it or open an issue; do not rely on the re-ru
 scripts/test-retry.sh ./test-results ExperimentKit.slnx -c Release
 ```
 
+## Coverage
+
+CI merges the line coverage of all test projects with `scripts/check-coverage.sh` (a re-run of a
+flaky test counts as a union, never twice). It counts the packages under `src/`, not the tests,
+tools or generated migrations. The `test` job fails when:
+
+- the coverage is below the minimum (`MIN_COVERAGE` in the script), or
+- the coverage is more than 0.5 percentage points below `.quality/coverage-baseline`.
+
+When your change raises the coverage, raise the baseline in the same pull request: run the tests
+with `--collect:"XPlat Code Coverage"` into one folder, then
+`scripts/check-coverage.sh <folder> --update-baseline` and commit `.quality/coverage-baseline`.
+Never lower the baseline.
+
 ## Rules
 
 - Never commit real user IDs, analytics data, connection strings with passwords or other
