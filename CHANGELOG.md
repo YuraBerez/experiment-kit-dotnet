@@ -6,16 +6,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- CI gate: the `test` job checks the merged line coverage against a minimum and against the committed
-  baseline in `.quality/coverage-baseline` (at most 0.5 pp lower), with `scripts/check-coverage.sh`.
+## [0.3.0] - 2026-12-29
 
 ### Breaking
 
 - `ExperimentKit.AdminKit` depends on `AdminKit` `[1.0.0, 2.0.0)` (was `[0.4.0, 2.0.0)`), because the editor
   uses the form components of AdminKit 1.0. A host on AdminKit 0.4 to 0.6 stays on `ExperimentKit.AdminKit`
-  0.2.2. The public API does not change. The next release is 0.3.0, not a patch release.
+  0.2.2. The public API does not change. This is a minor release, not a patch release.
+
+### Added
+
+- CI gate: the `test` job checks the merged line coverage against a minimum and against the committed
+  baseline in `.quality/coverage-baseline` (at most 0.5 pp lower), with `scripts/check-coverage.sh`.
 
 ### Changed
 
@@ -42,7 +44,6 @@ All notable changes are listed here. The format follows
 - CI: the `adminkit-compat` job tests AdminKit 1.0.0 and 1.1.0; the packed-host browser test checks the
   editor layout, the weight message and the unsaved-changes dialog at 360 and 1280 pixels. It also checks
   every other page and dialog (borders, no native select, icon button size, no horizontal scroll).
-
 - CI: the `upgrade-from-0.1.0` job upgrades a database with the 0.1.0 schema and data (SQLite, PostgreSQL,
   SQL Server) to the current migrations. The data stays and the assignments do not change (S-EF-6).
 
