@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Golden\assignments.tsv" LogicalName="ExperimentKit.Testing.Golden.assignments.tsv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\ExperimentKit\ExperimentKit.csproj" />
   </ItemGroup>
 

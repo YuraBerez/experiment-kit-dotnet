@@ -14,6 +14,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/ExperimentKit.Tests/ExperimentKit.Tests.csproj" />
     <Project Path="tests/ExperimentKit.EntityFrameworkCore.Tests/ExperimentKit.EntityFrameworkCore.Tests.csproj" />
+    <Project Path="tests/ExperimentKit.EntityFrameworkCore.Contract.Tests/ExperimentKit.EntityFrameworkCore.Contract.Tests.csproj" />
     <Project Path="tests/ExperimentKit.EntityFrameworkCore.PostgreSql.Tests/ExperimentKit.EntityFrameworkCore.PostgreSql.Tests.csproj" />
     <Project Path="tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests.csproj" />
     <Project Path="tests/ExperimentKit.Testing/ExperimentKit.Testing.csproj" />

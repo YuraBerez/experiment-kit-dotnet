@@ -1,0 +1,32 @@
+table experimentkit_changes
+  column counter bigint not null
+  column id int not null
+  primary-key id
+table experimentkit_experiments
+  column created_at datetimeoffset not null
+  column description nvarchar(2000) null max 2000
+  column epoch int not null
+  column forced_variants nvarchar(max) not null
+  column id int not null
+  column key nvarchar(64) not null max 64
+  column name nvarchar(200) not null max 200
+  column salt nvarchar(32) not null max 32
+  column started_at datetimeoffset null
+  column status int not null
+  column stopped_at datetimeoffset null
+  column targeting nvarchar(max) not null
+  column traffic_bp int not null
+  column updated_at datetimeoffset not null
+  column version int not null
+  column write_id uniqueidentifier not null
+  primary-key id
+  unique-index key
+table experimentkit_variants
+  column experiment_id int not null
+  column key nvarchar(64) not null max 64
+  column payload nvarchar(max) null
+  column position int not null
+  column weight_bp int not null
+  primary-key experiment_id,position
+  unique-index experiment_id,key
+  foreign-key experiment_id -> experimentkit_experiments(id) on-delete Cascade
