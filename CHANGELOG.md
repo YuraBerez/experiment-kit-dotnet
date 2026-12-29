@@ -46,6 +46,9 @@ All notable changes are listed here. The format follows
   every other page and dialog (borders, no native select, icon button size, no horizontal scroll).
 - CI: the `upgrade-from-0.1.0` job upgrades a database with the 0.1.0 schema and data (SQLite, PostgreSQL,
   SQL Server) to the current migrations. The data stays and the assignments do not change (S-EF-6).
+- Tests: the AdminKit page tests wait for the store, the navigation, the dialogs and the preview result by
+  polling the condition, not by a bUnit `WaitForAssertion` (it re-checks only on a render). This removes a
+  flaky failure on CI. The public API does not change.
 
 ## [0.2.2] - 2026-12-26
 

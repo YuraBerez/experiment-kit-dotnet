@@ -77,10 +77,28 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
         return items;
     }
 
-    // bUnit re-checks a WaitForAssertion only when its component renders. A navigation or a closed dialog may finish
-    // after the last render, so these waits poll the condition on a timer instead.
+    // bUnit re-checks a WaitForAssertion only when its component renders. A navigation, a closed dialog or a store
+    // write may finish after the last render, so these waits poll the condition on a timer instead.
     internal static void PollUntil(Func<bool> condition, string what) =>
         Assert.True(SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(10)), what);
+
+    // Runs the assertion until it passes or the timeout ends. The last failure is thrown, as WaitForAssertion does.
+    internal static void PollAssert(Action assertion)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+        while (true)
+        {
+            try
+            {
+                assertion();
+                return;
+            }
+            catch (Exception) when (DateTime.UtcNow < deadline)
+            {
+                Thread.Sleep(10);
+            }
+        }
+    }
 
     /// <summary>Waits for the dialog of the module, then types the reason and clicks the confirm button of the dialog.</summary>
     internal void Submit(string reason)

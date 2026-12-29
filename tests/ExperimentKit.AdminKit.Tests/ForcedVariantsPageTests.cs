@@ -25,7 +25,7 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         Pick(Dialogs, ".exp-forced-variant", "green");
         Submit("release check");
 
-        page.WaitForAssertion(() => Assert.Contains("qa-user-1", page.Find(".exp-forced-table").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("qa-user-1", page.Find(".exp-forced-table").TextContent, StringComparison.Ordinal));
         Assert.Equal(4, Stored()!.Version);
         Assert.Equal(["experiments.forced.set", "experiments.forced.set"], Audit.Entries.Select(e => e.Action));
         Assert.All(Audit.Entries, e => Assert.Equal("release check", e.Reason));
@@ -42,7 +42,7 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         page.Find(".exp-forced-remove").Click();
         Submit("release check done");
 
-        page.WaitForAssertion(() => Assert.Empty(page.FindAll(".exp-forced-row")));
+        PollAssert(() => Assert.Empty(page.FindAll(".exp-forced-row")));
         Assert.Empty(Stored()!.ForcedVariants);
         Assert.Equal(["experiments.forced.remove", "experiments.forced.remove"], Audit.Entries.Select(e => e.Action));
         Assert.Equal("""{"UserId":"qa-user-1","Variant":"green"}""", Audit.Entries[1].Before);
