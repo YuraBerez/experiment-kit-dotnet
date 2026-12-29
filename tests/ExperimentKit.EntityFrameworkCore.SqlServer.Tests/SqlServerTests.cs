@@ -68,6 +68,17 @@ public sealed class SqlServerScenarioTests(SqlServerFixture fixture) : ProviderS
     }
 }
 
+/// <summary>S-EF-6 on SqlServer: a database with the schema and the data of 0.1.0 upgrades to the current migrations.</summary>
+[Collection(SqlServerDocker.Name)]
+[Trait("Category", "Docker")]
+public sealed class SqlServerUpgradeFrom010Tests(SqlServerFixture fixture) : UpgradeFrom010Tests
+{
+    protected override string Provider => "SqlServer";
+
+    internal override async Task<ProviderDatabase> CreateEmptyDatabaseAsync(Action<IServiceCollection> configure) =>
+        await fixture.CreateDatabaseAsync(migrate: false, configure: configure);
+}
+
 /// <summary>The registration checks. They need no Docker.</summary>
 public sealed class SqlServerRegistrationTests
 {

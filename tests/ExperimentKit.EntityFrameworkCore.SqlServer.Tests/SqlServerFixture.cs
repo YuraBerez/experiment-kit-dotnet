@@ -64,7 +64,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    internal async Task<ProviderDatabase> CreateDatabaseAsync(bool migrate, bool readCommittedSnapshot = false)
+    internal async Task<ProviderDatabase> CreateDatabaseAsync(bool migrate, bool readCommittedSnapshot = false, Action<IServiceCollection>? configure = null)
     {
         var name = $"test_{Interlocked.Increment(ref databases):D4}_{Guid.NewGuid():N}"[..40];
         await using (var admin = new SqlConnection(container.GetConnectionString()))
@@ -78,6 +78,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
         var connectionString = new SqlConnectionStringBuilder(container.GetConnectionString()) { InitialCatalog = name, Pooling = false }.ConnectionString;
         var services = new ServiceCollection();
         services.AddExperimentKit().UseSqlServer(connectionString);
+        services.AddLogging();
+        configure?.Invoke(services);
         var database = new SqlServerDatabase(services.BuildServiceProvider(), connectionString);
         if (migrate)
         {
@@ -109,6 +111,24 @@ internal sealed class SqlServerDatabase : ProviderDatabase
 
     public override async Task<IReadOnlyList<string>> HistoryAsync() =>
         await ReadColumnAsync("SELECT MigrationId FROM experimentkit_migrations_history ORDER BY MigrationId");
+
+    public override async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+        foreach (var batch in System.Text.RegularExpressions.Regex.Split(sql, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline))
+        {
+            if (string.IsNullOrWhiteSpace(batch))
+            {
+                continue;
+            }
+
+            await using var command = new SqlCommand(batch, connection);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
+    public override string TimeLiteral(string utc) => $"'{utc} +00:00'";
 
     public override async Task<long> ScalarAsync(string sql)
     {

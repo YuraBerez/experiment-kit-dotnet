@@ -21,7 +21,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     public Task DisposeAsync() => container.DisposeAsync().AsTask();
 
-    internal async Task<ProviderDatabase> CreateDatabaseAsync(bool migrate)
+    internal async Task<ProviderDatabase> CreateDatabaseAsync(bool migrate, Action<IServiceCollection>? configure = null)
     {
         var name = $"test_{Interlocked.Increment(ref databases):D4}_{Guid.NewGuid():N}";
         await using (var admin = new NpgsqlConnection(container.GetConnectionString()))
@@ -35,6 +35,8 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         var connectionString = new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = name, Pooling = false }.ConnectionString;
         var services = new ServiceCollection();
         services.AddExperimentKit().UsePostgreSql(connectionString);
+        services.AddLogging();
+        configure?.Invoke(services);
         var database = new PostgreSqlDatabase(services.BuildServiceProvider(), connectionString);
         if (migrate)
         {
@@ -66,6 +68,16 @@ internal sealed class PostgreSqlDatabase : ProviderDatabase
 
     public override async Task<IReadOnlyList<string>> HistoryAsync() =>
         await ReadColumnAsync("SELECT \"MigrationId\" FROM experimentkit_migrations_history ORDER BY \"MigrationId\"");
+
+    public override async Task ExecuteAsync(string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public override string TimeLiteral(string utc) => $"'{utc}+00'";
 
     public override async Task<long> ScalarAsync(string sql)
     {
