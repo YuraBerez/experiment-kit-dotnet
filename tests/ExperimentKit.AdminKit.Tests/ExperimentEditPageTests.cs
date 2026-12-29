@@ -66,7 +66,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(4000, Stored()!.Variants[1].WeightBasisPoints));
+        PollAssert(() => Assert.Equal(4000, Stored()!.Variants[1].WeightBasisPoints));
         Assert.Equal("green", Assert.Single(Stored()!.ForcedVariants).Value);
     }
 
@@ -79,7 +79,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(4000, Stored()!.Variants[1].WeightBasisPoints));
+        PollAssert(() => Assert.Equal(4000, Stored()!.Variants[1].WeightBasisPoints));
         Assert.Equal(4, Stored()!.Version);
         Assert.Equal(["experiments.update", "experiments.update"], Audit.Entries.Select(e => e.Action));
     }
@@ -112,7 +112,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
         page.Find(".exp-field-traffic input").Input("12.5");
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(1250, Stored()!.TrafficBasisPoints));
+        PollAssert(() => Assert.Equal(1250, Stored()!.TrafficBasisPoints));
         Assert.Equal(3334, Stored()!.Variants[0].WeightBasisPoints);
     }
 
@@ -188,7 +188,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Contains("exists", page.Find(".exp-error-region .exp-error").TextContent, StringComparison.OrdinalIgnoreCase));
+        PollAssert(() => Assert.Contains("exists", page.Find(".exp-error-region .exp-error").TextContent, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Contains("/experiments/view/", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("/experiments/view/", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal));
         Assert.Empty(Dialogs.FindAll(".mud-dialog"));
     }
 
@@ -286,7 +286,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
         page.Find(".exp-field-name input").Input("New flow");
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(ExperimentStatus.Draft, Stored("new-flow")!.Status));
+        PollAssert(() => Assert.Equal(ExperimentStatus.Draft, Stored("new-flow")!.Status));
         Assert.Equal(["experiments.create", "experiments.create"], Audit.Entries.Select(e => e.Action));
     }
 
@@ -322,7 +322,7 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(2, Audit.Entries.Count));
+        PollAssert(() => Assert.Equal(2, Audit.Entries.Count));
         Assert.All(Audit.Entries, e => Assert.Equal("ticket 17", e.Reason));
     }
 
@@ -336,13 +336,13 @@ public sealed class ExperimentEditPageTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Contains("Your edits are kept", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("Your edits are kept", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
         Assert.Equal("20", page.Find(".exp-variant-weight-0 input").GetAttribute("value"));
         Assert.Equal(3334, Stored()!.Variants[0].WeightBasisPoints);
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(2000, Stored()!.Variants[0].WeightBasisPoints));
+        PollAssert(() => Assert.Equal(2000, Stored()!.Variants[0].WeightBasisPoints));
         Assert.Equal(5, Stored()!.Version);
     }
 }

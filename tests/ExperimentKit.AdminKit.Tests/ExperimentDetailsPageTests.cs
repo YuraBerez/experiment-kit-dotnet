@@ -53,7 +53,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("the test is over");
         Confirm();
 
-        page.WaitForAssertion(() => Assert.Contains("Stopped", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("Stopped", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
         Assert.Equal(ExperimentStatus.Stopped, Stored()!.Status);
         Assert.Equal(2, Audit.Entries.Count);
         Assert.Equal("the test is over", Audit.Entries[1].Reason);
@@ -89,7 +89,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("new buckets for the next phase");
         Confirm();
 
-        page.WaitForAssertion(() => Assert.Equal(2, Stored()!.Epoch));
+        PollAssert(() => Assert.Equal(2, Stored()!.Epoch));
         Assert.Equal(2, Audit.Entries.Count);
     }
 
@@ -108,7 +108,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("broadcast the change");
         Confirm();
 
-        page.WaitForAssertion(() => Assert.Contains("Version: 4", page.Find(".exp-version").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("Version: 4", page.Find(".exp-version").TextContent, StringComparison.Ordinal));
         var change = Assert.Single(Changes);
         Assert.Equal(AssignmentsChangeKind.AppliedNow, change.Kind);
         Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
@@ -141,7 +141,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Reason("a reason");
         Confirm();
 
-        page.WaitForAssertion(() => Assert.Contains("changed since this page read it", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("changed since this page read it", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
         Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
     }
 
@@ -154,7 +154,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         OpenAction(page, "delete");
         Confirm();
 
-        page.WaitForAssertion(() => Assert.Null(Stored()));
+        PollAssert(() => Assert.Null(Stored()));
         Assert.EndsWith("/experiments", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
@@ -202,7 +202,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Confirm();
         release.SetResult();
 
-        page.WaitForAssertion(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
         Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
         Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
     }
@@ -242,7 +242,7 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         OpenAction(page, "pause");
         Confirm();
 
-        page.WaitForAssertion(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
         Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
     }
 
