@@ -47,11 +47,15 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
 
             // The details page and the reason panel of a status action.
             await OpenAsync(page, origin + "/admin/experiments/view/checkout-button-color", ".exp-summary");
-            await page.ClickAsync(".exp-action-stop");
-            await page.Locator(".exp-reason-panel").WaitForAsync();
-            found.AddRange(await StyleProblemsAsync(page, "details with the reason panel"));
-            await page.ClickAsync(".exp-reason-confirm");
-            await page.Locator(".exp-reason-error").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "details"));
+            await page.ClickAsync(".exp-action-stop button");
+            await page.Locator(".mud-dialog .exp-reason").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "details with the confirm dialog"));
+            await page.ClickAsync(".mud-dialog .exp-reason-confirm button");
+            await page.Locator(".mud-dialog .exp-reason-error").WaitForAsync();
+            found.AddRange(await StyleProblemsAsync(page, "details with the reason error"));
+            await page.ClickAsync(".mud-dialog .exp-reason-cancel button");
+            await page.Locator(".mud-dialog").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
 
             // Apply now shows, because the host registered a notifier.
             await OpenAsync(page, origin + "/admin/experiments/view/checkout-button-color", ".exp-summary");
@@ -105,21 +109,26 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
 
             // The forced-variants page: add a row with a reason (S-ADM-15).
             await OpenAsync(page, origin + "/admin/experiments/forced/checkout-button-color", ".exp-forced-add");
-            await page.ClickAsync(".exp-forced-add");
-            await page.FillAsync(".exp-forced-subject input", "qa-user-1");
-            await page.SelectOptionAsync("#exp-forced-variant", "green");
-            await page.FillAsync(".exp-reason textarea", "release check");
+            found.AddRange(await StyleProblemsAsync(page, "forced variants empty"));
+            await page.ClickAsync(".exp-forced-add button");
+            await page.FillAsync(".mud-dialog .exp-forced-subject input", "qa-user-1");
+            await PickAsync(page, ".mud-dialog .exp-forced-variant", "green");
+            await page.FillAsync(".mud-dialog .exp-reason textarea", "release check");
             found.AddRange(await StyleProblemsAsync(page, "forced variants with the dialog"));
-            await page.ClickAsync(".exp-reason-confirm");
+            await page.ClickAsync(".mud-dialog .exp-reason-confirm button");
             await page.Locator(".exp-forced-row:has-text('qa-user-1')").WaitForAsync();
+            await page.Locator(".mud-dialog").WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached });
             found.AddRange(await StyleProblemsAsync(page, "forced variants"));
 
             // The preview page.
             await OpenAsync(page, origin + "/admin/experiments/preview", ".exp-preview-form");
-            Assert.Equal(4, await page.Locator(".adminkit-page select").CountAsync());
-            await page.SelectOptionAsync(".exp-preview-extra-0", "pro");
+            Assert.Equal(0, await page.Locator(".adminkit-page select").CountAsync());
+            found.AddRange(await StyleProblemsAsync(page, "preview before the subject"));
+            Assert.True(await page.Locator(".exp-preview-run button").First.IsDisabledAsync(), "Preview must be disabled without a subject.");
+            await PickAsync(page, ".exp-preview-extra-0", "Pro");
+            await page.Keyboard.PressAsync("Escape");
             await page.FillAsync(".exp-preview-subject input", "user-42");
-            await page.ClickAsync(".exp-preview-run");
+            await page.ClickAsync(".exp-preview-run button");
             await page.Locator(".exp-preview-result").WaitForAsync();
             found.AddRange(await StyleProblemsAsync(page, "preview"));
 
@@ -129,9 +138,11 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
             await page.Locator(".exp-user-row:has-text('checkout-button-color')").WaitForAsync();
             found.AddRange(await StyleProblemsAsync(page, "user tab"));
             await page.Locator(".exp-user-row:has-text('checkout-button-color') .exp-user-set").ClickAsync();
-            await page.SelectOptionAsync("#exp-forced-variant", "green");
-            await page.FillAsync(".exp-reason textarea", "support case 17");
-            await page.ClickAsync(".exp-reason-confirm");
+            await page.Locator(".mud-dialog .exp-reason").WaitForAsync();
+            await PickAsync(page, ".mud-dialog .exp-forced-variant", "green");
+            await page.FillAsync(".mud-dialog .exp-reason textarea", "support case 17");
+            found.AddRange(await StyleProblemsAsync(page, "user tab with the dialog"));
+            await page.ClickAsync(".mud-dialog .exp-reason-confirm button");
             await page.Locator(".exp-user-row:has-text('checkout-button-color'):has-text('Forced')").WaitForAsync();
             return found;
         });
@@ -269,7 +280,7 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
           if (!sheets.some(h => /\/MudBlazor\.min(\.\w+)?\.css$/.test(h))) problems.push('MudBlazor.min.css is not loaded');
           const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility === 'visible'; };
           const background = el => { let e = el; while (e) { const c = getComputedStyle(e).backgroundColor; if (!transparent(c)) return c; e = e.parentElement; } return 'rgb(255, 255, 255)'; };
-          const buttons = [...document.querySelectorAll('.adminkit-page .mud-button-root:not(.mud-icon-button)')].filter(visible);
+          const buttons = [...document.querySelectorAll('.adminkit-page .mud-button-root:not(.mud-icon-button), .mud-dialog .mud-button-root:not(.mud-icon-button)')].filter(visible);
           for (const button of buttons) {
             const s = getComputedStyle(button);
             const border = parseFloat(s.borderTopWidth) >= 1 && s.borderTopStyle !== 'none' && !transparent(s.borderTopColor) && s.borderTopColor !== background(button.parentElement);
@@ -277,11 +288,16 @@ public sealed class ModuleBrowserTests(PackedHost packages) : IClassFixture<Pack
             const text = s.color !== background(button.parentElement);
             if (!border && !fill && !text) problems.push('button "' + button.textContent.trim() + '": no border, background or contrast');
           }
-          for (const select of [...document.querySelectorAll('.adminkit-page select')].filter(visible)) {
-            const s = getComputedStyle(select);
-            if (parseFloat(s.borderTopWidth) < 1 || s.borderTopStyle === 'none') problems.push('a select has no border');
+          if (document.querySelectorAll('.adminkit-page select, .mud-dialog select').length > 0) problems.push('a native select is on the page');
+          for (const icon of [...document.querySelectorAll('.exp-forced-remove, .exp-user-set, .exp-user-remove')].filter(visible)) {
+            const r = icon.getBoundingClientRect();
+            if (r.width < 40 || r.height < 40) problems.push('an icon button is smaller than 40 px');
+            if (!icon.getAttribute('aria-label')) problems.push('an icon button has no label');
           }
-          for (const field of [...document.querySelectorAll('.adminkit-page .mud-input-outlined')].filter(visible)) {
+          for (const chip of [...document.querySelectorAll('.exp-status .adminkit-status-chip')].filter(visible)) {
+            if (!chip.querySelector('svg') || !chip.textContent.trim()) problems.push('a status chip lacks an icon or a text');
+          }
+          for (const field of [...document.querySelectorAll('.adminkit-page .mud-input-outlined, .mud-dialog .mud-input-outlined')].filter(visible)) {
             const border = field.querySelector('.mud-input-outlined-border');
             const s = border ? getComputedStyle(border) : null;
             if (!s || parseFloat(s.borderTopWidth) < 1 || s.borderTopStyle === 'none') problems.push('a text field has no border');

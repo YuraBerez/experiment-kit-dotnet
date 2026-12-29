@@ -13,7 +13,7 @@ public sealed class PreviewPageTests : ModuleContext
 
         page.Find(".exp-preview-subject input").Input("user-42");
         page.Find(".exp-preview-country input").Input("UA");
-        page.Find(".exp-preview-run").Click();
+        page.Find(".exp-preview-run button").Click();
 
         var expected = await Manager.PreviewAsync("checkout-button-color", new ExperimentSubject("user-42") { Country = "UA" });
         Assert.Contains(expected.Assignment.VariantKey!, page.Find(".exp-preview-variant").TextContent, StringComparison.Ordinal);
@@ -32,7 +32,7 @@ public sealed class PreviewPageTests : ModuleContext
 
         page.Find(".exp-preview-subject input").Input("user-42");
         page.Find(".exp-preview-country input").Input("PL");
-        page.Find(".exp-preview-run").Click();
+        page.Find(".exp-preview-run button").Click();
 
         Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
         Assert.Empty(Sink.Events);
@@ -47,20 +47,19 @@ public sealed class PreviewPageTests : ModuleContext
 
         page.Find(".exp-preview-subject input").Input("user-42");
         page.Find(".exp-preview-attributes textarea").Input("plan=pro\nunused");
-        page.Find(".exp-preview-run").Click();
+        page.Find(".exp-preview-run button").Click();
 
         Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_empty_subject_shows_an_error()
+    public void An_empty_subject_disables_Preview_and_shows_the_reason()
     {
         Start(["experiments.read"], [Seeds.Make()]);
         var page = Render<PreviewPage>();
 
-        page.Find(".exp-preview-run").Click();
-
-        Assert.NotEmpty(page.FindAll(".exp-error"));
+        Assert.Contains("Enter a subject ID", page.Find(".exp-preview-run").TextContent, StringComparison.Ordinal);
+        Assert.True(page.Find(".exp-preview-run button").HasAttribute("disabled"));
         Assert.Empty(page.FindAll(".exp-preview-result"));
     }
 
@@ -81,12 +80,12 @@ public sealed class PreviewPageTests : ModuleContext
         var page = Render<PreviewPage>();
         page.Find(".exp-preview-subject input").Input("user-42");
 
-        page.Find(".exp-preview-run").Click();
+        page.Find(".exp-preview-run button").Click();
         Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
 
-        Assert.Equal(["(not set)", "free", "Pro"], page.FindAll(".exp-preview-extra-0 option").Select(o => o.TextContent));
-        page.Find(".exp-preview-extra-0").Change("pro");
-        page.Find(".exp-preview-run").Click();
+        Assert.Equal(["(not set)", "free", "Pro"], Items(page, ".exp-preview-extra-0"));
+        Popover.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == "Pro").Click();
+        page.Find(".exp-preview-run button").Click();
 
         Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
     }
@@ -98,11 +97,11 @@ public sealed class PreviewPageTests : ModuleContext
         Start(["experiments.read"], [running], configure: Catalog);
         var page = Render<PreviewPage>();
 
-        Assert.Equal(["(not set)", "iOS", "Android", "Web"], page.FindAll("select.exp-preview-platform option").Select(o => o.TextContent));
+        Assert.Equal(["(not set)", "iOS", "Android", "Web"], Items(page, ".exp-preview-platform"));
         Assert.Single(page.FindAll(".exp-preview-country input"));
         page.Find(".exp-preview-subject input").Input("user-42");
         page.Find(".exp-preview-extra-1 input").Input("8");
-        page.Find(".exp-preview-run").Click();
+        page.Find(".exp-preview-run button").Click();
 
         Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
     }
@@ -114,11 +113,47 @@ public sealed class PreviewPageTests : ModuleContext
         Start(["experiments.read"], [running], configure: Catalog);
         var page = Render<PreviewPage>();
         page.Find(".exp-preview-subject input").Input("user-42");
-        page.Find(".exp-preview-extra-0").Change("free");
+        Pick(page, ".exp-preview-extra-0", "free");
         page.Find(".exp-preview-attributes textarea").Input("plan=pro");
 
-        page.Find(".exp-preview-run").Click();
+        page.Find(".exp-preview-run button").Click();
 
         Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S_ADM_23_The_experiment_is_a_list_with_the_keys_and_the_form_has_no_native_select()
+    {
+        Start(["experiments.read"], [Seeds.Make("alpha"), Seeds.Make("beta")]);
+        var page = Render<PreviewPage>();
+
+        Assert.Equal(["alpha", "beta"], Items(page, ".exp-preview-key"));
+        Assert.Empty(page.FindAll("select"));
+        Assert.Equal("false", page.Find(".exp-preview-key input").GetAttribute("aria-invalid") ?? "false");
+    }
+
+    [Fact]
+    public void S_ADM_23_Preview_is_off_with_a_reason_until_the_subject_is_typed_and_the_reason_shows_as_a_chip()
+    {
+        Start(["experiments.read"], [Seeds.Make()]);
+        var page = Render<PreviewPage>();
+        Assert.True(page.Find(".exp-preview-run button").HasAttribute("disabled"));
+
+        page.Find(".exp-preview-subject input").Input("user-42");
+        Assert.False(page.Find(".exp-preview-run button").HasAttribute("disabled"));
+        page.Find(".exp-preview-run button").Click();
+
+        Assert.NotEmpty(page.FindAll(".exp-preview-reason .adminkit-status-chip"));
+        Assert.Equal("status", page.Find(".exp-preview-result").GetAttribute("role"));
+    }
+
+    [Fact]
+    public void S_ADM_23_Without_any_experiment_Preview_says_to_create_one()
+    {
+        Start(["experiments.read"]);
+
+        var page = Render<PreviewPage>();
+
+        Assert.Contains("Create one first", page.Find(".exp-preview-run").TextContent, StringComparison.Ordinal);
     }
 }

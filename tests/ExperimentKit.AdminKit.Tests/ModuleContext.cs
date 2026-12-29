@@ -40,6 +40,13 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
             null,
             [sp.GetRequiredService<MudBlazor.IDialogService>(), sp.GetRequiredService(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>).MakeGenericType(typeof(global::AdminKit.Components.AdminConfirmDialog).Assembly.GetType("AdminKit.AdminKitStrings")!))],
             null)!);
+        // The same for the toast service: the host registers it, and its constructor is not public.
+        Services.AddScoped(sp => (global::AdminKit.Components.AdminToast)Activator.CreateInstance(
+            typeof(global::AdminKit.Components.AdminToast),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public,
+            null,
+            [sp.GetRequiredService<MudBlazor.ISnackbar>(), sp.GetRequiredService(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>).MakeGenericType(typeof(global::AdminKit.Components.AdminConfirmDialog).Assembly.GetType("AdminKit.AdminKitStrings")!))],
+            null)!);
         Services.AddLocalization();
         Services.AddOptions<AdminKitOptions>();
         Services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
@@ -68,6 +75,19 @@ public abstract class ModuleContext : BunitContext, IAsyncLifetime
         Popover.WaitForAssertion(() => Assert.NotEmpty(Popover.FindAll(".mud-list-item")));
         var items = Popover.FindAll(".mud-list-item").Select(i => i.TextContent.Trim()).ToArray();
         return items;
+    }
+
+    // bUnit re-checks a WaitForAssertion only when its component renders. A navigation or a closed dialog may finish
+    // after the last render, so these waits poll the condition on a timer instead.
+    internal static void PollUntil(Func<bool> condition, string what) =>
+        Assert.True(SpinWait.SpinUntil(condition, TimeSpan.FromSeconds(10)), what);
+
+    /// <summary>Waits for the dialog of the module, then types the reason and clicks the confirm button of the dialog.</summary>
+    internal void Submit(string reason)
+    {
+        PollUntil(() => Dialogs.FindAll(".exp-reason textarea").Count > 0, "The reason dialog opens.");
+        Dialogs.Find(".exp-reason textarea").Input(reason);
+        Dialogs.Find(".exp-reason-confirm button").Click();
     }
 
     /// <summary>Clicks the primary button of the save bar.</summary>

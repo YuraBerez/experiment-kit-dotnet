@@ -16,53 +16,62 @@
 @* The preview tool (spec R-46, R-61): the assignment that a subject would get, with both buckets.
    It reads the store and sends no exposure. *@
 <AdminPage Title="@L["ExperimentsMenuPreview"]" Subtitle="@L["ExperimentsPreviewHelp"]">
-  <MudPaper Outlined="true" Class="pa-3 mb-3 exp-preview-form">
-    <label class="mud-input-label" for="exp-preview-key">@L["ExperimentsColKey"]</label>
-    <select id="exp-preview-key" style="@ExperimentText.SelectStyle" class="exp-select exp-preview-key mb-2" @bind="_key">
-      @foreach (var item in _experiments)
-      {
-        <option value="@item.Key">@item.Key</option>
-      }
-    </select>
-    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_subjectId" Label="@L["ExperimentsSubjectId"]" MaxLength="ExperimentSubject.MaxIdLength" Immediate="true" Class="exp-preview-subject mb-2" />
-    @foreach (var field in Fields())
-    {
-      if (field.Choices.Count > 0)
-      {
-        <label class="mud-input-label" for="@field.Id">@field.Label</label>
-        <select id="@field.Id" style="@ExperimentText.SelectStyle" class="@("exp-select " + field.Class + " mb-2")"
-                value="@Value(field.Name)" @onchange="e => _values[field.Name] = e.Value?.ToString()">
-          <option value="" selected="@string.IsNullOrEmpty(Value(field.Name))">@L["ExperimentsNotSet"]</option>
-          @foreach (var choice in field.Choices)
+  <div class="adminkit-stack">
+    <MudPaper Outlined="true" Class="pa-4 exp-preview-form">
+      <AdminFormSection Title="@L["ExperimentsPreviewSectionExperiment"]">
+        <MudSelect T="string" Variant="Variant.Outlined" Label="@L["ExperimentsColKey"]" @bind-Value="_key" Class="exp-preview-key">
+          @foreach (var item in _experiments)
           {
-            <option value="@choice.Value" selected="@(choice.Value == Value(field.Name))">@(choice.Label ?? choice.Value)</option>
+            <MudSelectItem T="string" Value="@item.Key">@item.Key</MudSelectItem>
           }
-        </select>
-      }
-      else
-      {
-        <MudTextField Variant="Variant.Outlined" T="string" Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" Immediate="true" Class="@(field.Class + " mb-2")" />
-      }
-    }
-    <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes mb-2" />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="PreviewAsync" Disabled="_busy" Class="exp-preview-run">@L["ExperimentsPreviewRun"]</MudButton>
-  </MudPaper>
-
-  @if (_error is not null)
-  {
-    <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
-  }
-
-  @if (_result is { } result)
-  {
-    <MudPaper Outlined="true" Class="pa-3 mb-3 exp-preview-result">
-      <MudText Typo="Typo.body2" Class="exp-preview-variant">@L["ExperimentsVariant"]: @(result.Assignment.VariantKey ?? L["ExperimentsNoVariant"].Value)</MudText>
-      <MudText Typo="Typo.body2" Class="exp-preview-reason">@L["ExperimentsReason"]: @ExperimentText.Reason(result.Assignment.Reason, L)</MudText>
-      <MudText Typo="Typo.body2" Class="exp-preview-allocation">@L["ExperimentsAllocationBucket"]: @result.AllocationBucket</MudText>
-      <MudText Typo="Typo.body2" Class="exp-preview-bucket">@L["ExperimentsVariantBucket"]: @result.VariantBucket</MudText>
-      <MudText Typo="Typo.caption" Class="exp-preview-note">@L["ExperimentsPreviewNoExposure"]</MudText>
+        </MudSelect>
+      </AdminFormSection>
+      <MudDivider Class="my-4" />
+      <AdminFormSection Title="@L["ExperimentsPreviewSectionSubject"]" Columns="2">
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_subjectId" Label="@L["ExperimentsSubjectId"]" MaxLength="ExperimentSubject.MaxIdLength" Required="true" Immediate="true" Class="exp-preview-subject" />
+        @foreach (var field in Fields())
+        {
+          if (field.Choices.Count > 0)
+          {
+            <MudSelect T="string" Variant="Variant.Outlined" Label="@field.Label" Value="@(Value(field.Name) ?? string.Empty)" ValueChanged="v => _values[field.Name] = v" Class="@field.Class">
+              <MudSelectItem T="string" Value="@string.Empty">@L["ExperimentsNotSet"]</MudSelectItem>
+              @foreach (var choice in field.Choices)
+              {
+                <MudSelectItem T="string" Value="@choice.Value">@(choice.Label ?? choice.Value)</MudSelectItem>
+              }
+            </MudSelect>
+          }
+          else
+          {
+            <MudTextField Variant="Variant.Outlined" T="string" Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" Immediate="true" Class="@field.Class" />
+          }
+        }
+        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes" />
+      </AdminFormSection>
+      <div class="exp-preview-run mt-4">
+        <AdminFormActions PrimaryText="@L["ExperimentsPreviewRun"]" OnPrimary="PreviewAsync" Busy="_busy" DisabledReason="@DisabledReason" />
+      </div>
     </MudPaper>
-  }
+
+    @if (_error is not null)
+    {
+      <MudAlert Severity="Severity.Error" Class="exp-error">@_error</MudAlert>
+    }
+
+    @if (_result is { } result)
+    {
+      <div class="adminkit-card adminkit-stack exp-preview-result" role="status">
+        <MudText Typo="Typo.h6">@L["ExperimentsPreviewResult"]</MudText>
+        <div class="adminkit-row">
+          <MudText Typo="Typo.body2" Class="exp-preview-variant">@L["ExperimentsVariant"]: @(result.Assignment.VariantKey ?? L["ExperimentsNoVariant"].Value)</MudText>
+          <span class="exp-preview-reason">@L["ExperimentsReason"]: <AdminStatusChip Tone="ExperimentText.ReasonTone(result.Assignment.Reason)" Text="@ExperimentText.Reason(result.Assignment.Reason, L)" /></span>
+        </div>
+        <MudText Typo="Typo.body2" Class="exp-preview-allocation">@L["ExperimentsAllocationBucket"]: @result.AllocationBucket</MudText>
+        <MudText Typo="Typo.body2" Class="exp-preview-bucket">@L["ExperimentsVariantBucket"]: @result.VariantBucket</MudText>
+        <MudText Typo="Typo.caption" Class="exp-preview-note">@L["ExperimentsPreviewNoExposure"]</MudText>
+      </div>
+    }
+  </div>
 </AdminPage>
 
 @code {
@@ -102,12 +111,6 @@
         _result = null;
         try
         {
-            if (string.IsNullOrEmpty(_key))
-            {
-                _error = L["ExperimentsNotFound"];
-                return;
-            }
-
             var subject = new ExperimentSubject(_subjectId?.Trim() ?? string.Empty)
             {
                 Country = Blank(Value("country")),
@@ -115,7 +118,7 @@
                 AppVersion = Blank(Value("appVersion")),
                 Attributes = DeclaredAttributes(),
             };
-            _result = await Read.PreviewAsync(_key, subject, default);
+            _result = await Read.PreviewAsync(_key!, subject, default);
         }
         catch (Exception e) when (e is ExperimentKitException or AdminForbiddenException or ArgumentException)
         {
@@ -126,6 +129,12 @@
             _busy = false;
         }
     }
+
+    // Why Preview is off, as a text under the bar. Null when the preview can run.
+    private string? DisabledReason =>
+        string.IsNullOrEmpty(_key) ? L["ExperimentsPreviewNeedExperiment"].Value
+        : string.IsNullOrWhiteSpace(_subjectId) ? L["ExperimentsPreviewNeedSubject"].Value
+        : null;
 
     private string? Value(string name) => _values.GetValueOrDefault(name);
 

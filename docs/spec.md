@@ -443,6 +443,15 @@ its own events and calculates the metrics.
   it is not 100 %. A rule is a card with a title, and the cards are joined by "or". Save is
   disabled with a text that gives the reason while the form cannot save. A form with unsaved
   changes asks before the admin leaves it.
+- R-61i. **Pages on the kit components.** The list, the details page, the forced-variants page, the
+  preview page and the user tab use the AdminKit components. A status shows as a chip with an icon
+  and a text. A load shows a progress state, an error shows with a Retry button, and an empty list
+  shows an empty state (a filter with no match and an empty store have different texts). Tables
+  have row headers and become cards on a narrow screen. Each status action and each forced-variant
+  write opens a confirm dialog with the reason field (required or optional, with a counter); Cancel
+  and Esc write nothing, and an error of the write shows in the dialog. A success shows a toast.
+  A row button is an icon button with a label that names the row. The preview page has no native
+  select and gives the reason while Preview is disabled.
 - R-61a. **User tab.** The module adds a tab "Experiments" to the user detail page of AdminKit
   with `AddUserTab<TComponent>` (AdminKit 0.4.0, `docs/modules.md` rule 9; the component gets
   `AdminUserRef User`). The tab shows when the admin has `experiments.read` and, if the option
@@ -1016,6 +1025,17 @@ traffic 10000, no targeting, status `Running`.
   follows a link, a confirm dialog asks to stay or leave. A new rule shows as a card "Rule 1" and
   the second rule has an "or" divider before it.
 
+- **S-ADM-23 (pages on the kit).** Given the list, when an experiment is Running, then its status
+  shows as a chip with an icon and the text "Running". Given a filter with no match, then the page
+  says "No experiments with this status." Given an admin who may edit and an empty store, then the
+  empty state links to the create page. Given the details page, when the admin picks Stop, then a
+  confirm dialog with a required reason opens, and Cancel changes nothing; Pause takes an optional reason.
+  Given a forced variant row, then its remove button is labelled "Remove forced variant for
+  {subject}". Given the preview page with no subject, then Preview is disabled and the text
+  "Enter a subject ID to preview." shows. The packed-host browser test checks every page and
+  dialog at 360 and 1280 pixels (borders, no native select, icon buttons of at least 40 pixels,
+  no horizontal scroll).
+
 ## 6. Requirement to scenario map
 
 Each requirement has one or more scenarios. A pull request that adds a requirement adds a row.
@@ -1092,6 +1112,7 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-60 | S-API-7 |
 | R-61 | S-ADM-5, S-ADM-15 |
 | R-61h | S-ADM-22 |
+| R-61i | S-ADM-23 |
 | R-61a | S-ADM-7 |
 | R-61b | S-ADM-8, S-ADM-9, S-ADM-12, S-ADM-15 |
 | R-61c | S-ADM-14 |

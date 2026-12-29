@@ -8,10 +8,10 @@ public sealed class ForcedVariantsPageTests : ModuleContext
     private IRenderedComponent<ForcedVariantsPage> Open() =>
         Render<ForcedVariantsPage>(p => p.Add(x => x.Key, "checkout-button-color"));
 
-    private static void Submit(IRenderedComponent<ForcedVariantsPage> page, string reason)
+    private void OpenAdd(IRenderedComponent<ForcedVariantsPage> page)
     {
-        page.Find(".exp-reason textarea").Input(reason);
-        page.Find(".exp-reason-confirm").Click();
+        page.Find(".exp-forced-add button").Click();
+        PollUntil(() => Dialogs.FindAll(".exp-forced-subject input").Count > 0, "The add dialog opens.");
     }
 
     [Fact]
@@ -20,10 +20,10 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         Start(["experiments.read", "experiments.forced"], [Seeds.Make(version: 3)]);
         var page = Open();
 
-        page.Find(".exp-forced-add").Click();
-        page.Find(".exp-forced-subject input").Input("qa-user-1");
-        page.Find("#exp-forced-variant").Change("green");
-        Submit(page, "release check");
+        OpenAdd(page);
+        Dialogs.Find(".exp-forced-subject input").Input("qa-user-1");
+        Pick(Dialogs, ".exp-forced-variant", "green");
+        Submit("release check");
 
         page.WaitForAssertion(() => Assert.Contains("qa-user-1", page.Find(".exp-forced-table").TextContent, StringComparison.Ordinal));
         Assert.Equal(4, Stored()!.Version);
@@ -40,7 +40,7 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         var page = Open();
 
         page.Find(".exp-forced-remove").Click();
-        Submit(page, "release check done");
+        Submit("release check done");
 
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(".exp-forced-row")));
         Assert.Empty(Stored()!.ForcedVariants);
@@ -66,12 +66,12 @@ public sealed class ForcedVariantsPageTests : ModuleContext
     {
         Start(["experiments.read", "experiments.forced"], [Seeds.Make()]);
         var page = Open();
-        page.Find(".exp-forced-add").Click();
-        page.Find(".exp-forced-subject input").Input("qa-user-1");
+        OpenAdd(page);
+        Dialogs.Find(".exp-forced-subject input").Input("qa-user-1");
 
-        Submit(page, "");
-        Submit(page, "   ");
-        Submit(page, new string('x', 1001));
+        Submit("");
+        Submit("   ");
+        Submit(new string('x', 1001));
 
         Assert.Empty(Audit.Entries);
         Assert.Empty(Stored()!.ForcedVariants);
@@ -82,14 +82,14 @@ public sealed class ForcedVariantsPageTests : ModuleContext
     {
         Start(["experiments.read", "experiments.forced"], [Seeds.Make()]);
         var page = Open();
-        page.Find(".exp-forced-add").Click();
+        OpenAdd(page);
         // The page lists only the real variants, so the service tests cover an unknown variant (S-ADM-12);
         // here the subject ID is empty, which the manager refuses (spec R-29).
-        page.Find(".exp-forced-subject input").Input(string.Empty);
+        Dialogs.Find(".exp-forced-subject input").Input(string.Empty);
 
-        Submit(page, "release check");
+        Submit("release check");
 
-        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".exp-forced-error")));
+        PollUntil(() => Dialogs.FindAll(".exp-run-error").Count > 0, "The dialog shows the error.");
         Assert.Equal(AdminAuditOutcome.Failed, Audit.Entries.Last().Outcome);
         Assert.Empty(Stored()!.ForcedVariants);
     }
@@ -104,5 +104,49 @@ public sealed class ForcedVariantsPageTests : ModuleContext
         Assert.Single(page.FindAll(".exp-forced-row"));
         Assert.Empty(page.FindAll(".exp-forced-add"));
         Assert.Empty(page.FindAll(".exp-forced-remove"));
+    }
+
+    [Fact]
+    public void S_ADM_23_The_remove_button_names_its_row_and_an_empty_list_shows_the_empty_state()
+    {
+        Start(["experiments.read", "experiments.forced"], [Seeds.Make(forced: new Dictionary<string, string> { ["qa-user-1"] = "green", ["qa-user-2"] = "control" })]);
+        var page = Open();
+
+        Assert.Equal(
+            ["Remove forced variant for qa-user-1", "Remove forced variant for qa-user-2"],
+            page.FindAll(".exp-forced-remove").Select(b => b.GetAttribute("aria-label")));
+
+        var empty = new ForcedVariantsPageTests();
+        empty.Start(["experiments.read", "experiments.forced"], [Seeds.Make()]);
+        var none = empty.Render<ForcedVariantsPage>(p => p.Add(x => x.Key, "checkout-button-color"));
+        Assert.Contains("No forced variants.", none.Find(".exp-empty").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S_ADM_23_Cancel_in_the_add_dialog_writes_nothing()
+    {
+        Start(["experiments.read", "experiments.forced"], [Seeds.Make()]);
+        var page = Open();
+        OpenAdd(page);
+
+        Dialogs.Find(".exp-reason-cancel button").Click();
+
+        PollUntil(() => Dialogs.FindAll(".exp-reason-dialog").Count == 0, "The dialog closes after Cancel.");
+        Assert.Empty(Audit.Entries);
+        Assert.Empty(Stored()!.ForcedVariants);
+    }
+
+    [Fact]
+    public void S_ADM_23_The_remove_dialog_asks_for_a_reason_and_has_the_danger_button()
+    {
+        Start(["experiments.read", "experiments.forced"], [Seeds.Make(forced: new Dictionary<string, string> { ["qa-user-1"] = "green" })]);
+        var page = Open();
+
+        page.Find(".exp-forced-remove").Click();
+        PollUntil(() => Dialogs.FindAll(".exp-reason-confirm button").Count > 0, "The remove dialog opens.");
+
+        Assert.Contains("qa-user-1", Dialogs.Find(".exp-reason-title").TextContent, StringComparison.Ordinal);
+        Assert.Contains("required", Dialogs.Find(".exp-reason label").TextContent, StringComparison.Ordinal);
+        Assert.Empty(Dialogs.FindAll(".exp-forced-subject"));
     }
 }

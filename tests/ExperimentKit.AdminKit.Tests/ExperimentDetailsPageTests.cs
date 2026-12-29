@@ -10,8 +10,15 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
     private IRenderedComponent<ExperimentDetailsPage> Open(string key = "checkout-button-color") =>
         Render<ExperimentDetailsPage>(p => p.Add(x => x.Key, key));
 
-    private static void Reason(IRenderedComponent<ExperimentDetailsPage> page, string text) =>
-        page.Find(".exp-reason textarea").Input(text);
+    private void Reason(string text) => Dialogs.Find(".exp-reason textarea").Input(text);
+
+    private void Confirm() => Dialogs.Find(".exp-reason-confirm button").Click();
+
+    private void OpenAction(IRenderedComponent<ExperimentDetailsPage> page, string action)
+    {
+        page.Find(".exp-action-" + action + " button").Click();
+        PollUntil(() => Dialogs.FindAll(".exp-reason-confirm button").Count > 0, "The confirm dialog opens.");
+    }
 
     [Fact]
     public void S_ADM_5_The_page_shows_the_summary_the_variants_and_the_targeting()
@@ -42,9 +49,9 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
         var page = Open();
 
-        page.Find(".exp-action-stop").Click();
-        Reason(page, "the test is over");
-        page.Find(".exp-reason-confirm").Click();
+        OpenAction(page, "stop");
+        Reason("the test is over");
+        Confirm();
 
         page.WaitForAssertion(() => Assert.Contains("Stopped", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
         Assert.Equal(ExperimentStatus.Stopped, Stored()!.Status);
@@ -59,11 +66,11 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make(status: ExperimentStatus.Paused)]);
         var page = Open();
 
-        page.Find(".exp-action-stop").Click();
-        Reason(page, "   ");
-        page.Find(".exp-reason-confirm").Click();
+        OpenAction(page, "stop");
+        Reason("   ");
+        Confirm();
 
-        Assert.Contains("A reason is required.", page.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
+        Assert.Contains("A reason is required.", Dialogs.Find(".exp-reason-error").TextContent, StringComparison.Ordinal);
         Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
         Assert.Empty(Audit.Entries);
     }
@@ -74,13 +81,13 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make(status: ExperimentStatus.Paused)]);
         var page = Open();
 
-        page.Find(".exp-action-reshuffle").Click();
-        page.Find(".exp-reason-confirm").Click();
+        OpenAction(page, "reshuffle");
+        Confirm();
         Assert.Empty(Audit.Entries);
         Assert.Equal(1, Stored()!.Epoch);
 
-        Reason(page, "new buckets for the next phase");
-        page.Find(".exp-reason-confirm").Click();
+        Reason("new buckets for the next phase");
+        Confirm();
 
         page.WaitForAssertion(() => Assert.Equal(2, Stored()!.Epoch));
         Assert.Equal(2, Audit.Entries.Count);
@@ -93,13 +100,13 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         var page = Open();
 
         Assert.Contains("about 30 seconds", page.Find(".exp-apply-note").TextContent, StringComparison.Ordinal);
-        page.Find(".exp-action-applynow").Click();
-        page.Find(".exp-reason-confirm").Click();
+        OpenAction(page, "applynow");
+        Confirm();
         Assert.Empty(Changes);
         Assert.Empty(Audit.Entries);
 
-        Reason(page, "broadcast the change");
-        page.Find(".exp-reason-confirm").Click();
+        Reason("broadcast the change");
+        Confirm();
 
         page.WaitForAssertion(() => Assert.Contains("Version: 4", page.Find(".exp-version").TextContent, StringComparison.Ordinal));
         var change = Assert.Single(Changes);
@@ -130,9 +137,9 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         var page = Open();
         PauseBehindThePage();
 
-        page.Find(".exp-action-stop").Click();
-        Reason(page, "a reason");
-        page.Find(".exp-reason-confirm").Click();
+        OpenAction(page, "stop");
+        Reason("a reason");
+        Confirm();
 
         page.WaitForAssertion(() => Assert.Contains("changed since this page read it", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
         Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal);
@@ -144,12 +151,120 @@ public sealed class ExperimentDetailsPageTests : ModuleContext
         Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make(status: ExperimentStatus.Draft, version: 1)]);
         var page = Open();
 
-        page.Find(".exp-action-delete").Click();
-        page.Find(".exp-reason-confirm").Click();
+        OpenAction(page, "delete");
+        Confirm();
 
         page.WaitForAssertion(() => Assert.Null(Stored()));
         Assert.EndsWith("/experiments", Services.GetRequiredService<NavigationManager>().Uri, StringComparison.Ordinal);
     }
 
     private static string[] AllPermissions() => Seeds.AllPermissions;
+
+    [Fact]
+    public void S_ADM_23_The_status_shows_as_a_chip_and_the_page_has_no_inline_confirm_panel()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make(status: ExperimentStatus.Paused)]);
+        var page = Open();
+
+        Assert.NotEmpty(page.Find(".exp-status .adminkit-status-chip svg").OuterHtml);
+        Assert.Equal("Paused", page.Find(".exp-status .adminkit-status-chip").TextContent.Trim());
+        OpenAction(page, "stop");
+
+        Assert.Empty(page.FindAll(".exp-reason"));
+        Assert.Contains("Stop", Dialogs.Find(".exp-reason-confirm").TextContent, StringComparison.Ordinal);
+        Assert.NotEmpty(Dialogs.FindAll(".exp-reason-description"));
+    }
+
+    [Fact]
+    public void S_ADM_23_Cancel_closes_the_confirm_dialog_and_changes_nothing()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
+        var page = Open();
+        OpenAction(page, "pause");
+
+        Dialogs.Find(".exp-reason-cancel button").Click();
+
+        PollUntil(() => Dialogs.FindAll(".exp-reason-dialog").Count == 0, "The dialog closes after Cancel.");
+        Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
+        Assert.Empty(Audit.Entries);
+    }
+
+    [Fact]
+    public void S_ADM_23_A_second_click_on_confirm_while_the_write_runs_starts_no_second_write()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
+        var page = Open();
+        var release = new TaskCompletionSource();
+        Audit.Gate = () => release.Task;
+        OpenAction(page, "pause");
+
+        Confirm();
+        Confirm();
+        release.SetResult();
+
+        page.WaitForAssertion(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
+        Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+        Assert.Equal([AdminAuditOutcome.Attempted, AdminAuditOutcome.Succeeded], Audit.Entries.Select(e => e.Outcome));
+    }
+
+    [Fact]
+    public void S_ADM_23_While_a_write_runs_the_dialog_has_no_close_button_and_a_later_failure_still_shows_in_it()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
+        var page = Open();
+        var release = new TaskCompletionSource();
+        var failure = new InvalidExperimentStateException("checkout-button-color", ExperimentStatus.Running, "pause");
+        Audit.Gate = async () =>
+        {
+            await release.Task;
+            throw failure;
+        };
+        OpenAction(page, "pause");
+        Assert.Single(Dialogs.FindAll(".mud-button-close"));
+
+        Confirm();
+
+        Assert.Empty(Dialogs.FindAll(".mud-button-close"));
+        release.SetResult();
+        PollUntil(() => Dialogs.FindAll(".exp-run-error").Count > 0, "The failure shows in the dialog.");
+        Assert.Equal(failure.Message, Dialogs.Find(".exp-run-error").TextContent.Trim());
+        Assert.Single(Dialogs.FindAll(".exp-reason-dialog"));
+        Assert.Single(Dialogs.FindAll(".mud-button-close"));
+        Assert.Equal(ExperimentStatus.Running, Stored()!.Status);
+    }
+
+    [Fact]
+    public void S_ADM_23_Pause_takes_an_optional_reason_and_runs_without_one()
+    {
+        Start(["experiments.read", "experiments.lifecycle"], [Seeds.Make()]);
+        var page = Open();
+
+        OpenAction(page, "pause");
+        Confirm();
+
+        page.WaitForAssertion(() => Assert.Contains("Paused", page.Find(".exp-status").TextContent, StringComparison.Ordinal));
+        Assert.Equal(ExperimentStatus.Paused, Stored()!.Status);
+    }
+
+    [Fact]
+    public void S_ADM_23_An_unknown_experiment_shows_the_empty_state_with_a_way_back()
+    {
+        Start(["experiments.read"], [Seeds.Make()]);
+
+        var page = Open("missing-key");
+
+        Assert.Contains("does not exist", page.Find(".exp-empty").TextContent, StringComparison.Ordinal);
+        Assert.EndsWith("experiments", page.Find(".exp-empty a").GetAttribute("href"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S_ADM_23_The_variants_table_has_row_headers_for_the_small_screen_cards()
+    {
+        Start(["experiments.read"], [Seeds.Make()]);
+
+        var page = Open();
+
+        Assert.Equal(["control", "green"], page.FindAll(".exp-variant-row th[scope=row]").Select(h => h.TextContent.Trim()));
+        Assert.All(page.FindAll(".exp-variant-row td"), td => Assert.False(string.IsNullOrEmpty(td.GetAttribute("data-label"))));
+    }
 }
