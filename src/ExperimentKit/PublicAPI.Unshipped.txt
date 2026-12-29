@@ -2,3 +2,7 @@
 ExperimentKit.IExperimentManager.RemoveSubjectAsync(string! subjectId, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 ExperimentKit.IExperimentStore.RemoveSubjectAsync(string! subjectId, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
 ExperimentKit.InMemoryExperimentStore.RemoveSubjectAsync(string! subjectId, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!
+ExperimentKit.SubjectRemovalIncompleteException
+ExperimentKit.SubjectRemovalIncompleteException.ChangedExperiments.get -> System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!
+ExperimentKit.SubjectRemovalIncompleteException.ChangedKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+ExperimentKit.SubjectRemovalIncompleteException.SubjectRemovalIncompleteException(System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>! changedExperiments, System.Exception! innerException) -> void

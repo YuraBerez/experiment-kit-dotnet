@@ -11,15 +11,32 @@ example `user-42`. ExperimentKit does not know who the subject is.
 | Place | What it holds | Subject data? |
 |---|---|---|
 | Table `experimentkit_experiments`, column `forced_variants` (JSON) | A map of subject ID to variant key, for each experiment that has a forced variant | Yes: the subject ID |
-| Table `experimentkit_variants`, `experimentkit_changes`, targeting rules | Definitions, weights, targeting rules, a change counter | No. A rule holds attribute names and values to compare with, not the attributes of a subject |
+| Table `experimentkit_variants`, `experimentkit_changes`, targeting rules | Definitions, weights, targeting rules, a change counter | Not by design. A rule holds attribute names and values to compare with, not the attributes of a subject. But an operator can type a subject ID into a rule (see "Other places where a subject ID can appear") |
 | The assignment | The result of a hash of the salt, the key and the subject ID (ADR-0003) | No. The library computes it at each request and stores nothing |
 | Subject attributes (`country`, `appVersion`, ...) | They live in the memory of one request, for the targeting check | No. They are never stored or logged |
 | Snapshot cache of the evaluator | The experiments, with their forced variants | Yes, in memory only. It follows the store |
 | Deduplication cache of the exposure sink (`AddExposureDeduplication`) | The deduplication keys `key:epoch:variantKey:subjectId` of the last window, in memory of one process | Yes, in memory only. It is bounded by the window and the capacity, and it is empty after a restart |
 | Logs and metrics of the library | Experiment keys, versions, status, counts. No subject ID, no attribute | No |
 
-Only the forced variants make a subject ID persistent in the store. A host that sets no forced
-variant for a subject has no row of that subject in the ExperimentKit tables.
+Only the forced variants make a subject ID persistent in the store through the library itself.
+A host that sets no forced variant for a subject, and whose operators type no subject ID in a
+rule, a description or a reason, has no data of that subject in the ExperimentKit tables.
+
+### Other places where a subject ID can appear
+
+`RemoveSubjectAsync` clears the forced variants only. A subject ID can also be in text that an
+operator wrote. The library does not scan this text and does not change it. This content is
+written by an admin, and an erasure must not edit it without the intent of that admin.
+
+| Place | Example | What you do |
+|---|---|---|
+| A targeting rule: an `is one of` list on an attribute such as `userId` | `userId is one of [user-42, user-77]` | Edit the rule of the experiment (admin panel or `UpdateAsync`) and remove the ID. Prefer a non-personal attribute, such as a plan or a country, in a rule |
+| The name or the description of an experiment | "Test for user-42" | Edit the experiment |
+| The reason of an audit entry (free text) | "Requested by user-42" | See the audit routes below |
+| The `before` and `after` values of the audit entries of forced variants | `UserId` | See the audit routes below |
+
+Search these places in your erasure job. A rule or a description is part of an experiment that
+can be running, so a person must decide how to change it.
 
 ## What the library hands to your code
 
@@ -39,11 +56,15 @@ Call `IExperimentManager.RemoveSubjectAsync`:
 IReadOnlyList<string> changed = await manager.RemoveSubjectAsync("user-42", ct);
 ```
 
-- It removes the forced variant of the subject from every experiment, in every status. This
+- It removes the forced variant of the subject from every experiment, in every status. It does not
+  change targeting rules, names, descriptions or audit reasons (see "Other places where a subject ID can appear"). This
   includes a stopped experiment, which the other forced-variant methods do not change.
 - The built-in stores do it in one transaction (EF Core) or under one lock (in memory). All
   experiments change, or none does. A custom store that does not override
-  `IExperimentStore.RemoveSubjectAsync` changes one experiment at a time (see its remarks).
+  `IExperimentStore.RemoveSubjectAsync` changes one experiment at a time (see its remarks). If that
+  store fails after it changed some experiments, the call throws `SubjectRemovalIncompleteException`.
+  The manager has already done the log, the snapshot refresh and the hook for the experiments in
+  its `ChangedKeys`. Call again to finish.
 - Each changed experiment gets the next version and a new `UpdatedAt`. The snapshot of the process
   refreshes before the call returns, and `IAssignmentsChangedNotifier` gets one `ForcedVariantChanged`
   event for each changed experiment. Other servers see the change at their next change check
@@ -110,7 +131,8 @@ Use the third route for staff and test accounts, which are the usual forced vari
 
 ## Checklist for a host
 
-1. Call `RemoveSubjectAsync` in your account-deletion and erasure job.
+1. Call `RemoveSubjectAsync` in your account-deletion and erasure job, and check the targeting rules, the
+   descriptions and the audit reasons for the subject ID.
 2. Delete the subject in the analytics tool that your exposure sink feeds.
 3. Set the audit retention of AdminKit, and write it in your privacy notice.
 4. Do not put personal data in the reason of an audit entry (tell your operators).

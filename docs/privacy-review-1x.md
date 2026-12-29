@@ -15,10 +15,12 @@ the tree of this change.
 | 5 | Do the audit entries leak more than needed? | One known item, documented | The forced-variant entries carry the subject ID as `UserId` in `before` and `after` (`Internal/ForcedVariantService.cs` lines 36 and 51). The other module entries carry the experiment key, the status and the version only (`Internal/ExperimentAdminService.cs` lines 52 to 72). The reason is free text. See "Audit and erasure" below |
 | 6 | Do the logs or metrics carry a subject ID or an attribute? | No | `Diagnostics/Log.cs` and the `LoggerMessage` methods of `Management/ExperimentManager.cs` log experiment keys, versions, status and counts. `Diagnostics/ExperimentKitMetrics.cs` tags are the experiment key, the reason and the variant. No log or metric has a subject field |
 | 7 | Are the subject attributes stored? | No | The attributes are in `ExperimentSubject.Attributes` (`Model/ExperimentSubject.cs`) for one evaluation. Neither store has a column for them. The targeting rules hold the compare values only (`experimentkit_experiments.targeting`) |
-| 8 | Which table holds a subject ID? | One column | `experimentkit_experiments.forced_variants` (JSON). The migrations of the three providers create no other column that can hold a subject ID. The assignment is a hash (ADR-0003, ADR-0004), so the store has nothing for an assigned subject |
-| 9 | Is there a way to erase one subject? | Gap found, fixed here | Before this change only `RemoveForcedVariantAsync` existed. It works for one experiment at a time, needs the version, and refuses a stopped experiment. `IExperimentManager.RemoveSubjectAsync` closes the gap before 1.0, because a new member on the interface after 1.0 is a breaking change (ADR-0010) |
+| 8 | Which table holds a subject ID? | One column by design | `experimentkit_experiments.forced_variants` (JSON). The migrations of the three providers create no other column that is made to hold a subject ID. An operator can still type an ID in an `is one of` list of a targeting rule, in a name or a description, or in an audit reason. `RemoveSubjectAsync` does not change this admin-written text (see the guide). The assignment is a hash (ADR-0003, ADR-0004), so the store has nothing for an assigned subject |
+| 9 | Is there a way to erase one subject? | Gap found, fixed here for forced variants | Before this change only `RemoveForcedVariantAsync` existed. It works for one experiment at a time, needs the version, and refuses a stopped experiment. `IExperimentManager.RemoveSubjectAsync` closes the gap before 1.0, because a new member on the interface after 1.0 is a breaking change (ADR-0010) |
 
 ## The fix
+
+Scope: `RemoveSubjectAsync` clears the forced variants only. A subject ID in a targeting rule, a name, a description or an audit reason is admin-written content. The host edits it (see the guide). This is on purpose.
 
 - `IExperimentManager.RemoveSubjectAsync(subjectId)`: removes the subject from every experiment in
   one call, in every status, with no expected version. It is idempotent and returns the keys that
@@ -26,7 +28,7 @@ the tree of this change.
 - `IExperimentStore.RemoveSubjectAsync(subjectId, now)`: a default interface member, so a custom
   store still compiles (ADR-0010). The in-memory store and the EF Core store override it. The
   override is atomic: one lock for the in-memory store, one transaction with the writer lock for
-  EF Core (ADR-0009). The default changes one experiment at a time and retries a version conflict.
+  EF Core (ADR-0009). The default changes one experiment at a time and retries a version conflict. If it fails after it changed some experiments, it throws `SubjectRemovalIncompleteException`, and the manager still does the side effects for the changed ones.
 - Tests: the shared store suite (`S-PRIV-1`, `S-PRIV-2`) runs on the in-memory store, on SQLite,
   on PostgreSQL and on SQL Server, and on a store that uses the default member (`S-PRIV-4`). The
   manager tests are `S-PRIV-2` and `S-PRIV-3`.

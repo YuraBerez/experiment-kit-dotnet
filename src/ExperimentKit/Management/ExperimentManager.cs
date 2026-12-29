@@ -146,15 +146,30 @@ internal sealed partial class ExperimentManager : IExperimentManager
     public async Task<IReadOnlyList<string>> RemoveSubjectAsync(string subjectId, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(subjectId);
-        var changed = await store.RemoveSubjectAsync(subjectId, time.GetUtcNow(), ct).ConfigureAwait(false);
+        IReadOnlyList<Experiment> changed;
+        try
+        {
+            changed = await store.RemoveSubjectAsync(subjectId, time.GetUtcNow(), ct).ConfigureAwait(false);
+        }
+        catch (SubjectRemovalIncompleteException partial)
+        {
+            // Some experiments changed before the failure. They still need the log, the snapshot refresh and the hook.
+            await AfterRemoveSubjectAsync(partial.ChangedExperiments, subjectId, ct).ConfigureAwait(false);
+            throw;
+        }
+
+        await AfterRemoveSubjectAsync(changed, subjectId, ct).ConfigureAwait(false);
+        return [.. changed.Select(e => e.Key)];
+    }
+
+    private async Task AfterRemoveSubjectAsync(IReadOnlyList<Experiment> changed, string subjectId, CancellationToken ct)
+    {
         foreach (var experiment in changed)
         {
             LogChanged(experiment.Key, experiment.Version);
             await AfterWriteAsync(experiment.Key, experiment.Version, AssignmentsChangeKind.ForcedVariantChanged, subjectId, ct)
                 .ConfigureAwait(false);
         }
-
-        return [.. changed.Select(e => e.Key)];
     }
 
     public async Task<Experiment> ReshuffleAsync(string key, int? expectedVersion = null, CancellationToken ct = default)

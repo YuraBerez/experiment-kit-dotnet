@@ -186,8 +186,10 @@ its own events and calculates the metrics.
   `ForcedVariantChanged` event with the subject ID for each changed experiment. The store member
   `IExperimentStore.RemoveSubjectAsync(subjectId, now)` is atomic for the built-in stores, and the
   default interface member of a custom store changes one experiment at a time (ADR-0010).
-  The library stores no other data of a subject (R-16). It does not change audit entries,
-  exposure events or logs (the host owns them; see the privacy guide).
+  It clears forced variants only. It does not change targeting rules, names, descriptions, audit entries,
+  exposure events or logs (an operator or the host owns them; see the privacy guide). A custom store
+  that fails after it changed some experiments throws `SubjectRemovalIncompleteException`, and the
+  manager still does the log, the refresh and the hook for the changed experiments.
 
 ### 4.6 Evaluation
 

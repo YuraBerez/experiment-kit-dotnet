@@ -61,7 +61,8 @@ public interface IExperimentStore
     /// experiment changes or none does. The default implementation of this member, for a custom
     /// store, changes one experiment at a time with <see cref="UpdateAsync"/> and retries a version
     /// conflict up to five times. It is not atomic across experiments. Override it when the storage
-    /// can do better.
+    /// can do better. When it fails after it changed some experiments, it throws a
+    /// <see cref="SubjectRemovalIncompleteException"/> that lists them.
     /// </remarks>
     /// <param name="subjectId">The subject ID. It is compared byte for byte.</param>
     /// <param name="now">The update time of each changed experiment.</param>
@@ -72,6 +73,20 @@ public interface IExperimentStore
         ArgumentException.ThrowIfNullOrEmpty(subjectId);
         const int attempts = 5;
         var changed = new List<Experiment>();
+        try
+        {
+            await RemoveSubjectCoreAsync(subjectId, now, changed, attempts, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (changed.Count > 0 && ex is not OperationCanceledException)
+        {
+            throw new SubjectRemovalIncompleteException(changed, ex);
+        }
+
+        return changed;
+    }
+
+    private async Task RemoveSubjectCoreAsync(string subjectId, DateTimeOffset now, List<Experiment> changed, int attempts, CancellationToken ct)
+    {
         foreach (var listed in await ListAsync(null, ct).ConfigureAwait(false))
         {
             var current = listed;
@@ -103,7 +118,5 @@ public interface IExperimentStore
                 }
             }
         }
-
-        return changed;
     }
 }

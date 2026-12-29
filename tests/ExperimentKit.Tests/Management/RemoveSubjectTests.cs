@@ -107,4 +107,57 @@ public class RemoveSubjectTests
         Assert.Equal([SharedExample.Key], keys);
         Assert.DoesNotContain(Subject, (await host.Store.GetAsync(SharedExample.Key, CancellationToken.None))!.ForcedVariants.Keys);
     }
+
+    [Fact]
+    public async Task S_PRIV_3_A_store_that_conflicts_for_good_on_the_third_experiment_still_gives_the_first_two_their_side_effects()
+    {
+        var log = new NotifierLog();
+        var conflicting = new ConflictingStore(new InMemoryExperimentStore(), "third");
+        await using var host = KitHost.Create(shared: conflicting, configure: b =>
+        {
+            b.Services.AddSingleton(log);
+            b.AddAssignmentsChangedNotifier<RecordingNotifier>();
+        });
+        foreach (var key in new[] { "first", "second", "third" })
+        {
+            await host.Store.InsertAsync(SharedExample.Running() with { Key = key }, CancellationToken.None);
+            await host.ManageAsync(m => m.SetForcedVariantAsync(key, Subject, "green"));
+        }
+
+        Assert.Equal(AssignmentReason.Forced, (await host.EvaluateAsync(Subject, "first")).Reason);
+        var before = log.Events.Count;
+        conflicting.Conflict = true;
+
+        var error = await Assert.ThrowsAsync<SubjectRemovalIncompleteException>(() => host.ManageAsync(m => m.RemoveSubjectAsync(Subject)));
+
+        Assert.Equal(["first", "second"], error.ChangedKeys);
+        Assert.IsType<ExperimentConcurrencyException>(error.InnerException);
+        Assert.Equal(
+            [("first", AssignmentsChangeKind.ForcedVariantChanged, Subject), ("second", AssignmentsChangeKind.ForcedVariantChanged, Subject)],
+            log.Events.Skip(before).Select(e => (e.ExperimentKey, e.Kind, e.SubjectId)));
+        Assert.NotEqual(AssignmentReason.Forced, (await host.EvaluateAsync(Subject, "first")).Reason);
+        Assert.NotEqual(AssignmentReason.Forced, (await host.EvaluateAsync(Subject, "second")).Reason);
+        Assert.Equal(AssignmentReason.Forced, (await host.EvaluateAsync(Subject, "third")).Reason);
+    }
+
+    /// <summary>Uses the default store member and always has a version conflict for one key.</summary>
+    private sealed class ConflictingStore(InMemoryExperimentStore inner, string conflictKey) : IExperimentStore
+    {
+        public bool Conflict { get; set; }
+
+        public Task<IReadOnlyList<Experiment>> ListAsync(ExperimentStatus? status, CancellationToken ct) => inner.ListAsync(status, ct);
+
+        public Task<Experiment?> GetAsync(string key, CancellationToken ct) => inner.GetAsync(key, ct);
+
+        public Task<string> GetChangeTokenAsync(CancellationToken ct) => inner.GetChangeTokenAsync(ct);
+
+        public Task InsertAsync(Experiment experiment, CancellationToken ct) => inner.InsertAsync(experiment, ct);
+
+        public Task UpdateAsync(Experiment experiment, int expectedVersion, CancellationToken ct) =>
+            Conflict && experiment.Key == conflictKey
+                ? throw new ExperimentConcurrencyException(experiment.Key, expectedVersion)
+                : inner.UpdateAsync(experiment, expectedVersion, ct);
+
+        public Task DeleteAsync(string key, int expectedVersion, CancellationToken ct) => inner.DeleteAsync(key, expectedVersion, ct);
+    }
 }

@@ -431,4 +431,62 @@ public abstract class ExperimentStoreTests
         await Assert.ThrowsAsync<ArgumentException>(() => store.RemoveSubjectAsync("", DateTimeOffset.UnixEpoch, ct));
         await Assert.ThrowsAsync<ArgumentNullException>(() => store.RemoveSubjectAsync(null!, DateTimeOffset.UnixEpoch, ct));
     }
+
+    [Fact]
+    public async Task S_PRIV_5_Remove_subject_racing_a_forced_variant_write_never_brings_the_subject_back()
+    {
+        var store = CreateStore();
+        for (var round = 0; round < 20; round++)
+        {
+            var key = $"race-{round}";
+            var subject = $"race-user-{round}";
+            await store.InsertAsync(StoreSamples.Create(key, ExperimentStatus.Running, version: 2), ct);
+            var read = (await store.GetAsync(key, ct))!;
+            var written = read with
+            {
+                ForcedVariants = new Dictionary<string, string>(read.ForcedVariants, StringComparer.Ordinal) { [subject] = "green" },
+                Version = read.Version + 1,
+            };
+            using var start = new ManualResetEventSlim();
+
+            var write = Task.Run(async () =>
+            {
+                start.Wait();
+                try
+                {
+                    await store.UpdateAsync(written, read.Version, ct);
+                    return (Exception?)null;
+                }
+                catch (ExperimentConcurrencyException ex)
+                {
+                    return ex;
+                }
+            });
+            var remove = Task.Run(async () =>
+            {
+                start.Wait();
+                return await store.RemoveSubjectAsync(subject, DateTimeOffset.UnixEpoch, ct);
+            });
+            start.Set();
+            var writeFailure = await write;
+            var removed = await remove;
+
+            // Two orders are possible. The removal ran first and found nothing (it changed no experiment), so the
+            // write kept its version and the subject is stored: this is a new write, not a resurrection. Or the write
+            // ran first and the removal took the subject out, or the write ran after the removal's version bump and
+            // failed its version check. In these cases the subject is gone.
+            var loaded = (await store.GetAsync(key, ct))!;
+            Assert.True(writeFailure is null or ExperimentConcurrencyException);
+            if (loaded.ForcedVariants.ContainsKey(subject))
+            {
+                Assert.Empty(removed);
+                Assert.Null(writeFailure);
+                Assert.Equal(written.Version, loaded.Version);
+            }
+            else
+            {
+                Assert.Equal([key], removed.Select(e => e.Key));
+            }
+        }
+    }
 }

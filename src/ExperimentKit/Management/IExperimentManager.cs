@@ -141,6 +141,7 @@ public interface IExperimentManager
     /// <returns>The keys of the changed experiments in the order of creation. The list is empty when no experiment had a forced variant for the subject.</returns>
     /// <exception cref="ArgumentException"><paramref name="subjectId"/> is empty.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="subjectId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="SubjectRemovalIncompleteException">A store that is not atomic failed after it changed some experiments. The manager has already done the log, the snapshot refresh and the hook for the experiments in <see cref="SubjectRemovalIncompleteException.ChangedKeys"/>. Call again to finish.</exception>
     Task<IReadOnlyList<string>> RemoveSubjectAsync(string subjectId, CancellationToken ct = default);
 
     /// <summary>Gives the experiment a new salt and increments <see cref="Experiment.Epoch"/> (spec R-14). All subjects get new buckets.</summary>
