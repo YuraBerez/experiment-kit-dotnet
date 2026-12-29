@@ -19,34 +19,23 @@
   <div class="adminkit-stack">
     <MudPaper Outlined="true" Class="pa-4 exp-preview-form">
       <AdminFormSection Title="@L["ExperimentsPreviewSectionExperiment"]">
-        <MudSelect T="string" Variant="Variant.Outlined" Label="@L["ExperimentsColKey"]" @bind-Value="_key" Class="exp-preview-key">
-          @foreach (var item in _experiments)
-          {
-            <MudSelectItem T="string" Value="@item.Key">@item.Key</MudSelectItem>
-          }
-        </MudSelect>
+        <AdminSelect T="string" Label="@L["ExperimentsColKey"]" @bind-Value="_key" Options="_experiments.Select(e => new AdminSelectOption<string>(e.Key, e.Key)).ToList()" Class="exp-preview-key" />
       </AdminFormSection>
       <MudDivider Class="my-4" />
       <AdminFormSection Title="@L["ExperimentsPreviewSectionSubject"]" Columns="2">
-        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_subjectId" Label="@L["ExperimentsSubjectId"]" MaxLength="ExperimentSubject.MaxIdLength" Required="true" Immediate="true" Class="exp-preview-subject" />
+        <AdminTextField @bind-Value="_subjectId" Label="@L["ExperimentsSubjectId"]" MaxLength="ExperimentSubject.MaxIdLength" Required="true" Immediate="true" Class="exp-preview-subject" />
         @foreach (var field in Fields())
         {
           if (field.Choices.Count > 0)
           {
-            <MudSelect T="string" Variant="Variant.Outlined" Label="@field.Label" Value="@(Value(field.Name) ?? string.Empty)" ValueChanged="v => _values[field.Name] = v" Class="@field.Class">
-              <MudSelectItem T="string" Value="@string.Empty">@L["ExperimentsNotSet"]</MudSelectItem>
-              @foreach (var choice in field.Choices)
-              {
-                <MudSelectItem T="string" Value="@choice.Value">@(choice.Label ?? choice.Value)</MudSelectItem>
-              }
-            </MudSelect>
+            <AdminSelect T="string" Label="@field.Label" Value="@(Value(field.Name) ?? string.Empty)" ValueChanged="v => _values[field.Name] = v ?? string.Empty" Options="FieldOptions(field.Choices)" Class="@field.Class" />
           }
           else
           {
-            <MudTextField Variant="Variant.Outlined" T="string" Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" Immediate="true" Class="@field.Class" />
+            <AdminTextField Value="@Value(field.Name)" ValueChanged="v => _values[field.Name] = v" Label="@field.Label" MaxLength="FieldLimits.AttributeValue" Immediate="true" Class="@field.Class" />
           }
         }
-        <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes" />
+        <AdminTextField @bind-Value="_attributes" Label="@L["ExperimentsAttributes"]" Lines="2" MaxLength="FieldLimits.AttributeLines" Immediate="true" HelperText="@L["ExperimentsAttributesHelp"]" Class="exp-preview-attributes" />
       </AdminFormSection>
       <div class="exp-preview-run mt-4">
         <AdminFormActions PrimaryText="@L["ExperimentsPreviewRun"]" OnPrimary="PreviewAsync" Busy="_busy" DisabledReason="@DisabledReason" />
@@ -55,7 +44,7 @@
 
     @if (_error is not null)
     {
-      <MudAlert Severity="Severity.Error" Class="exp-error">@_error</MudAlert>
+      <AdminAlert Tone="AdminAlertTone.Error" Class="exp-error">@_error</AdminAlert>
     }
 
     @if (_result is { } result)
@@ -137,6 +126,9 @@
         : null;
 
     private string? Value(string name) => _values.GetValueOrDefault(name);
+
+    private List<AdminSelectOption<string>> FieldOptions(IReadOnlyList<TargetingAttributeValue> choices) =>
+        [new AdminSelectOption<string>(string.Empty, L["ExperimentsNotSet"].Value), .. choices.Select(c => new AdminSelectOption<string>(c.Value, c.Label ?? c.Value))];
 
     private sealed record Field(string Name, string Label, string Class, string Id, IReadOnlyList<TargetingAttributeValue> Choices);
 

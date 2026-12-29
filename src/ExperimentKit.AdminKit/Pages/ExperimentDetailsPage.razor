@@ -31,7 +31,7 @@
     <div class="adminkit-stack">
       @if (_error is not null)
       {
-        <MudAlert Severity="Severity.Error" Class="exp-error">@_error</MudAlert>
+        <AdminAlert Tone="AdminAlertTone.Error" Class="exp-error">@_error</AdminAlert>
       }
 
       @if (_experiment is { } experiment)

@@ -103,18 +103,16 @@ internal sealed class ReasonDialogContent : ComponentBase
 
         builder.AddContent(6, ChildContent);
 
-        builder.OpenComponent<MudTextField<string>>(7);
-        builder.AddComponentParameter(8, nameof(MudTextField<string>.Variant), MudBlazor.Variant.Outlined);
-        builder.AddComponentParameter(9, nameof(MudTextField<string>.Value), reason);
-        builder.AddComponentParameter(10, nameof(MudTextField<string>.ValueChanged), EventCallback.Factory.Create<string>(this, value => reason = value));
-        builder.AddComponentParameter(11, nameof(MudTextField<string>.Label), L[Required ? "ExperimentsReasonLabel" : "ExperimentsReasonOptionalLabel"].Value);
-        builder.AddComponentParameter(12, nameof(MudTextField<string>.Lines), 2);
-        builder.AddComponentParameter(13, nameof(MudTextField<string>.MaxLength), ReasonRule.MaxLength);
-        builder.AddComponentParameter(14, nameof(MudTextField<string>.Counter), ReasonRule.MaxLength);
-        builder.AddComponentParameter(15, nameof(MudTextField<string>.Immediate), true);
-        builder.AddComponentParameter(16, nameof(MudTextField<string>.Class), "exp-reason");
-        builder.AddComponentParameter(17, nameof(MudTextField<string>.Disabled), busy);
-        builder.AddComponentParameter(18, nameof(MudTextField<string>.HelperText), L["ExperimentsReasonHelp", ReasonRule.MaxLength].Value);
+        builder.OpenComponent<AdminTextField>(7);
+        builder.AddComponentParameter(9, nameof(AdminTextField.Value), reason);
+        builder.AddComponentParameter(10, nameof(AdminTextField.ValueChanged), EventCallback.Factory.Create<string?>(this, value => reason = value ?? string.Empty));
+        builder.AddComponentParameter(11, nameof(AdminTextField.Label), L[Required ? "ExperimentsReasonLabel" : "ExperimentsReasonOptionalLabel"].Value);
+        builder.AddComponentParameter(12, nameof(AdminTextField.Lines), 2);
+        builder.AddComponentParameter(13, nameof(AdminTextField.MaxLength), ReasonRule.MaxLength);
+        builder.AddComponentParameter(15, nameof(AdminTextField.Immediate), true);
+        builder.AddComponentParameter(16, nameof(AdminTextField.Class), "exp-reason");
+        builder.AddComponentParameter(17, nameof(AdminTextField.Disabled), busy);
+        builder.AddComponentParameter(18, nameof(AdminTextField.HelperText), L["ExperimentsReasonHelp", ReasonRule.MaxLength].Value);
         builder.CloseComponent();
 
         if (reasonError is not null)
@@ -132,11 +130,10 @@ internal sealed class ReasonDialogContent : ComponentBase
 
     private static void AddError(RenderTreeBuilder builder, string css, string text)
     {
-        builder.OpenComponent<MudAlert>(0);
-        builder.AddComponentParameter(1, nameof(MudAlert.Severity), Severity.Error);
-        builder.AddComponentParameter(2, nameof(MudAlert.Dense), true);
-        builder.AddComponentParameter(3, nameof(MudAlert.Class), css);
-        builder.AddAttribute(4, nameof(MudAlert.ChildContent), (RenderFragment)(b => b.AddContent(0, text)));
+        builder.OpenComponent<AdminAlert>(0);
+        builder.AddComponentParameter(1, nameof(AdminAlert.Tone), AdminAlertTone.Error);
+        builder.AddComponentParameter(3, nameof(AdminAlert.Class), css);
+        builder.AddAttribute(4, nameof(AdminAlert.ChildContent), (RenderFragment)(b => b.AddContent(0, text)));
         builder.CloseComponent();
     }
 

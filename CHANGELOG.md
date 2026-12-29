@@ -36,6 +36,16 @@ The next release is 0.4.0. A breaking change is a minor version before 1.0 (ADR-
 
 ### Changed
 
+- Requires AdminKit 1.2.0 or later: `ExperimentKit.AdminKit` depends on `AdminKit` `[1.2.0, 2.0.0)` (was
+  `[1.0.0, 2.0.0)`). The module pages use the AdminKit components `AdminTextField`, `AdminSelect<T>`,
+  `AdminMultiSelect<T>`, `AdminNumericField<T>` and `AdminAlert` in place of direct MudBlazor tags. Alerts keep
+  `role="status"` (and `role="alert"` for an error). The reason field no longer shows a character counter; its
+  help text still states the limit. Fields and alerts now use the dense AdminKit style, so the pages look more compact
+  than before. Each text field has an explicit maximum length (AdminKit 1.2.0 renders `maxlength="0"` when none is set).
+  The public API does not change. A host on AdminKit 1.0 or 1.1 stays on the
+  previous `ExperimentKit.AdminKit` version.
+- CI: the `adminkit-compat` matrix reads the floor from the project file and the newest stable AdminKit 1.x
+  version from NuGet (`scripts/adminkit-matrix.sh`), in place of a hand-kept list.
 - Docs: the getting started guide is rewritten for 0.3.0 (register, define an experiment, read the variant, log the exposure). New guides: the assignment and exposure contract (hash, assignment JSON, `ExposureEvent`, deduplication key) and a skeleton of the upgrade guide from 0.x to 1.0. The README shows version 0.3.0. ADR-0010 now names the hash purposes `allocation` and `variant`. The public API does not change.
 
 ## [0.3.0] - 2026-12-29

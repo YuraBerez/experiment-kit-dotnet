@@ -28,7 +28,7 @@
   <ChildContent>
     @if (_form is null && _error is not null)
     {
-      <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+      <AdminAlert Tone="AdminAlertTone.Error" Class="exp-error mb-3">@_error</AdminAlert>
     }
 
     @if (_form is { } form)
@@ -36,23 +36,23 @@
       <NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" ConfirmExternalNavigation="IsDirty" />
       <MudPaper Outlined="true" Class="pa-4 mb-3 exp-form">
         <AdminFormSection Title="@L["ExperimentsSectionGeneral"]">
-          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Key" Label="@L["ExperimentsColKey"]" MaxLength="64" Disabled="@(!_creating)" Required="true" Immediate="true"
+          <AdminTextField @bind-Value="form.Key" Label="@L["ExperimentsColKey"]" MaxLength="64" Disabled="@(!_creating)" Required="true" Immediate="true"
                         HelperText="@L["ExperimentsKeyHelp"]" Class="exp-field-key mb-3" />
-          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Name" Label="@L["ExperimentsColName"]" MaxLength="200" Required="true" Immediate="true" Class="exp-field-name mb-3" />
-          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="form.Description" Label="@L["ExperimentsDescription"]" Lines="2" MaxLength="2000" Immediate="true" Class="exp-field-description" />
+          <AdminTextField @bind-Value="form.Name" Label="@L["ExperimentsColName"]" MaxLength="200" Required="true" Immediate="true" Class="exp-field-name mb-3" />
+          <AdminTextField @bind-Value="form.Description" Label="@L["ExperimentsDescription"]" Lines="2" MaxLength="2000" Immediate="true" Class="exp-field-description" />
         </AdminFormSection>
         <MudDivider Class="mb-5" />
 
         <AdminFormSection Title="@L["ExperimentsSectionTraffic"]" Help="@L["ExperimentsTrafficHelp"]">
-          <MudNumericField Variant="Variant.Outlined" T="decimal" @bind-Value="form.TrafficPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsTrafficLabel"]"
-                           Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" Adornment="Adornment.End" AdornmentText="%" Class="exp-field-traffic" />
+          <AdminNumericField T="decimal" @bind-Value="form.TrafficPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsTrafficLabel"]"
+                           Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" EndText="%" Class="exp-field-traffic" />
         </AdminFormSection>
         <MudDivider Class="mb-5" />
 
         <AdminFormSection Title="@L["ExperimentsSectionVariants"]" Help="@L["ExperimentsVariantsHelp"]">
           @if (!_isDraft)
           {
-            <MudAlert Severity="Severity.Info" Dense="true" Class="exp-variants-locked mb-3" role="status">@L["ExperimentsVariantsLocked"]</MudAlert>
+            <AdminAlert Tone="AdminAlertTone.Info" Class="exp-variants-locked mb-3">@L["ExperimentsVariantsLocked"]</AdminAlert>
           }
           @for (var i = 0; i < form.Variants.Count; i++)
           {
@@ -60,14 +60,14 @@
             var row = form.Variants[index];
             <MudGrid Spacing="2" Class="exp-variant-edit align-center mb-1">
               <MudItem xs="12" sm="6" md="3">
-                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
+                <AdminTextField @bind-Value="row.Key" Label="@L["ExperimentsVariant"]" MaxLength="FieldLimits.VariantKey" Disabled="@(!_isDraft)" Immediate="true" Class="@("exp-variant-key exp-variant-key-" + index)" />
               </MudItem>
               <MudItem xs="12" sm="6" md="3">
-                <MudNumericField Variant="Variant.Outlined" T="decimal" @bind-Value="row.WeightPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsWeight"]"
-                                 Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" Adornment="Adornment.End" AdornmentText="%" Class="@("exp-variant-weight exp-variant-weight-" + index)" />
+                <AdminNumericField T="decimal" @bind-Value="row.WeightPercent" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsWeight"]"
+                                 Min="0m" Max="100m" Step="1m" Immediate="true" HideSpinButtons="true" EndText="%" Class="@("exp-variant-weight exp-variant-weight-" + index)" />
               </MudItem>
               <MudItem xs="12" sm="@(_isDraft ? 10 : 12)" md="@(_isDraft ? 5 : 6)">
-                <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
+                <AdminTextField @bind-Value="row.Payload" Label="@L["ExperimentsPayload"]" MaxLength="FieldLimits.Payload" Immediate="true" Class="@("exp-variant-payload exp-variant-payload-" + index)" />
               </MudItem>
               @if (_isDraft)
               {
@@ -122,29 +122,18 @@
                 var suffix = ruleIndex + "-" + conditionIndex;
                 <MudGrid Spacing="2" Class="exp-condition align-center mb-1">
                   <MudItem xs="12" sm="6" md="3">
-                    <MudSelect T="string" Variant="Variant.Outlined" Dense="true" Label="@L["ExperimentsAttribute"]" Value="@(condition.Custom ? CustomAttribute : condition.Attribute)"
-                               ValueChanged="name => SetAttributeAsync(condition, name)" Class="@("exp-cond-attribute-select exp-cond-attribute-select-" + suffix)">
-                      @foreach (var item in Options.Attributes)
-                      {
-                        <MudSelectItem T="string" Value="@item.Name">@item.DisplayLabel</MudSelectItem>
-                      }
-                      <MudSelectItem T="string" Value="@CustomAttribute">@L["ExperimentsAttributeCustom"]</MudSelectItem>
-                    </MudSelect>
+                    <AdminSelect T="string" Label="@L["ExperimentsAttribute"]" Value="@(condition.Custom ? CustomAttribute : condition.Attribute)"
+                                 ValueChanged="name => SetAttributeAsync(condition, name)" Options="AttributeOptions()" Class="@("exp-cond-attribute-select exp-cond-attribute-select-" + suffix)" />
                   </MudItem>
                   @if (condition.Custom)
                   {
                     <MudItem xs="12" sm="6" md="3">
-                      <MudTextField Variant="Variant.Outlined" Margin="Margin.Dense" T="string" @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" MaxLength="AttributeCatalog.MaxNameLength" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + suffix)" />
+                      <AdminTextField @bind-Value="condition.Attribute" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsAttribute"]" MaxLength="AttributeCatalog.MaxNameLength" Immediate="true" Class="@("exp-cond-attribute exp-cond-attribute-" + suffix)" />
                     </MudItem>
                   }
                   <MudItem xs="12" sm="6" md="3">
-                    <MudSelect T="TargetingOperator" Variant="Variant.Outlined" Dense="true" Label="@L["ExperimentsOperator"]" Value="condition.Operator"
-                               ValueChanged="op => SetOperatorAsync(condition, op)" Class="@("exp-cond-operator exp-cond-operator-" + suffix)">
-                      @foreach (var op in AttributeCatalog.OperatorsFor(definition, condition.Operator))
-                      {
-                        <MudSelectItem T="TargetingOperator" Value="@op">@ExperimentText.Operator(op, L)</MudSelectItem>
-                      }
-                    </MudSelect>
+                    <AdminSelect T="TargetingOperator" Label="@L["ExperimentsOperator"]" Value="condition.Operator"
+                                 ValueChanged="op => SetOperatorAsync(condition, op)" Options="OperatorOptions(definition, condition.Operator)" Class="@("exp-cond-operator exp-cond-operator-" + suffix)" />
                   </MudItem>
                   @if (!AttributeCatalog.IsPresence(condition.Operator))
                   {
@@ -157,37 +146,18 @@
                         var extras = selected.Where(v => !choices.Any(ch => string.Equals(ch.Value, v, StringComparison.OrdinalIgnoreCase))).ToList();
                         @if (multiple)
                         {
-                          <MudSelect T="string" Variant="Variant.Outlined" Dense="true" MultiSelection="true" Label="@L["ExperimentsValues"]" SelectedValues="selected"
-                                     SelectedValuesChanged="chosen => SetChoicesAsync(condition, chosen)" Class="@("exp-cond-choices exp-cond-choices-" + suffix)">
-                            @foreach (var choice in choices)
-                            {
-                              <MudSelectItem T="string" Value="@choice.Value">@(choice.Label ?? choice.Value)</MudSelectItem>
-                            }
-                            @foreach (var extra in extras)
-                            {
-                              <MudSelectItem T="string" Value="@extra">@extra</MudSelectItem>
-                            }
-                          </MudSelect>
+                          <AdminMultiSelect T="string" Label="@L["ExperimentsValues"]" SelectedValues="selected" Options="ChoiceOptions(choices, extras, false)"
+                                            SelectedValuesChanged="chosen => SetChoicesAsync(condition, chosen ?? [])" Class="@("exp-cond-choices exp-cond-choices-" + suffix)" />
                         }
                         else
                         {
-                          <MudSelect T="string" Variant="Variant.Outlined" Dense="true" Label="@L["ExperimentsValues"]" Value="@(selected.Count > 0 ? selected[0] : string.Empty)"
-                                     ValueChanged="one => SetChoicesAsync(condition, string.IsNullOrEmpty(one) ? [] : [one])" Class="@("exp-cond-choices exp-cond-choices-" + suffix)">
-                            <MudSelectItem T="string" Value="@string.Empty">@L["ExperimentsSelectValue"]</MudSelectItem>
-                            @foreach (var choice in choices)
-                            {
-                              <MudSelectItem T="string" Value="@choice.Value">@(choice.Label ?? choice.Value)</MudSelectItem>
-                            }
-                            @foreach (var extra in extras)
-                            {
-                              <MudSelectItem T="string" Value="@extra">@extra</MudSelectItem>
-                            }
-                          </MudSelect>
+                          <AdminSelect T="string" Label="@L["ExperimentsValues"]" Value="@(selected.Count > 0 ? selected[0] : string.Empty)" Options="ChoiceOptions(choices, extras, true)"
+                                       ValueChanged="one => SetChoicesAsync(condition, string.IsNullOrEmpty(one) ? [] : [one])" Class="@("exp-cond-choices exp-cond-choices-" + suffix)" />
                         }
                       }
                       else
                       {
-                        <MudTextField Variant="Variant.Outlined" Margin="Margin.Dense" T="string" @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
+                        <AdminTextField @bind-Value="condition.ValuesText" @bind-Value:after="RecomputeAsync" Label="@L["ExperimentsValues"]" MaxLength="FieldLimits.ConditionValues" Immediate="true" Class="@("exp-cond-values exp-cond-values-" + suffix)" />
                       }
                     </MudItem>
                   }
@@ -198,7 +168,7 @@
                   @if (condition.Custom && !string.IsNullOrWhiteSpace(condition.Attribute) && definition is null)
                   {
                     <MudItem xs="12">
-                      <MudAlert Severity="Severity.Warning" Dense="true" Class="exp-cond-unknown" role="status">@L["ExperimentsAttributeUnknown", condition.Attribute]</MudAlert>
+                      <AdminAlert Tone="AdminAlertTone.Warning" Class="exp-cond-unknown">@L["ExperimentsAttributeUnknown", condition.Attribute]</AdminAlert>
                     </MudItem>
                   }
                 </MudGrid>
@@ -211,13 +181,13 @@
         <MudDivider Class="mb-5" />
 
         <AdminFormSection Title="@L["ExperimentsSectionReason"]">
-          <MudTextField Variant="Variant.Outlined" T="string" @bind-Value="_reason" Label="@L["ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="1000" Immediate="true"
+          <AdminTextField @bind-Value="_reason" Label="@L["ExperimentsReasonOptionalLabel"]" Lines="2" MaxLength="1000" Immediate="true"
                         HelperText="@L["ExperimentsReasonHelp", 1000]" Class="exp-field-reason" />
         </AdminFormSection>
 
         @if (_estimate is { } estimate)
         {
-          <MudAlert Severity="Severity.Warning" Class="exp-estimate mb-3" role="status">
+          <AdminAlert Tone="AdminAlertTone.Warning" Class="exp-estimate mb-3">
             <MudText Typo="Typo.subtitle2">@L["ExperimentsEstimateTitle"]</MudText>
             <div class="exp-estimate-moved">@L["ExperimentsEstimateMoved", ExperimentText.Share(estimate.MovedShare)]</div>
             <div class="exp-estimate-leaving">@L["ExperimentsEstimateLeaving", ExperimentText.Share(estimate.LeavingShare)]</div>
@@ -226,14 +196,14 @@
             {
               <div class="exp-estimate-targeting">@L["ExperimentsEstimateTargeting"]</div>
             }
-          </MudAlert>
+          </AdminAlert>
         }
 
         @* A save error shows right above the save bar, where the admin looks after the click. *@
         <div @ref="_errorRegion" tabindex="-1" class="exp-error-region">
           @if (_error is not null)
           {
-            <MudAlert Severity="Severity.Error" Class="exp-error mb-3">@_error</MudAlert>
+            <AdminAlert Tone="AdminAlertTone.Error" Class="exp-error mb-3">@_error</AdminAlert>
           }
         </div>
 
@@ -263,6 +233,30 @@
 
     // The value of the attribute drop-down for "Custom...". It is not a valid attribute name (no catalog name or typed name starts with a control character).
     private const string CustomAttribute = "\u0001custom";
+
+    private List<AdminSelectOption<string>> AttributeOptions()
+    {
+        var options = Options.Attributes.Select(a => new AdminSelectOption<string>(a.Name, a.DisplayLabel)).ToList();
+        options.Add(new AdminSelectOption<string>(CustomAttribute, L["ExperimentsAttributeCustom"].Value));
+        return options;
+    }
+
+    private List<AdminSelectOption<TargetingOperator>> OperatorOptions(TargetingAttributeDefinition? definition, TargetingOperator current) =>
+        AttributeCatalog.OperatorsFor(definition, current).Select(op => new AdminSelectOption<TargetingOperator>(op, ExperimentText.Operator(op, L))).ToList();
+
+    // A selected value that the catalog does not list stays in the list, so the choice does not vanish.
+    private List<AdminSelectOption<string>> ChoiceOptions(IReadOnlyList<TargetingAttributeValue> choices, IEnumerable<string> extras, bool withEmpty)
+    {
+        var options = new List<AdminSelectOption<string>>();
+        if (withEmpty)
+        {
+            options.Add(new AdminSelectOption<string>(string.Empty, L["ExperimentsSelectValue"].Value));
+        }
+
+        options.AddRange(choices.Select(c => new AdminSelectOption<string>(c.Value, c.Label ?? c.Value)));
+        options.AddRange(extras.Select(e => new AdminSelectOption<string>(e, e)));
+        return options;
+    }
 
     /// <summary>The experiment key; empty when the page creates one.</summary>
     [Parameter]
