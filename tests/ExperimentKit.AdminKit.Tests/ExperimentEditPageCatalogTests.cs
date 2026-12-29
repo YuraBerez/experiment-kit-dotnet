@@ -59,7 +59,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
         Pick(page, ".exp-cond-choices-0-0", "Pro");
         Save(page);
 
-        page.WaitForAssertion(() =>
+        PollAssert(() =>
         {
             var errors = page.FindAll(".exp-error");
             Assert.True(errors.Count == 0, errors.Count > 0 ? errors[0].TextContent : null);
@@ -132,7 +132,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Assert.Empty(page.FindAll(".exp-cond-values-0-0"));
         Save(page);
-        page.WaitForAssertion(() => Assert.Empty(Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values));
+        PollAssert(() => Assert.Empty(Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Assert.Contains("loyalty", page.Find(".exp-cond-unknown").TextContent, StringComparison.Ordinal);
         Save(page);
-        page.WaitForAssertion(() => Assert.Equal("loyalty", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Attribute));
+        PollAssert(() => Assert.Equal("loyalty", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Attribute));
 
         page.Find(".exp-cond-attribute-0-0 input").Input("plan");
         Assert.Empty(page.FindAll(".exp-cond-unknown"));
@@ -175,11 +175,14 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Equal(4, Stored()!.Version));
-        var saved = Assert.Single(Stored()!.Targeting).Conditions;
-        Assert.Equal(["x", "y"], saved[0].Values);
-        Assert.Equal(["ios", "tv"], saved[1].Values);
-        Assert.Equal((TargetingOperator.In, "appVersion"), (saved[2].Operator, saved[2].Attribute));
+        PollAssert(() =>
+        {
+            Assert.Equal(4, Stored()!.Version);
+            var saved = Assert.Single(Stored()!.Targeting).Conditions;
+            Assert.Equal(["x", "y"], saved[0].Values);
+            Assert.Equal(["ios", "tv"], saved[1].Values);
+            Assert.Equal((TargetingOperator.In, "appVersion"), (saved[2].Operator, saved[2].Attribute));
+        });
     }
 
     [Fact]
@@ -203,11 +206,11 @@ public sealed class ExperimentEditPageCatalogTests : ModuleContext
 
         Save(page);
 
-        page.WaitForAssertion(() => Assert.Contains("needs 1 to 500 values", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
+        PollAssert(() => Assert.Contains("needs 1 to 500 values", page.Find(".exp-error").TextContent, StringComparison.Ordinal));
         Assert.Empty(Stored()!.Targeting);
 
         Pick(page, ".exp-cond-choices-0-0", "b");
         Save(page);
-        page.WaitForAssertion(() => Assert.Equal("b", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values[0]));
+        PollAssert(() => Assert.Equal("b", Assert.Single(Assert.Single(Stored()!.Targeting).Conditions).Values[0]));
     }
 }

@@ -16,10 +16,13 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-run button").Click();
 
         var expected = await Manager.PreviewAsync("checkout-button-color", new ExperimentSubject("user-42") { Country = "UA" });
-        Assert.Contains(expected.Assignment.VariantKey!, page.Find(".exp-preview-variant").TextContent, StringComparison.Ordinal);
-        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
-        Assert.Contains(expected.AllocationBucket.ToString(System.Globalization.CultureInfo.InvariantCulture), page.Find(".exp-preview-allocation").TextContent, StringComparison.Ordinal);
-        Assert.Contains(expected.VariantBucket.ToString(System.Globalization.CultureInfo.InvariantCulture), page.Find(".exp-preview-bucket").TextContent, StringComparison.Ordinal);
+        PollAssert(() =>
+        {
+            Assert.Contains(expected.Assignment.VariantKey!, page.Find(".exp-preview-variant").TextContent, StringComparison.Ordinal);
+            Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+            Assert.Contains(expected.AllocationBucket.ToString(System.Globalization.CultureInfo.InvariantCulture), page.Find(".exp-preview-allocation").TextContent, StringComparison.Ordinal);
+            Assert.Contains(expected.VariantBucket.ToString(System.Globalization.CultureInfo.InvariantCulture), page.Find(".exp-preview-bucket").TextContent, StringComparison.Ordinal);
+        });
         Assert.Empty(Sink.Events);
     }
 
@@ -34,7 +37,7 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-country input").Input("PL");
         page.Find(".exp-preview-run button").Click();
 
-        Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
         Assert.Empty(Sink.Events);
     }
 
@@ -49,7 +52,7 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-attributes textarea").Input("plan=pro\nunused");
         page.Find(".exp-preview-run button").Click();
 
-        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -81,13 +84,13 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-subject input").Input("user-42");
 
         page.Find(".exp-preview-run button").Click();
-        Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("Not targeted", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
 
         Assert.Equal(["(not set)", "free", "Pro"], Items(page, ".exp-preview-extra-0"));
         Popover.FindAll(".mud-list-item").First(i => i.TextContent.Trim() == "Pro").Click();
         page.Find(".exp-preview-run button").Click();
 
-        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -103,7 +106,7 @@ public sealed class PreviewPageTests : ModuleContext
         page.Find(".exp-preview-extra-1 input").Input("8");
         page.Find(".exp-preview-run button").Click();
 
-        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -118,7 +121,7 @@ public sealed class PreviewPageTests : ModuleContext
 
         page.Find(".exp-preview-run button").Click();
 
-        Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal);
+        PollAssert(() => Assert.Contains("Assigned", page.Find(".exp-preview-reason").TextContent, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -143,7 +146,7 @@ public sealed class PreviewPageTests : ModuleContext
         Assert.False(page.Find(".exp-preview-run button").HasAttribute("disabled"));
         page.Find(".exp-preview-run button").Click();
 
-        Assert.NotEmpty(page.FindAll(".exp-preview-reason .adminkit-status-chip"));
+        PollAssert(() => Assert.NotEmpty(page.FindAll(".exp-preview-reason .adminkit-status-chip")));
         Assert.Equal("status", page.Find(".exp-preview-result").GetAttribute("role"));
     }
 
