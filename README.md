@@ -8,7 +8,7 @@ variants from one endpoint and sends the exposure to your analytics tool. An ope
 experiments in code or in an [AdminKit](https://www.nuget.org/packages/AdminKit) module, without a
 deploy.
 
-> **Status: 0.1.0, pre-release.** The public API can change in a minor version until 1.0. Read the
+> **Status: 0.3.0, pre-release.** The public API can change in a minor version until 1.0. Read the
 > [CHANGELOG](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/CHANGELOG.md) before you
 > update.
 
@@ -64,8 +64,8 @@ the endpoints read the subject ID from the `sub` claim of the signed-in user.
 ### 1. Install
 
 ```bash
-dotnet add package ExperimentKit.AspNetCore --version 0.1.0
-dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.1.0
+dotnet add package ExperimentKit.AspNetCore --version 0.3.0
+dotnet add package ExperimentKit.EntityFrameworkCore.Sqlite --version 0.3.0
 ```
 
 ### 2. Register ExperimentKit, a store and the endpoints
@@ -176,13 +176,15 @@ attribute that is not in the catalog ("Custom...").
 
 | Guide | Read it to |
 |---|---|
-| [Getting started](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/getting-started.md) | Install, choose a store, apply migrations, see all options |
+| [Getting started](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/getting-started.md) | Register, define an experiment, read the variant, log the exposure (10 minutes); stores, migrations, options |
+| [Assignment and exposure contract](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/assignment-contract.md) | Know what is stable: the hash, the assignment JSON, the exposure event |
 | [Experiments](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/experiments.md) | Define variants, weights, targeting, forced variants; change a running experiment |
 | [Client integration](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/client-integration.md) | Call the endpoints, cache, send exposures to an analytics tool |
 | [Server evaluation](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/server-evaluation.md) | Evaluate in server code, use a server sink, push changes to other servers |
 | [Anonymous users](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/anonymous-users.md) | Run experiments before sign-in, safely |
 | [AdminKit module](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/adminkit-module.md) | Manage experiments in the admin panel |
 | [Bucketing outside .NET](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/bucketing-outside-dotnet.md) | Calculate a bucket in SQL, Python, JavaScript or Java |
+| [Upgrade to 1.0](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/upgrade-to-1.0.md) | See what 1.0 will change, and what is not decided yet |
 | [Troubleshooting](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/guides/troubleshooting.md) | Fix common problems |
 
 The design is in [docs/spec.md](https://github.com/YuraBerez/experiment-kit-dotnet/blob/main/docs/spec.md),

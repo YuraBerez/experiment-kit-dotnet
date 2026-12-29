@@ -15,6 +15,10 @@ All notable changes are listed here. The format follows
   values can be added; a test of the default members and the test doubles of the host interfaces; and a
   check of the `CHANGELOG.md` markers. The public API does not change.
 
+### Changed
+
+- Docs: the getting started guide is rewritten for 0.3.0 (register, define an experiment, read the variant, log the exposure). New guides: the assignment and exposure contract (hash, assignment JSON, `ExposureEvent`, deduplication key) and a skeleton of the upgrade guide from 0.x to 1.0. The README shows version 0.3.0. ADR-0010 now names the hash purposes `allocation` and `variant`. The public API does not change.
+
 ## [0.3.0] - 2026-12-29
 
 ### Breaking
