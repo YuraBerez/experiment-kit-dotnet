@@ -158,7 +158,7 @@
     <value>Variant</value>
   </data>
   <data name="ExperimentsWeight" xml:space="preserve">
-    <value>Weight (basis points)</value>
+    <value>Weight</value>
   </data>
   <data name="ExperimentsPayload" xml:space="preserve">
     <value>Payload</value>
@@ -179,7 +179,7 @@
     <value>Description</value>
   </data>
   <data name="ExperimentsTrafficLabel" xml:space="preserve">
-    <value>Traffic (basis points, 10000 = 100 %)</value>
+    <value>Traffic</value>
   </data>
   <data name="ExperimentsRemove" xml:space="preserve">
     <value>Remove</value>
@@ -269,7 +269,7 @@
     <value>Reason (required)</value>
   </data>
   <data name="ExperimentsReasonOptionalLabel" xml:space="preserve">
-    <value>Reason (optional)</value>
+    <value>Change note (optional)</value>
   </data>
   <data name="ExperimentsReasonHelp" xml:space="preserve">
     <value>1 to {0} characters. Write a ticket reference, not personal data.</value>
@@ -348,5 +348,104 @@
   </data>
   <data name="ReasonTooLong" xml:space="preserve">
     <value>The reason has more than 1000 characters.</value>
+  </data>
+  <data name="ExperimentsSectionGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="ExperimentsSectionTraffic" xml:space="preserve">
+    <value>Traffic</value>
+  </data>
+  <data name="ExperimentsSectionVariants" xml:space="preserve">
+    <value>Variants</value>
+  </data>
+  <data name="ExperimentsSectionReason" xml:space="preserve">
+    <value>Change note</value>
+  </data>
+  <data name="ExperimentsKeyHelp" xml:space="preserve">
+    <value>Lowercase letters, digits, dot, dash and underscore. It cannot change after the experiment is created.</value>
+  </data>
+  <data name="ExperimentsTrafficHelp" xml:space="preserve">
+    <value>The share of subjects that can take part in the experiment. 100 % means everyone.</value>
+  </data>
+  <data name="ExperimentsVariantsHelp" xml:space="preserve">
+    <value>Each weight is a percent of the subjects that take part. The weights must add up to 100 %.</value>
+  </data>
+  <data name="ExperimentsVariantsLocked" xml:space="preserve">
+    <value>The variants are locked after the experiment starts. You can still change the weights and the payloads.</value>
+  </data>
+  <data name="ExperimentsWeightsTotal" xml:space="preserve">
+    <value>Total {0}</value>
+  </data>
+  <data name="ExperimentsWeightsMismatch" xml:space="preserve">
+    <value>The weights add up to {0}, not 100 %. Change a weight or use "Split evenly".</value>
+  </data>
+  <data name="ExperimentsSplitEvenly" xml:space="preserve">
+    <value>Split evenly</value>
+  </data>
+  <data name="ExperimentsRemoveVariantLabel" xml:space="preserve">
+    <value>Remove variant {0}</value>
+  </data>
+  <data name="ExperimentsRemoveConditionLabel" xml:space="preserve">
+    <value>Remove condition {0}</value>
+  </data>
+  <data name="ExperimentsRuleTitle" xml:space="preserve">
+    <value>Rule {0}</value>
+  </data>
+  <data name="ExperimentsRuleHelp" xml:space="preserve">
+    <value>All conditions of this rule must match.</value>
+  </data>
+  <data name="ExperimentsRuleOr" xml:space="preserve">
+    <value>or</value>
+  </data>
+  <data name="ExperimentsTargetingNone" xml:space="preserve">
+    <value>No rules: every subject can take part.</value>
+  </data>
+  <data name="ExperimentsOperatorIn" xml:space="preserve">
+    <value>is one of</value>
+  </data>
+  <data name="ExperimentsOperatorNotIn" xml:space="preserve">
+    <value>is not one of</value>
+  </data>
+  <data name="ExperimentsOperatorVersionAtLeast" xml:space="preserve">
+    <value>version is at least</value>
+  </data>
+  <data name="ExperimentsOperatorVersionBelow" xml:space="preserve">
+    <value>version is below</value>
+  </data>
+  <data name="ExperimentsOperatorNumberAtLeast" xml:space="preserve">
+    <value>number is at least</value>
+  </data>
+  <data name="ExperimentsOperatorNumberBelow" xml:space="preserve">
+    <value>number is below</value>
+  </data>
+  <data name="ExperimentsOperatorExists" xml:space="preserve">
+    <value>is set</value>
+  </data>
+  <data name="ExperimentsOperatorNotExists" xml:space="preserve">
+    <value>is not set</value>
+  </data>
+  <data name="ExperimentsNeedKey" xml:space="preserve">
+    <value>Enter a key to save.</value>
+  </data>
+  <data name="ExperimentsNeedName" xml:space="preserve">
+    <value>Enter a name to save.</value>
+  </data>
+  <data name="ExperimentsNeedVariants" xml:space="preserve">
+    <value>Add at least one variant to save.</value>
+  </data>
+  <data name="ExperimentsNeedVariantKeys" xml:space="preserve">
+    <value>Give every variant a key, and a different key to each one, to save.</value>
+  </data>
+  <data name="ExperimentsLeaveTitle" xml:space="preserve">
+    <value>Leave without saving?</value>
+  </data>
+  <data name="ExperimentsLeaveMessage" xml:space="preserve">
+    <value>The changes of this form are not saved. If you leave, they are lost.</value>
+  </data>
+  <data name="ExperimentsLeaveConfirm" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="ExperimentsLeaveStay" xml:space="preserve">
+    <value>Stay</value>
   </data>
 </root>

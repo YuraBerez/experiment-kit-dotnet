@@ -11,6 +11,76 @@ internal sealed class ExperimentForm
 
     public int TrafficBasisPoints { get; set; } = 10000;
 
+    /// <summary>The traffic in percent (<c>20.5</c> is 2050 basis points). The editor uses it; the stored value stays in basis points.</summary>
+    public decimal TrafficPercent
+    {
+        get => TrafficBasisPoints / 100m;
+        set => TrafficBasisPoints = ToBasisPoints(value);
+    }
+
+    /// <summary>The sum of the variant weights in basis points. A valid experiment has 10000.</summary>
+    public int WeightTotalBasisPoints => Variants.Sum(v => v.WeightBasisPoints);
+
+    /// <summary>The percent value as basis points, rounded to a whole basis point.</summary>
+    public static int ToBasisPoints(decimal percent) =>
+        (int)Math.Round(Math.Clamp(percent, 0m, 100m) * 100m, MidpointRounding.AwayFromZero);
+
+    /// <summary>Shares 100 % between the variants as evenly as basis points allow. The first variants get the extra basis points.</summary>
+    public void SplitEvenly()
+    {
+        if (Variants.Count == 0)
+        {
+            return;
+        }
+
+        var share = 10000 / Variants.Count;
+        var extra = 10000 % Variants.Count;
+        for (var i = 0; i < Variants.Count; i++)
+        {
+            Variants[i].WeightBasisPoints = share + (i < extra ? 1 : 0);
+        }
+    }
+
+    /// <summary>A text that changes when any edited value changes. The page compares it with the loaded one to find unsaved changes.</summary>
+    public string Snapshot() => string.Join(
+        '\u001f',
+        Key,
+        Name,
+        Description,
+        TrafficBasisPoints,
+        string.Join('\u001e', Variants.Select(v => $"{v.Key}\u001d{v.WeightBasisPoints}\u001d{v.Payload}")),
+        string.Join('\u001e', Rules.Select(r => string.Join('\u001d', r.Conditions.Select(c => $"{c.Attribute}\u001c{c.Operator}\u001c{c.ValuesText}")))));
+
+    /// <summary>
+    /// The resource key of the first reason why the form cannot save yet, or <see langword="null"/>. It only checks what
+    /// the admin can fix on the page; the service still validates every field.
+    /// </summary>
+    public string? BlockingReasonKey(bool creating)
+    {
+        if (creating && string.IsNullOrWhiteSpace(Key))
+        {
+            return "ExperimentsNeedKey";
+        }
+
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            return "ExperimentsNeedName";
+        }
+
+        if (Variants.Count == 0)
+        {
+            return "ExperimentsNeedVariants";
+        }
+
+        var keys = Variants.Select(v => v.Key.Trim()).ToList();
+        if (keys.Any(string.IsNullOrEmpty) || keys.Distinct(StringComparer.Ordinal).Count() != keys.Count)
+        {
+            return "ExperimentsNeedVariantKeys";
+        }
+
+        return WeightTotalBasisPoints == 10000 ? null : "ExperimentsWeightsMismatch";
+    }
+
     public List<VariantRow> Variants { get; } = [];
 
     public List<RuleRow> Rules { get; } = [];
@@ -66,6 +136,13 @@ internal sealed class ExperimentForm
         public string Key { get; set; } = string.Empty;
 
         public int WeightBasisPoints { get; set; }
+
+        /// <summary>The weight in percent (<c>33.33</c> is 3333 basis points).</summary>
+        public decimal WeightPercent
+        {
+            get => WeightBasisPoints / 100m;
+            set => WeightBasisPoints = ToBasisPoints(value);
+        }
 
         public string? Payload { get; set; }
     }
