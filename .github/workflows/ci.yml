@@ -94,6 +94,29 @@ jobs:
           EXPERIMENTKIT_TEST_ADMINKIT_VERSION: ${{ matrix.adminkit }}
         run: dotnet test tests/ExperimentKit.AdminKit.Browser.Tests -c Release
 
+  # A database with the schema and data of ExperimentKit 0.1.0 upgrades to the current migrations (S-EF-6).
+  # The PostgreSQL and SQL Server legs use Docker (Testcontainers). The `test` job runs the same tests too;
+  # this job gives one check for each provider.
+  upgrade-from-010:
+    name: upgrade from 0.1.0 (${{ matrix.provider }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: SQLite
+            project: tests/ExperimentKit.EntityFrameworkCore.Tests
+          - provider: PostgreSQL
+            project: tests/ExperimentKit.EntityFrameworkCore.PostgreSql.Tests
+          - provider: SQL Server
+            project: tests/ExperimentKit.EntityFrameworkCore.SqlServer.Tests
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet test ${{ matrix.project }} -c Release --filter "FullyQualifiedName~UpgradeFrom010"
+
   content:
     name: content-check
     runs-on: ubuntu-latest

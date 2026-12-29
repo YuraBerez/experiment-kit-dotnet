@@ -36,6 +36,9 @@ All notable changes are listed here. The format follows
   editor layout, the weight message and the unsaved-changes dialog at 360 and 1280 pixels. It also checks
   every other page and dialog (borders, no native select, icon button size, no horizontal scroll).
 
+- CI: the `upgrade-from-0.1.0` job upgrades a database with the 0.1.0 schema and data (SQLite, PostgreSQL,
+  SQL Server) to the current migrations. The data stays and the assignments do not change (S-EF-6).
+
 ## [0.2.2] - 2026-12-26
 
 ### Fixed

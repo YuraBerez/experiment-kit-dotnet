@@ -839,6 +839,11 @@ traffic 10000, no targeting, status `Running`.
   `MigrateExperimentKitAsync()`, then the tables `experimentkit_experiments`,
   `experimentkit_variants` and `experimentkit_migrations_history` exist, and the table
   `__EFMigrationsHistory` does not exist. A second call applies no migration.
+- **S-EF-6.** Given a database of each provider with the schema of 0.1.0 (the script of the tag
+  `v0.1.0`) and 0.1.0 data, when the host calls `MigrateExperimentKitAsync()`, then it ends with no
+  error and the history has no new run of an old migration. The rows and variants are read back with
+  the same values, and a fixed list of subjects gets the same variants as before (the hash does not
+  change). Writes work on the old rows.
 
 ### 5.10 Endpoints and subject trust
 
@@ -1099,7 +1104,7 @@ Each requirement has one or more scenarios. A pull request that adds a requireme
 | R-52b | S-CACHE-10, S-API-17 |
 | R-52c | S-CACHE-11, S-CACHE-13 |
 | R-52d | S-CACHE-12, S-ADM-13 |
-| R-53 | S-EF-1, S-EF-4, S-EF-5 |
+| R-53 | S-EF-1, S-EF-4, S-EF-5, S-EF-6 |
 | R-54 | S-EF-2 |
 | R-55 | S-API-1, S-API-3, S-API-4 |
 | R-55a | S-API-13, S-API-15 |

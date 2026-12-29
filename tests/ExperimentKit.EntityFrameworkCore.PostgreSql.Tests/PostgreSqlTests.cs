@@ -44,6 +44,17 @@ public sealed class PostgreSqlScenarioTests(PostgreSqlFixture fixture) : Provide
     }
 }
 
+/// <summary>S-EF-6 on PostgreSql: a database with the schema and the data of 0.1.0 upgrades to the current migrations.</summary>
+[Collection(PostgreSqlDocker.Name)]
+[Trait("Category", "Docker")]
+public sealed class PostgreSqlUpgradeFrom010Tests(PostgreSqlFixture fixture) : UpgradeFrom010Tests
+{
+    protected override string Provider => "PostgreSql";
+
+    internal override async Task<ProviderDatabase> CreateEmptyDatabaseAsync(Action<IServiceCollection> configure) =>
+        await fixture.CreateDatabaseAsync(migrate: false, configure: configure);
+}
+
 /// <summary>The registration checks. They need no Docker.</summary>
 public sealed class PostgreSqlRegistrationTests
 {

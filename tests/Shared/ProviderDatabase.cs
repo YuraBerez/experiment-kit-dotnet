@@ -23,5 +23,11 @@ internal abstract class ProviderDatabase : IDisposable
     /// <summary>Runs a SQL query that gives one number.</summary>
     public abstract Task<long> ScalarAsync(string sql);
 
-    public void Dispose() => Services.Dispose();
+    /// <summary>Runs SQL statements that give no result. A SQL Server script has batches that end with a line <c>GO</c>.</summary>
+    public abstract Task ExecuteAsync(string sql);
+
+    /// <summary>A SQL literal for a UTC time, for example <c>2026-03-01 10:00:00</c>.</summary>
+    public abstract string TimeLiteral(string utc);
+
+    public virtual void Dispose() => Services.Dispose();
 }
