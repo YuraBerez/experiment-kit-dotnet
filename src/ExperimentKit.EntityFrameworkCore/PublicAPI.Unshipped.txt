@@ -1,1 +1,2 @@
 #nullable enable
+ExperimentKit.EntityFrameworkCore.EntityFrameworkExperimentStore.RemoveSubjectAsync(string! subjectId, System.DateTimeOffset now, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ExperimentKit.Experiment!>!>!

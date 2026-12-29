@@ -106,6 +106,38 @@ public sealed class InMemoryExperimentStore : IExperimentStore
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<Experiment>> RemoveSubjectAsync(string subjectId, DateTimeOffset now, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(subjectId);
+        ct.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            var changed = new List<Experiment>();
+            for (var i = 0; i < experiments.Count; i++)
+            {
+                var current = experiments[i];
+                if (!current.ForcedVariants.ContainsKey(subjectId))
+                {
+                    continue;
+                }
+
+                var forced = new Dictionary<string, string>(current.ForcedVariants, StringComparer.Ordinal);
+                forced.Remove(subjectId);
+                var next = current with { ForcedVariants = forced, Version = current.Version + 1, UpdatedAt = now };
+                experiments[i] = next;
+                changed.Add(next);
+            }
+
+            if (changed.Count > 0)
+            {
+                changeCount++;
+            }
+
+            return Task.FromResult<IReadOnlyList<Experiment>>(changed);
+        }
+    }
+
     private void InsertCore(Experiment experiment)
     {
         if (experiments.Exists(e => e.Key == experiment.Key))
