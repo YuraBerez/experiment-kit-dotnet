@@ -33,7 +33,7 @@ its own events and calculates the metrics.
 | `ExperimentKit.EntityFrameworkCore.PostgreSql` | `net8.0`, `net10.0` | PostgreSQL registration and migrations |
 | `ExperimentKit.EntityFrameworkCore.SqlServer` | `net8.0`, `net10.0` | SQL Server registration and migrations |
 | `ExperimentKit.EntityFrameworkCore.Sqlite` | `net8.0`, `net10.0` | SQLite registration and migrations |
-| `ExperimentKit.AdminKit` | `net10.0` | An AdminKit module to manage experiments (AdminKit 1.0 or later, which targets `net10.0` only) |
+| `ExperimentKit.AdminKit` | `net10.0` | An AdminKit module to manage experiments (AdminKit 1.2 or later, 1.x and 2.x, which targets `net10.0` only) |
 
 ## 3. Terms
 

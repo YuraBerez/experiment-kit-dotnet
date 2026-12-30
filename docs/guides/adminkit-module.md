@@ -8,7 +8,7 @@ and writes an audit entry.
 ## Requirements
 
 - .NET 10. The package targets `net10.0` only.
-- AdminKit 2.x. From ExperimentKit 1.1 the package depends on `AdminKit` `[2.0.0, 3.0.0)`. To stay on AdminKit 1.x, use ExperimentKit 1.0.x. CI tests 2.0.0 and the newest 2.x.
+- AdminKit 1.x or 2.x. The package depends on `AdminKit` `[1.2.0, 3.0.0)`. CI tests 1.2.0, the newest 1.x and the newest 2.x. AdminKit 2.0 renames `UseNpgsql` to `UsePostgreSql`; the examples below use the 2.x name.
 - `ExperimentKit` at the same version as `ExperimentKit.AdminKit`, and a store.
 
 ## 1. Install

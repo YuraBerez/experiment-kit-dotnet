@@ -28,14 +28,17 @@ The assignment code must work in every host without extra packages.
   because AdminKit targets `net10.0` only.
 - **Version range of AdminKit.** AdminKit before 1.0 can break the API in a minor version. The
   package references a range that spans the versions whose module API we checked: now
-  `[2.0.0, 3.0.0)` (2.x; ExperimentKit 1.0.x used `[1.2.0, 2.0.0)`; 0.2.2 and earlier also covered 0.4 to 0.6). From 1.0 AdminKit follows SemVer, so the upper bound is
-  the next major version; a new major version needs a new check. The module uses `IAdminModule`, `AddUserTab`,
+  `[1.2.0, 3.0.0)` (1.x and 2.x; 0.2.2 and earlier also covered 0.4 to 0.6). From 1.0 AdminKit follows SemVer, so the upper bound is
+  the next major version; a new major version needs a new check. AdminKit 2.0 was checked: it renames the
+  provider call `UseNpgsql` to `UsePostgreSql`, moves a few module-page APIs and removes `AddAdminFiles`, and the module
+  uses none of these. The floor stays 1.2.0, so ExperimentKit 1.1 adds 2.x and takes nothing away (ADR-0010 allows a floor
+  rise only for a security advisory or an API of the new floor, and neither applies). The module uses `IAdminModule`, `AddUserTab`,
   `IAdminAuditLog`, `IAdminAuthorization`, the shell components and the form components `AdminFormSection`,
   `AdminFormActions`, `AdminButton`, `AdminStatusChip` and `AdminConfirmDialog`, and the field wrappers
   `AdminTextField`, `AdminSelect<T>`, `AdminMultiSelect<T>`, `AdminNumericField<T>` and `AdminAlert`. The wrappers exist
   from AdminKit 1.2, so the lower bound is 1.2.0: it follows the oldest AdminKit version that has them. The
   module has no direct MudBlazor tag for a field or an alert, so a MudBlazor bump of AdminKit does not break it. The
-  API the module uses is the same in all 1.x versions. When
+  API the module uses is the same in all 1.x and 2.x versions. When
   a new AdminKit minor version appears, the maintainer runs the packed-host browser test against it
   (set `EXPERIMENTKIT_TEST_ADMINKIT_VERSION`, and `EXPERIMENTKIT_TEST_ADMINKIT_FEED` for a local pack) and
   (before 1.0) widens the upper bound by one minor version only when the test passes. An upper bound stays, so a host

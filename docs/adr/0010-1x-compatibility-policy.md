@@ -62,13 +62,13 @@ A patch release has fixes only. It adds no public API, no schema change and no f
 ### Dependency ranges
 
 - Each range has the form `[x.y.z, (x+1).0.0)`. The upper bound is the next major version.
-- `ExperimentKit.AdminKit` references `AdminKit` `[1.0.0, 2.0.0)`. The EF Core packages stay on one major version of EF Core for each target framework.
+- `ExperimentKit.AdminKit` references `AdminKit` `[1.2.0, 3.0.0)`. The EF Core packages stay on one major version of EF Core for each target framework.
 - The floor can rise only in a minor release. A patch release never raises it, without an exception.
 - A rise needs a reason. The reason is a security advisory, or an API that the package needs from the new floor.
 - A rise needs an amendment to ADR-0001, and a `### Changed` entry in `CHANGELOG.md` that says "Requires X y.z or later".
 - If a rise is needed for a security advisory, it ships in the next minor release. It does not ship in a patch release. The `### Changed` entry names the advisory.
 - A new major version of a dependency needs a new major version of the package, unless the API that the package uses does not change.
-- The `adminkit-compat` job tests the floor and the newest stable minor version of AdminKit 1.x. `scripts/adminkit-matrix.sh` builds the list: it reads the floor from the project file and the newest version from the NuGet index. No hand-kept list needs an update when a new AdminKit minor version appears.
+- The `adminkit-compat` job tests the floor and the newest stable version of each AdminKit major version in the range (now 1.x and 2.x). `scripts/adminkit-matrix.sh` builds the list: it reads the floor from the project file and the newest version from the NuGet index. No hand-kept list needs an update when a new AdminKit minor version appears.
 - A new package dependency needs an ADR (ADR-0001).
 
 ### Deprecation
