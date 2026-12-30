@@ -22,11 +22,11 @@ public sealed class PackedHost : IAsyncLifetime
 
     private readonly string work = Path.Combine(Path.GetTempPath(), "experimentkit-package-test-" + Guid.NewGuid().ToString("N"));
 
-    // The AdminKit version of the host. Default 1.2.0 from nuget.org. Set EXPERIMENTKIT_TEST_ADMINKIT_VERSION to
+    // The AdminKit version of the host. Default 2.0.0 from nuget.org. Set EXPERIMENTKIT_TEST_ADMINKIT_VERSION to
     // test another version of the supported range; set EXPERIMENTKIT_TEST_ADMINKIT_FEED to a folder with
     // locally packed AdminKit packages when that version is not on nuget.org yet. From 0.5 the database
     // provider is its own package, so the host also references AdminKit.PostgreSql.
-    private static readonly string AdminKitVersion = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_VERSION") is { Length: > 0 } v ? v : "1.2.0";
+    private static readonly string AdminKitVersion = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_VERSION") is { Length: > 0 } v ? v : "2.0.0";
 
     private static readonly string? AdminKitFeed = Environment.GetEnvironmentVariable("EXPERIMENTKIT_TEST_ADMINKIT_FEED") is { Length: > 0 } f ? f : null;
 
@@ -55,7 +55,14 @@ public sealed class PackedHost : IAsyncLifetime
 
         foreach (var project in Projects)
         {
-            var pack = await RunAsync(copy, "dotnet", ["pack", Path.Combine("src", project), "-c", "Release", "-nodeReuse:false", "--disable-build-servers", "-o", Feed, $"-p:Version={TestVersion}"]);
+            // The pack restores AdminKit too, so a local AdminKit feed is a restore source here as well.
+            string[] packArgs = ["pack", Path.Combine("src", project), "-c", "Release", "-nodeReuse:false", "--disable-build-servers", "-o", Feed, $"-p:Version={TestVersion}"];
+            if (AdminKitFeed is not null)
+            {
+                packArgs = [.. packArgs, $"-p:RestoreAdditionalProjectSources={AdminKitFeed}"];
+            }
+
+            var pack = await RunAsync(copy, "dotnet", packArgs);
             Assert.True(pack.ExitCode == 0, pack.Output);
         }
 

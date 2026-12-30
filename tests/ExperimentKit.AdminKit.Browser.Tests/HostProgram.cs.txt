@@ -30,7 +30,7 @@ builder.Services
 
 builder.Services.AddAdminKit(o =>
     {
-        o.UseNpgsql(builder.Configuration.GetConnectionString("AdminKit")!);
+        o.UsePostgreSql(builder.Configuration.GetConnectionString("AdminKit")!);
         o.TotpIssuer = "Example Admin";
         o.ApplyMigrationsOnStart = true;
         o.AllowUnpersistedDataProtectionKeys = true;

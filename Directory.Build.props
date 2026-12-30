@@ -41,14 +41,10 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <!-- Checks the package on pack. -->
+    <!-- Package validation compares each package with the last release (ADR-0010). -->
     <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion>
   </PropertyGroup>
-
-  <!-- Package validation compares each package with the last release (ADR-0010). The build of 1.0.0 has
-       no baseline: IExperimentManager.RemoveSubjectAsync is a deliberate break against 0.3.0, which
-       ADR-0010 allows only at 1.0.0 (CHANGELOG, 1.0.0, Breaking). The commit that follows the tag
-       v1.0.0 sets PackageValidationBaselineVersion to 1.0.0 here, for all packages that 1.0.0
-       ships, so 1.0.1 and later builds compare with 1.0.0. -->
 
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'ExperimentKit'">
     <IsAotCompatible>true</IsAotCompatible>

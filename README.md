@@ -159,7 +159,7 @@ drop-down lists, so a typo cannot make a rule that never matches. Declare the at
 app sets in `ExperimentSubject.Attributes`:
 
 ```csharp
-builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString))
+builder.Services.AddAdminKit(options => options.UsePostgreSql(adminConnectionString))
     .AddExperimentKitAdmin(options =>
     {
         options.Attributes.Add(new TargetingAttributeDefinition("plan")

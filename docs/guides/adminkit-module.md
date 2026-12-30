@@ -8,15 +8,16 @@ and writes an audit entry.
 ## Requirements
 
 - .NET 10. The package targets `net10.0` only.
-- AdminKit 1.x. The package depends on `AdminKit` `[1.0.0, 2.0.0)`. CI tests 1.0.0 and 1.1.0.
+- AdminKit 2.x. From ExperimentKit 1.1 the package depends on `AdminKit` `[2.0.0, 3.0.0)`. To stay on AdminKit 1.x, use ExperimentKit 1.0.x. CI tests 2.0.0 and the newest 2.x.
 - `ExperimentKit` at the same version as `ExperimentKit.AdminKit`, and a store.
 
 ## 1. Install
 
 ```bash
-dotnet add package ExperimentKit.AdminKit --version 1.0.0
-dotnet add package ExperimentKit.EntityFrameworkCore.PostgreSql --version 1.0.0
-dotnet add package AdminKit --version 1.1.0
+dotnet add package ExperimentKit.AdminKit --version 1.1.0
+dotnet add package ExperimentKit.EntityFrameworkCore.PostgreSql --version 1.1.0
+dotnet add package AdminKit --version 2.0.0
+dotnet add package AdminKit.PostgreSql --version 2.0.0
 ```
 
 ## 2. Set `RequiresAspNetWebAssets`
@@ -52,7 +53,7 @@ builder.Services.AddExperimentKit()
 // 2. AdminKit, with your user store.
 builder.Services.AddAdminKit(options =>
     {
-        options.UseNpgsql(builder.Configuration.GetConnectionString("Admin")!);
+        options.UsePostgreSql(builder.Configuration.GetConnectionString("Admin")!);
         options.TotpIssuer = "Example Admin";
     })
     .AddUserStore<CustomerStore>("customer", type => type.DisplayName = "Customers")
@@ -217,7 +218,7 @@ scope lives as long as the browser circuit, not as one HTTP request. So:
   minutes.
 
 ```csharp
-builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString))
+builder.Services.AddAdminKit(options => options.UsePostgreSql(adminConnectionString))
     .AddExperimentKitAdmin(options =>
     {
         options.UserType = "customer";

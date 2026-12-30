@@ -6,6 +6,16 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `ExperimentKit.AdminKit` supports AdminKit 2.x: the dependency range is now `AdminKit` `[2.0.0, 3.0.0)`
+  (it was `[1.2.0, 2.0.0)`). ADR-0010 allows a floor raise in a minor version. The module code needs no
+  change: it does not use any API that AdminKit 2.0 renames or removes. A host that stays on AdminKit 1.x
+  keeps ExperimentKit 1.0.x. A host that moves to AdminKit 2.0 follows the AdminKit upgrade guide
+  (`UseNpgsql` of the AdminKit options is now `UsePostgreSql`) and updates `ExperimentKit.AdminKit` to 1.1.
+- The AdminKit guide, the README and the packed-host browser test use `UsePostgreSql`. CI tests AdminKit
+  2.0.0 and the newest 2.x version.
+
 ## [1.0.0] - 2026-12-29
 
 First stable release. From 1.0.0 the public API, the wire and storage contracts and the dependency
