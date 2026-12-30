@@ -56,7 +56,7 @@ public sealed class PackedHost : IAsyncLifetime
         foreach (var project in Projects)
         {
             // The pack restores AdminKit too, so a local AdminKit feed is a restore source here as well.
-            string[] packArgs = ["pack", Path.Combine("src", project), "-c", "Release", "-nodeReuse:false", "--disable-build-servers", "-o", Feed, $"-p:Version={TestVersion}"];
+            string[] packArgs = ["pack", Path.Join("src", project), "-c", "Release", "-nodeReuse:false", "--disable-build-servers", "-o", Feed, $"-p:Version={TestVersion}"];
             if (AdminKitFeed is not null)
             {
                 packArgs = [.. packArgs, $"-p:RestoreAdditionalProjectSources={AdminKitFeed}"];
