@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
+Support for AdminKit 2.x. No change to the public API, the wire and storage contracts or the floor of any
+dependency range.
+
 ### Changed
 
 - `ExperimentKit.AdminKit` supports AdminKit 2.x: the `AdminKit` range is now `[1.2.0, 3.0.0)` (it was
@@ -250,7 +255,8 @@ First release.
   `Serializable` isolation level, so parallel writes do not deadlock on SQL Server and do not fail
   with a serialization error on PostgreSQL (ADR-0009). Each write runs in the execution strategy and the SQL Server and PostgreSQL providers retry a transient error. The mapper writes times in UTC.
 
-[Unreleased]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.3.0...v1.0.0
 [0.3.0]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/YuraBerez/experiment-kit-dotnet/compare/v0.2.1...v0.2.2
