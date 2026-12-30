@@ -15,11 +15,11 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
-  <!-- ADR-0001: AdminKit is the only added package. The range covers 1.x: the editor page uses the form components
+  <!-- ADR-0001: AdminKit is the only added package. The range covers 1.x and 2.x: the module API is the same in both, and the editor page uses the form components
        of AdminKit 1.0 (AdminFormSection, AdminFormActions, AdminButton, AdminStatusChip, AdminConfirmDialog).
        CI sets -p:AdminKitVersion=<x.y.z> to build and test against one exact version of the range. -->
   <ItemGroup>
-    <PackageReference Include="AdminKit" Version="[1.2.0, 2.0.0)" Condition="'$(AdminKitVersion)' == ''" />
+    <PackageReference Include="AdminKit" Version="[1.2.0, 3.0.0)" Condition="'$(AdminKitVersion)' == ''" />
     <PackageReference Include="AdminKit" Version="$(AdminKitVersion)" Condition="'$(AdminKitVersion)' != ''" />
   </ItemGroup>
 

@@ -52,7 +52,7 @@ for the full list of the items that are not in v1.
 | `ExperimentKit.EntityFrameworkCore.PostgreSql` | You keep the experiments in PostgreSQL. |
 | `ExperimentKit.EntityFrameworkCore.SqlServer` | You keep the experiments in SQL Server 2019 or later, or Azure SQL Database. |
 | `ExperimentKit.EntityFrameworkCore` | Comes with a provider package. You do not install it yourself. |
-| `ExperimentKit.AdminKit` | Operators manage experiments in an AdminKit admin panel (`net10.0`, AdminKit 1.x). |
+| `ExperimentKit.AdminKit` | Operators manage experiments in an AdminKit admin panel (`net10.0`, AdminKit 1.2 or later, 1.x and 2.x). |
 
 The packages target `net8.0` and `net10.0`. `ExperimentKit.AdminKit` targets `net10.0` only.
 Install all ExperimentKit packages at the same version: the add-on packages require the exact
@@ -159,7 +159,7 @@ drop-down lists, so a typo cannot make a rule that never matches. Declare the at
 app sets in `ExperimentSubject.Attributes`:
 
 ```csharp
-builder.Services.AddAdminKit(options => options.UseNpgsql(adminConnectionString))
+builder.Services.AddAdminKit(options => options.UsePostgreSql(adminConnectionString))
     .AddExperimentKitAdmin(options =>
     {
         options.Attributes.Add(new TargetingAttributeDefinition("plan")
